@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: mlugg/setup-zig@v2
         with:
-          version: '0.16.0'
+          version: '0.17.1'
       - name: Install pinned Cosmopolitan toolchain
         run: |
           cd "$RUNNER_TEMP"
@@ -38,11 +38,11 @@ jobs:
           grep -q 'test.wav' "$RUNNER_TEMP/results.csv"
       - name: Package archives with executable modes and hidden ARM library
         run: |
-          tar -czf olaf_cli-cosmopolitan.tar.gz -C zig-out/bin olaf.com -C "$GITHUB_WORKSPACE/cli" olaf_config.example.json olaf_config.schema.json
-          tar -czf libolaf-cosmopolitan.tar.gz -C zig-out cosmo
+          tar -czf olaf_cli-cosmopolitan.tar.gz -C zig-out/bin olaf.com -C "$GITHUB_WORKSPACE/cli" olaf_config.example.json olaf_config.schema.json -C "$GITHUB_WORKSPACE/src" LMDB-COPYRIGHT LMDB-LICENSE
+          tar -czf libolaf-cosmopolitan.tar.gz -C zig-out cosmo -C "$GITHUB_WORKSPACE/src" LMDB-COPYRIGHT LMDB-LICENSE
           unzip -p zig-out/bin/olaf.com payload/openbsd-x86_64 > "$RUNNER_TEMP/olaf"
           chmod +x "$RUNNER_TEMP/olaf"
-          tar -czf olaf_cli-openbsd-x86_64.tar.gz -C "$RUNNER_TEMP" olaf
+          tar -czf olaf_cli-openbsd-x86_64.tar.gz -C "$RUNNER_TEMP" olaf -C "$GITHUB_WORKSPACE/src" LMDB-COPYRIGHT LMDB-LICENSE
       - uses: actions/upload-artifact@v7
         with:
           name: olaf-cosmopolitan
@@ -51,6 +51,30 @@ jobs:
             libolaf-cosmopolitan.tar.gz
             olaf_cli-openbsd-x86_64.tar.gz
           if-no-files-found: error
+
+  macos:
+    needs: build
+    runs-on: macos-15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: olaf-cosmopolitan
+      - uses: AnimMouse/setup-ffmpeg@v1
+        with:
+          version: "release"
+      - name: Verify the packaged Apple Silicon launcher and audio matching
+        shell: bash
+        run: |
+          test "$(uname -m)" = arm64
+          tar xzf olaf_cli-cosmopolitan.tar.gz
+          unzip -p olaf.com payload/macos-aarch64 > "$RUNNER_TEMP/native"
+          export HOME="$RUNNER_TEMP/test home"
+          mkdir -p "$HOME"
+          ffmpeg -nostdin -loglevel error -f lavfi -i anoisesrc=r=16000:d=25:seed=123 test.wav
+          ./olaf.com store test.wav
+          cmp "$RUNNER_TEMP/native" "$HOME"/.olaf-ape/*
+          ./olaf.com query test.wav > results.csv
+          grep -q 'test.wav' results.csv
 
   openbsd:
     needs: build

@@ -34,12 +34,7 @@ fn currentEnvMap(allocator: std.mem.Allocator) !Environ.Map {
 }
 
 // C imports for Olaf core
-const c = @cImport({
-    @cInclude("olaf_config.h");
-    @cInclude("olaf_reader.h");
-    @cInclude("olaf_db.h");
-    @cInclude("olaf_deque.h");
-});
+const c = @import("olaf_c");
 
 const REF_AUDIO_FILE = "dataset/ref/11266.mp3";
 
@@ -81,25 +76,13 @@ fn cleanupTestDbDir(io: Io, path: []const u8) void {
     };
 }
 
-const DEFAULT_OLAF_BIN = "zig-out/bin/olaf";
+const functional_options = @import("functional_options");
 
-/// Resolve the olaf CLI path (from `OLAF_BIN` env var, falling back to the
-/// default install location) and verify both it and ffmpeg are usable.
-/// Returns `error.SkipZigTest` if either is missing — caller should propagate.
-///
-/// The returned path is owned by the caller iff it's heap-allocated; use the
-/// matching `freeOlafBin` to release it safely.
-fn resolveOlafBinAndDeps(io: Io, allocator: std.mem.Allocator) ![]const u8 {
-    const olaf_bin = if (getEnvVar("OLAF_BIN")) |v|
-        try allocator.dupe(u8, v)
-    else
-        DEFAULT_OLAF_BIN;
-    errdefer freeOlafBin(allocator, olaf_bin);
-
-    Io.Dir.cwd().access(io, olaf_bin, .{}) catch {
-        std.debug.print("\nSkipping: olaf binary not found at {s} (run `zig build` first)\n", .{olaf_bin});
-        return error.SkipZigTest;
-    };
+/// The fixture changes working directory, so resolve all paths up front.
+fn resolveOlafBinAndDeps(io: Io, allocator: std.mem.Allocator) ![:0]const u8 {
+    const path = if (getEnvVar("OLAF_TEST_APE") != null) functional_options.launcher else functional_options.cli;
+    const olaf_bin = try Io.Dir.cwd().realPathFileAlloc(io, path, allocator);
+    errdefer allocator.free(olaf_bin);
 
     const probe = std.process.run(allocator, io, .{
         .argv = &[_][]const u8{ "ffmpeg", "-version" },
@@ -111,10 +94,6 @@ fn resolveOlafBinAndDeps(io: Io, allocator: std.mem.Allocator) ![]const u8 {
     allocator.free(probe.stderr);
 
     return olaf_bin;
-}
-
-fn freeOlafBin(allocator: std.mem.Allocator, olaf_bin: []const u8) void {
-    if (!std.mem.eql(u8, olaf_bin, DEFAULT_OLAF_BIN)) allocator.free(olaf_bin);
 }
 
 /// Output of one CLI run; `deinit` frees it.
@@ -138,7 +117,7 @@ const Result = struct {
 const Fixture = struct {
     allocator: std.mem.Allocator,
     io: Io,
-    bin: []const u8,
+    bin: [:0]const u8,
     ref: []u8,
     home: []u8,
     olaf_dir: []u8,
@@ -148,7 +127,7 @@ const Fixture = struct {
 
     fn init(allocator: std.mem.Allocator, io: Io, label: []const u8) !Fixture {
         const bin = try resolveOlafBinAndDeps(io, allocator);
-        errdefer freeOlafBin(allocator, bin);
+        errdefer allocator.free(bin);
 
         const cwd_path = try Io.Dir.cwd().realPathFileAlloc(io, ".", allocator);
         defer allocator.free(cwd_path);
@@ -172,6 +151,11 @@ const Fixture = struct {
         var env_map = try currentEnvMap(allocator);
         errdefer env_map.deinit();
         try env_map.put("HOME", home);
+        if (getEnvVar("OLAF_TEST_APE") != null) {
+            const ape = try Io.Dir.cwd().realPathFileAlloc(io, functional_options.ape, allocator);
+            defer allocator.free(ape);
+            try env_map.put("OLAF_APE_BIN", ape);
+        }
 
         var fx = Fixture{
             .allocator = allocator,
@@ -196,7 +180,7 @@ const Fixture = struct {
         self.allocator.free(self.olaf_dir);
         self.allocator.free(self.home);
         self.allocator.free(self.ref);
-        freeOlafBin(self.allocator, self.bin);
+        self.allocator.free(self.bin);
     }
 
     /// Replace the fixture's olaf_config.json.
@@ -273,7 +257,6 @@ test "functional: store reference audio file" {
     const allocator = testing.allocator;
     const io = testing.io;
 
-
     try dataset.ensureDataset(io, allocator, .ref_only);
 
     var env = try Fixture.init(allocator, io, "store");
@@ -286,7 +269,7 @@ test "functional: store reference audio file" {
     // Verify the audio identifier landed in the LMDB-backed metadata table.
     // The CLI uses the file path as the identifier and `olaf_db_string_hash`
     // to derive the uint32 audio id.
-    const c_db_dir = try allocator.dupeZ(u8, env.db_dir);
+    const c_db_dir = try allocator.dupeSentinel(u8, env.db_dir, 0);
     defer allocator.free(c_db_dir);
     const db = c.olaf_db_new(c_db_dir.ptr, true);
     try testing.expect(db != null);
@@ -299,7 +282,6 @@ test "functional: store reference audio file" {
 test "functional: store via CLI and verify via stats command" {
     const allocator = testing.allocator;
     const io = testing.io;
-
 
     try dataset.ensureDataset(io, allocator, .ref_only);
 
@@ -332,7 +314,7 @@ test "functional: stats summary and verbose precedence" {
     try testing.expectEqual(@as(usize, 0), try countFilesWithSuffix(io, env.db_dir, ".mdb"));
 
     // Exercise an existing but empty LMDB separately from the missing case.
-    const db_path = try allocator.dupeZ(u8, env.db_dir);
+    const db_path = try allocator.dupeSentinel(u8, env.db_dir, 0);
     defer allocator.free(db_path);
     const db = c.olaf_db_new(db_path.ptr, false) orelse return error.DatabaseOpenFailed;
     c.olaf_db_destroy(db);
@@ -486,7 +468,6 @@ test "functional: query against stored references" {
     const allocator = testing.allocator;
     const io = testing.io;
 
-
     try dataset.ensureDataset(io, allocator, .ref_and_queries);
 
     var env = try Fixture.init(allocator, io, "query");
@@ -555,7 +536,6 @@ test "functional: delete removes a stored reference" {
     const allocator = testing.allocator;
     const io = testing.io;
 
-
     try dataset.ensureDataset(io, allocator, .ref_and_queries);
 
     var env = try Fixture.init(allocator, io, "delete");
@@ -596,7 +576,7 @@ test "functional: delete removes a stored reference" {
 
     // The metadata for the deleted ref should be gone from the LMDB store.
     {
-        const c_db_dir = try allocator.dupeZ(u8, env.db_dir);
+        const c_db_dir = try allocator.dupeSentinel(u8, env.db_dir, 0);
         defer allocator.free(c_db_dir);
         const db = c.olaf_db_new(c_db_dir.ptr, true);
         try testing.expect(db != null);
@@ -632,7 +612,6 @@ test "functional: delete removes a stored reference" {
 test "functional: dedup ignores self-matches and surfaces duplicates" {
     const allocator = testing.allocator;
     const io = testing.io;
-
 
     try dataset.ensureDataset(io, allocator, .ref_only);
 
@@ -710,7 +689,6 @@ test "functional: query --json emits a parseable object with summary + matches" 
     const allocator = testing.allocator;
     const io = testing.io;
 
-
     try dataset.ensureDataset(io, allocator, .ref_and_queries);
 
     var env = try Fixture.init(allocator, io, "json");
@@ -746,11 +724,11 @@ test "functional: query --json emits a parseable object with summary + matches" 
 
     // Required summary fields.
     const required_keys = [_][]const u8{
-        "query_index",            "total_queries",
-        "query_path",             "query_offset",
-        "query_fingerprints",     "query_duration_seconds",
+        "query_index",             "total_queries",
+        "query_path",              "query_offset",
+        "query_fingerprints",      "query_duration_seconds",
         "fingerprints_per_second", "search_time_seconds",
-        "realtime_factor",        "matches",
+        "realtime_factor",         "matches",
     };
     for (required_keys) |key| {
         if (obj.get(key) == null) {
@@ -770,9 +748,9 @@ test "functional: query --json emits a parseable object with summary + matches" 
     const first = matches.array.items[0];
     if (first != .object) return error.MatchEntryNotObject;
     const match_keys = [_][]const u8{
-        "match_count",     "query_start",      "query_stop",
-        "path",            "match_identifier",
-        "reference_start", "reference_stop",
+        "match_count",    "query_start",      "query_stop",
+        "path",           "match_identifier", "reference_start",
+        "reference_stop",
     };
     for (match_keys) |key| {
         if (first.object.get(key) == null) {
@@ -795,7 +773,6 @@ test "functional: query --json emits a parseable object with summary + matches" 
 test "functional: query --json on empty DB returns empty matches array" {
     const allocator = testing.allocator;
     const io = testing.io;
-
 
     try dataset.ensureDataset(io, allocator, .ref_and_queries);
 
@@ -842,7 +819,6 @@ test "functional: config validation" {
 test "functional: usage errors exit with status 2" {
     const allocator = testing.allocator;
     const io = testing.io;
-
 
     try dataset.ensureDataset(io, allocator, .ref_only);
 
@@ -1028,6 +1004,25 @@ test "functional: store continues past a bad file (serial and parallel)" {
     }
 }
 
+test "functional: incompatible database reports migration guidance and preserves data" {
+    const allocator = testing.allocator;
+    const io = testing.io;
+    var env = try Fixture.init(allocator, io, "incompatible");
+    defer env.deinit();
+    const path = try std.fs.path.join(allocator, &.{ env.db_dir, "data.mdb" });
+    defer allocator.free(path);
+    const original = "unrecognized database header";
+    try Io.Dir.cwd().writeFile(io, .{ .sub_path = path, .data = original });
+
+    const result = try env.run(&.{"stats"}, 214); // C database errors exit with -42.
+    defer result.deinit();
+    try testing.expect(std.mem.indexOf(u8, result.stderr, "mdb_dump") != null);
+    try testing.expect(std.mem.indexOf(u8, result.stderr, "mdb_load") != null);
+    const after = try Io.Dir.cwd().readFileAlloc(io, path, allocator, .limited(1024));
+    defer allocator.free(after);
+    try testing.expectEqualStrings(original, after);
+}
+
 test "functional: db_folder without trailing slash still reports stats" {
     const allocator = testing.allocator;
     const io = testing.io;
@@ -1085,7 +1080,6 @@ test "functional: store skips already indexed files unless forced" {
 test "functional: output redirected to a file keeps every line" {
     const allocator = testing.allocator;
     const io = testing.io;
-
 
     var env = try Fixture.init(allocator, io, "redirect");
     defer env.deinit();
@@ -1219,7 +1213,6 @@ test "functional: relative, absolute and symlinked paths share one identifier" {
 test "functional: directory arguments are processed in sorted order" {
     const allocator = testing.allocator;
     const io = testing.io;
-
 
     var env = try Fixture.init(allocator, io, "order");
     defer env.deinit();
@@ -1403,7 +1396,6 @@ test "functional: microphone reports a capture failure" {
     if (@import("builtin").os.tag == .windows) return error.SkipZigTest;
     const allocator = testing.allocator;
     const io = testing.io;
-
 
     var env = try Fixture.init(allocator, io, "microphone");
     defer env.deinit();
@@ -2182,7 +2174,6 @@ test "functional: clear -f deletes only olaf files" {
     const allocator = testing.allocator;
     const io = testing.io;
 
-
     var env = try Fixture.init(allocator, io, "clear");
     defer env.deinit();
 
@@ -2219,7 +2210,7 @@ test "integration: fingerprint extraction pipeline" {
 
 test "benchmark: fingerprint extraction speed" {
     // Skip benchmark in debug mode
-    if (@import("builtin").mode == .Debug) {
+    if (@import("builtin").mode == .debug) {
         std.debug.print("\nSkipping benchmark in debug mode\n", .{});
         return error.SkipZigTest;
     }
@@ -2341,7 +2332,7 @@ const RestServer = struct {
             .response_writer = &out.writer,
             .keep_alive = false,
         });
-        return .{ .status = @intFromEnum(res.status), .body = try std.json.parseFromSliceLeaky(std.json.Value, arena, out.written(), .{}) };
+        return .{ .status = @backingInt(res.status), .body = try std.json.parseFromSliceLeaky(std.json.Value, arena, out.written(), .{}) };
     }
 };
 
@@ -2369,7 +2360,7 @@ fn restRaw(server: *RestServer, arena: std.mem.Allocator, path: []const u8, audi
         .response_writer = &out.writer,
         .keep_alive = false,
     });
-    return .{ .status = @intFromEnum(res.status), .body = out.written() };
+    return .{ .status = @backingInt(res.status), .body = out.written() };
 }
 
 /// The page data of a /ui results page (the JSON in #olaf-data).
@@ -2563,7 +2554,7 @@ const EquivalencePaths = struct {
     }
 
     fn deinit(self: EquivalencePaths, allocator: std.mem.Allocator) void {
-        inline for (std.meta.fields(EquivalencePaths)) |f| allocator.free(@field(self, f.name));
+        inline for (@typeInfo(EquivalencePaths).@"struct".field_names) |name| allocator.free(@field(self, name));
     }
 };
 
@@ -3180,7 +3171,7 @@ test "functional: rest serve owns its port" {
 test "functional: browser wasm module matches its reference in node" {
     const allocator = testing.allocator;
     const io = testing.io;
-    const wasm = @import("web_test_options").wasm;
+    const wasm = functional_options.wasm;
     const query = "dataset/queries/1051039_34s-54s.mp3";
 
     Io.Dir.cwd().access(io, query, .{}) catch {

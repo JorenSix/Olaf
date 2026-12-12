@@ -22,7 +22,7 @@ jobs:
           version: "release"
       - uses: mlugg/setup-zig@v2
         with:
-          version: '0.16.0'
+          version: '0.17.1'
       - run: make
       - run: make install
       - run: make clean
@@ -58,10 +58,10 @@ jobs:
 
       - uses: mlugg/setup-zig@v2
         with:
-          version: '0.16.0'
+          version: '0.17.1'
 
       - name: Build for ${{ matrix.target }}
-        run: zig build -Dtarget=${{ matrix.target }} -Doptimize=ReleaseFast
+        run: zig build -Dtarget=${{ matrix.target }} -Doptimize=fast
 
       - name: Package artifacts
         run: |
@@ -73,7 +73,7 @@ jobs:
           fi
           # Example only: the loader never reads olaf_config.example.json.
           # Copy it to ~/.olaf/olaf_config.json to customise settings.
-          cp cli/olaf_config.example.json cli/olaf_config.schema.json release/
+          cp cli/olaf_config.example.json cli/olaf_config.schema.json src/LMDB-COPYRIGHT src/LMDB-LICENSE release/
           cd release
           if [[ "${{ matrix.target }}" == *"windows"* ]]; then
             zip -r "olaf_cli-${{ matrix.os_name }}.zip" *

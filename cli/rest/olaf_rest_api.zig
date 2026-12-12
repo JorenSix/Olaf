@@ -35,8 +35,8 @@ pub const Endpoint = enum {
         if (!std.mem.startsWith(u8, p, prefix)) return null;
         const name = p[prefix.len..];
         if (std.mem.eql(u8, name, "healtz")) return .health;
-        inline for (std.meta.fields(Endpoint)) |f| {
-            const e: Endpoint = @enumFromInt(f.value);
+        inline for (@typeInfo(Endpoint).@"enum".field_values) |value| {
+            const e: Endpoint = @fromBackingInt(@intCast(value));
             if (std.mem.eql(u8, name, e.path())) return e;
         }
         return null;

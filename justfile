@@ -17,7 +17,7 @@ build:
 
 # Build an optimized olaf CLI
 release:
-    zig build -Doptimize=ReleaseFast
+    zig build -Doptimize=fast
 
 # Build an optimized CLI and install it to /usr/local/bin
 install: release
@@ -41,7 +41,7 @@ lib:
 
 # Cross-compile an optimized CLI, e.g. `just cross x86_64-windows-gnu`
 cross target:
-    zig build -Dtarget={{target}} -Doptimize=ReleaseFast
+    zig build -Dtarget={{target}} -Doptimize=fast
 
 # --- Browser demos (served from the repository root) --------------------
 

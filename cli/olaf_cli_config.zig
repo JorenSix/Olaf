@@ -138,17 +138,17 @@ pub const Config = struct {
             try w.print("Config file: <defaults — no config file found>\n", .{});
         }
         try w.writeAll("Current Config:\n");
-        inline for (std.meta.fields(Config)) |field| {
-            if (comptime isSetting(field.name)) {
-                const value = @field(self, field.name);
-                switch (field.type) {
-                    []const u8 => try w.print("  {s}: {s}\n", .{ field.name, value }),
+        inline for (@typeInfo(Config).@"struct".field_names) |field_name| {
+            if (comptime isSetting(field_name)) {
+                const value = @field(self, field_name);
+                switch (@FieldType(Config, field_name)) {
+                    []const u8 => try w.print("  {s}: {s}\n", .{ field_name, value }),
                     []const []const u8 => {
-                        try w.print("  {s}:\n", .{field.name});
+                        try w.print("  {s}:\n", .{field_name});
                         for (value) |item| try w.print("    {s}\n", .{item});
                     },
-                    f32 => try w.print("  {s}: {d}\n", .{ field.name, value }),
-                    else => try w.print("  {s}: {}\n", .{ field.name, value }),
+                    f32 => try w.print("  {s}: {d}\n", .{ field_name, value }),
+                    else => try w.print("  {s}: {}\n", .{ field_name, value }),
                 }
             }
         }
@@ -299,9 +299,9 @@ fn inBounds(comptime name: []const u8, v: i64) bool {
 }
 
 fn isSettingName(name: []const u8) bool {
-    inline for (std.meta.fields(Config)) |field| {
-        if (comptime isSetting(field.name)) {
-            if (std.mem.eql(u8, name, field.name)) return true;
+    inline for (@typeInfo(Config).@"struct".field_names) |field_name| {
+        if (comptime isSetting(field_name)) {
+            if (std.mem.eql(u8, name, field_name)) return true;
         }
     }
     return false;
@@ -342,9 +342,9 @@ pub fn readJsonConfigOrDefault(allocator: std.mem.Allocator, io: Io, home: ?[]co
     }
 
     const obj: ?std.json.ObjectMap = if (parsed) |p| p.value.object else null;
-    inline for (std.meta.fields(Config)) |field| {
-        if (comptime isSetting(field.name)) {
-            @field(config, field.name) = try loadField(field.type, a, obj, field.name, @field(config, field.name));
+    inline for (@typeInfo(Config).@"struct".field_names) |field_name| {
+        if (comptime isSetting(field_name)) {
+            @field(config, field_name) = try loadField(@FieldType(Config, field_name), a, obj, field_name, @field(config, field_name));
         }
     }
     // A misspelled setting would otherwise be ignored silently. Keys starting
@@ -430,18 +430,18 @@ test "readJsonConfigOrDefault loads every setting" {
     const w = &json_out.writer;
     try w.writeAll("{");
     var first = true;
-    inline for (std.meta.fields(Config)) |field| {
-        if (comptime isSetting(field.name)) {
+    inline for (@typeInfo(Config).@"struct".field_names) |field_name| {
+        if (comptime isSetting(field_name)) {
             if (!first) try w.writeAll(",");
             first = false;
-            try w.print("\"{s}\":", .{field.name});
-            const d = @field(defaults, field.name);
-            switch (field.type) {
-                []const u8 => try w.print("\"/x/{s}\"", .{field.name}),
+            try w.print("\"{s}\":", .{field_name});
+            const d = @field(defaults, field_name);
+            switch (@FieldType(Config, field_name)) {
+                []const u8 => try w.print("\"/x/{s}\"", .{field_name}),
                 []const []const u8 => try w.writeAll("[\".x1\",\".x2\"]"),
                 bool => try w.print("{}", .{!d}),
                 f32 => try w.print("{d}", .{d + 0.5}),
-                else => try w.print("{d}", .{alternateInt(field.name, d)}),
+                else => try w.print("{d}", .{alternateInt(field_name, d)}),
             }
         }
     }
@@ -462,14 +462,14 @@ test "readJsonConfigOrDefault loads every setting" {
     var config = try readJsonConfigOrDefault(allocator, io, null, path);
     defer config.deinit();
 
-    inline for (std.meta.fields(Config)) |field| {
-        if (comptime isSetting(field.name)) {
-            const got = @field(config, field.name);
-            const d = @field(defaults, field.name);
-            switch (field.type) {
+    inline for (@typeInfo(Config).@"struct".field_names) |field_name| {
+        if (comptime isSetting(field_name)) {
+            const got = @field(config, field_name);
+            const d = @field(defaults, field_name);
+            switch (@FieldType(Config, field_name)) {
                 []const u8 => {
                     // db_folder is normalized to end in '/'.
-                    const want = if (comptime std.mem.eql(u8, field.name, "db_folder")) "/x/db_folder/" else "/x/" ++ field.name;
+                    const want = if (comptime std.mem.eql(u8, field_name, "db_folder")) "/x/db_folder/" else "/x/" ++ field_name;
                     try std.testing.expectEqualStrings(want, got);
                 },
                 []const []const u8 => {
@@ -478,7 +478,7 @@ test "readJsonConfigOrDefault loads every setting" {
                 },
                 bool => try std.testing.expectEqual(!d, got),
                 f32 => try std.testing.expectEqual(d + 0.5, got),
-                else => try std.testing.expectEqual(alternateInt(field.name, d), got),
+                else => try std.testing.expectEqual(alternateInt(field_name, d), got),
             }
         }
     }
@@ -538,14 +538,14 @@ test "olaf_config.schema.json matches the Config struct" {
 
     const defaults = Config{};
     var settings: usize = 0;
-    inline for (std.meta.fields(Config)) |field| {
-        if (comptime isSetting(field.name)) {
+    inline for (@typeInfo(Config).@"struct".field_names) |field_name| {
+        if (comptime isSetting(field_name)) {
             settings += 1;
-            const prop = (props.get(field.name) orelse {
-                std.debug.print("schema is missing setting '{s}'\n", .{field.name});
+            const prop = (props.get(field_name) orelse {
+                std.debug.print("schema is missing setting '{s}'\n", .{field_name});
                 return error.SchemaMismatch;
             }).object;
-            const want_type = switch (field.type) {
+            const want_type = switch (@FieldType(Config, field_name)) {
                 []const u8 => "string",
                 []const []const u8 => "array",
                 bool => "boolean",
@@ -554,15 +554,15 @@ test "olaf_config.schema.json matches the Config struct" {
             };
             try std.testing.expectEqualStrings(want_type, prop.get("type").?.string);
 
-            const d = @field(defaults, field.name);
+            const d = @field(defaults, field_name);
             // Platform-dependent defaults are described, not given.
-            const platform_default = comptime std.mem.startsWith(u8, field.name, "microphone_");
+            const platform_default = comptime std.mem.startsWith(u8, field_name, "microphone_");
             if (!platform_default) {
                 const sd = prop.get("default") orelse {
-                    std.debug.print("schema has no default for '{s}'\n", .{field.name});
+                    std.debug.print("schema has no default for '{s}'\n", .{field_name});
                     return error.SchemaMismatch;
                 };
-                switch (field.type) {
+                switch (@FieldType(Config, field_name)) {
                     []const u8 => try std.testing.expectEqualStrings(d, sd.string),
                     []const []const u8 => {
                         try std.testing.expectEqual(d.len, sd.array.items.len);
@@ -578,12 +578,12 @@ test "olaf_config.schema.json matches the Config struct" {
                 }
             }
 
-            if (field.type == u32) {
-                const b = comptime boundsOf(field.name);
+            if (@FieldType(Config, field_name) == u32) {
+                const b = comptime boundsOf(field_name);
                 const smin: ?i64 = if (prop.get("minimum")) |m| m.integer else null;
                 const smax: ?i64 = if (prop.get("maximum")) |m| m.integer else null;
                 std.testing.expectEqual(b.min, smin) catch |e| {
-                    std.debug.print("minimum of '{s}' differs between code and schema\n", .{field.name});
+                    std.debug.print("minimum of '{s}' differs between code and schema\n", .{field_name});
                     return e;
                 };
                 try std.testing.expectEqual(b.max, smax);
@@ -603,13 +603,13 @@ pub const ValidationIssue = struct { field: []const u8, requirement: []const u8 
 
 /// Pure checks also cover Config literals, before any C narrowing casts.
 pub fn validationIssue(config: *const Config) ?ValidationIssue {
-    inline for (std.meta.fields(Config)) |field| {
-        if (comptime isSetting(field.name)) {
-            const value = @field(config, field.name);
-            if (field.type == u32) {
-                if (!inBounds(field.name, value)) return .{ .field = field.name, .requirement = "must satisfy its documented bounds and fit C int" };
-            } else if (field.type == f32) {
-                if (!std.math.isFinite(value) or value < 0) return .{ .field = field.name, .requirement = "must be finite and nonnegative" };
+    inline for (@typeInfo(Config).@"struct".field_names) |field_name| {
+        if (comptime isSetting(field_name)) {
+            const value = @field(config, field_name);
+            if (@FieldType(Config, field_name) == u32) {
+                if (!inBounds(field_name, value)) return .{ .field = field_name, .requirement = "must satisfy its documented bounds and fit C int" };
+            } else if (@FieldType(Config, field_name) == f32) {
+                if (!std.math.isFinite(value) or value < 0) return .{ .field = field_name, .requirement = "must be finite and nonnegative" };
             }
         }
     }
@@ -630,10 +630,10 @@ pub fn validationIssue(config: *const Config) ?ValidationIssue {
 
 pub fn validate(config: *const Config) !void {
     if (validationIssue(config)) |issue| {
-        inline for (std.meta.fields(Config)) |field| {
-            if (comptime field.type == u32 or field.type == f32) {
-                if (std.mem.eql(u8, issue.field, field.name) and !builtin.is_test)
-                    std.log.err("config: '{s}' = {d}: {s}", .{ issue.field, @field(config, field.name), issue.requirement });
+        inline for (@typeInfo(Config).@"struct".field_names) |field_name| {
+            if (comptime @FieldType(Config, field_name) == u32 or @FieldType(Config, field_name) == f32) {
+                if (std.mem.eql(u8, issue.field, field_name) and !builtin.is_test)
+                    std.log.err("config: '{s}' = {d}: {s}", .{ issue.field, @field(config, field_name), issue.requirement });
             }
         }
         return error.InvalidConfigValue;

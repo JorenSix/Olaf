@@ -5,11 +5,11 @@ ARG BUILDARCH
 ARG TARGETARCH
 RUN apk add --no-cache ca-certificates wget xz git
 RUN case "$BUILDARCH" in \
-      arm64) arch=aarch64; sha=ea4b09bfb22ec6f6c6ceac57ab63efb6b46e17ab08d21f69f3a48b38e1534f17 ;; \
-      amd64) arch=x86_64; sha=70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00 ;; \
+      arm64) arch=aarch64; sha=a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795 ;; \
+      amd64) arch=x86_64; sha=3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a ;; \
       *) exit 1 ;; \
     esac && \
-    wget -q "https://ziglang.org/download/0.16.0/zig-${arch}-linux-0.16.0.tar.xz" -O /tmp/zig.tar.xz && \
+    wget -q "https://ziglang.org/download/0.17.1/zig-${arch}-linux-0.17.1.tar.xz" -O /tmp/zig.tar.xz && \
     echo "$sha  /tmp/zig.tar.xz" | sha256sum -c - && \
     mkdir /opt/zig && tar -xJf /tmp/zig.tar.xz -C /opt/zig --strip-components=1
 ENV PATH="/opt/zig:${PATH}"
@@ -18,7 +18,7 @@ COPY build.zig build.zig.zon ./
 COPY src/ src/
 COPY cli/ cli/
 RUN case "$TARGETARCH" in arm64) target=aarch64 ;; amd64) target=x86_64 ;; *) exit 1 ;; esac && \
-    zig build -Dtarget=${target}-linux-musl -Dcpu=baseline -Doptimize=ReleaseSmall
+    zig build -Dtarget=${target}-linux-musl -Dcpu=baseline -Doptimize=small
 
 # Use Alpine's prebuilt FFmpeg binaries; copy only their runtime dependencies.
 # Shared libraries avoid duplicating the codec payload in ffmpeg and ffprobe.
@@ -50,6 +50,7 @@ LABEL org.opencontainers.image.title="Olaf" \
 COPY --from=ffmpeg /rootfs/ /
 COPY --from=builder /src/zig-out/bin/olaf /usr/local/bin/olaf
 COPY LICENSE /usr/share/licenses/olaf/LICENSE
+COPY src/LMDB-LICENSE src/LMDB-COPYRIGHT /usr/share/licenses/olaf/
 COPY docker/olaf_config.json /usr/local/bin/olaf_config.json
 ENV HOME=/data PATH=/usr/local/bin SSL_CERT_FILE=/etc/ssl/cert.pem
 USER 65532:65532

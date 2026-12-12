@@ -1,8 +1,8 @@
 .{
     .name = .olaf,
-    .version = "3.3.5",
+    .version = "3.4.0",
     .fingerprint = 0xdbfb9486fc04d895,
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.1",
     .paths = .{
         "build.zig",
         "build.zig.zon",
@@ -13,8 +13,12 @@
     },
     .dependencies = .{
         .zigzag = .{
-            .url = "git+https://github.com/meszmate/zigzag#e16e2523972d174d7ca9783631cc90e2609fa55e",
-            .hash = "zigzag-0.1.2-YXwYS9_qEQDBkc3k9-gNIC3mcONlH4N_RxxgcxM7Bhxt",
+            .url = "git+https://github.com/meszmate/zigzag#15db0f7e12dd6840307c3062c9c5c4fa851c79d0",
+            .hash = "zigzag-0.1.7-YXwYS8sjEwDBfyibZxgq4YMU-GRXD_qgtePvgGWZF3-g",
+        },
+        .translate_c = .{
+            .url = "git+https://codeberg.org/ziglang/translate-c?ref=zig-0.17.x#cfac21f3199b2b02ce3fd7db652aa456421fe4ab",
+            .hash = "translate_c-2.0.2-Q_BUWvBNBwDnyehSiuAJmdFcMYHYGA-Jc3KiYdrV2Dqx",
         },
     },
 }

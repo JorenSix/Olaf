@@ -20,7 +20,7 @@ workflow. Its `olaf-cosmopolitan` artifact contains three tarballs.
 
 ## Build and test
 
-Use the repository's Zig 0.16.0, Python 3, Bash and
+Use the repository's Zig 0.17.1, Python 3, Bash and
 [cosmocc 4.0.2](https://cosmo.zip/pub/cosmocc/cosmocc-4.0.2.zip).
 Unpack the verified toolchain into a directory without spaces and prepend
 its bin directory to PATH. The workflow pins the archive SHA-256.

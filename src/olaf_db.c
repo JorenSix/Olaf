@@ -82,7 +82,10 @@ void e_ctx(int status_code, const char *operation, const char *db_folder) {
 		fprintf(stderr, "Database Error in '%s': %s\n", operation, mdb_strerror(status_code));
 		if (db_folder) {
 			fprintf(stderr, "  Database folder: '%s'\n", db_folder);
-			fprintf(stderr, "  Hint: Ensure the folder exists and is writable (mkdir -p %s)\n", db_folder);
+			if (status_code == MDB_VERSION_MISMATCH || status_code == MDB_INVALID)
+				fprintf(stderr, "  Olaf 3.4 requires LMDB 1.0. Back up older databases and reindex in a new folder or migrate with mdb_dump and mdb_load.\n");
+			else
+				fprintf(stderr, "  Hint: Ensure the folder exists and is writable (mkdir -p %s)\n", db_folder);
 		}
 		exit(-42);
 	}

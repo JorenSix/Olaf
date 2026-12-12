@@ -3,12 +3,7 @@ const testing = std.testing;
 const Io = std.Io;
 
 // C imports for Olaf core
-const c = @cImport({
-    @cInclude("olaf_config.h");
-    @cInclude("olaf_reader.h");
-    @cInclude("olaf_db.h");
-    @cInclude("olaf_deque.h");
-});
+const c = @import("olaf_c");
 
 // ============================================================================
 // Unit Tests - Testing C Core Components

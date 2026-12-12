@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="0 0 1200 690" role="img" aria-labelledby="title description">
   <title id="title">Olaf components</title>
-  <desc id="description">ESP32, browser WebAssembly, the Python wrapper, and the Zig CLI use the portable C core. The REST API is provided by the Zig application, which uses ffmpeg as an audio-decoding subprocess and calls the public C API through @cImport. The core turns audio into fingerprints to store or match. ESP32 and WASM use an in-memory index; desktop builds use LMDB.</desc>
+  <desc id="description">ESP32, browser WebAssembly, the Python wrapper, and the Zig CLI use the portable C core. The REST API is provided by the Zig application, which uses ffmpeg as an audio-decoding subprocess and calls the public C API through translate-c. The core turns audio into fingerprints to store or match. ESP32 and WASM use an in-memory index; desktop builds use LMDB.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M 0 0 L 10 5 L 0 10 Z" fill="#63758b"/>
@@ -52,7 +52,7 @@
   <rect x="618" y="347" width="244" height="29" fill="#fff"/>
   <text x="740" y="368" font-size="17" fill="#53657b">CFFI → C shared library</text>
   <rect x="919" y="347" width="232" height="29" fill="#fff"/>
-  <text x="1035" y="368" font-size="17" fill="#53657b">@cImport · direct C API</text>
+  <text x="1035" y="368" font-size="17" fill="#53657b">translate-c · direct C API</text>
 
   <g transform="translate(0 70)">
   <rect x="30" y="330" width="1140" height="140" rx="16" fill="#eaf5f1" stroke="#95bfaf" stroke-width="1.5"/>
