@@ -99,6 +99,8 @@ zig build -Dtarget=x86_64-windows-gnu -Doptimize=ReleaseSmall
 file zig-out/bin/olaf.exe # PE32+ executable (console) x86-64, for MS Windows
 ```
 
+Download [olaf.com](https://github.com/JorenSix/Olaf/releases/latest/download/olaf.com) for the experimental single-file CLI. On Unix, run `chmod +x olaf.com` and `./olaf.com help`. It caches the native CLI in `~/.olaf-ape/` and requires FFmpeg for audio decoding. See [Cosmopolitan builds](ape/README.md) for platforms and build instructions.
+
 Zig also supports WebAssembly as a target platform. The browser module, with the memory db, is built with `zig build web` (see [Olaf in the browser](#olaf-in-the-browser)). Passing a WebAssembly target installs the same module:
 
 ```bash
@@ -111,7 +113,7 @@ Olaf has been designed with a UNIX like environment in mind but also works on Wi
 
 ### Olaf on Docker
 
-Release images are published to `ghcr.io/jorensix/olaf` for **linux/amd64** and **linux/arm64**, using the same version as Olaf (`vX.Y.Z` and `X.Y.Z` tags). `latest` tracks stable releases. The distroless `scratch` runtime contains static Olaf, FFmpeg 8.1.2, and ffprobe, with no shell or package manager. FFmpeg and ffprobe are prebuilt [Alpine 3.24 packages](https://pkgs.alpinelinux.org/package/v3.24/community/x86_64/ffmpeg), pinned to `8.1.2-r0`; they are not compiled during the Olaf build. Only the binaries, their shared-library dependencies, and CA certificates enter the runtime.
+Release images are published to `ghcr.io/jorensix/olaf` for **linux/amd64** and **linux/arm64**, using the same version as Olaf (`vX.Y.Z` and `X.Y.Z` tags). `latest` tracks stable releases. The distroless `scratch` runtime contains static Olaf, FFmpeg 8.1.4, and ffprobe, with no shell or package manager. FFmpeg and ffprobe are prebuilt [Alpine 3.24 packages](https://pkgs.alpinelinux.org/package/v3.24/community/x86_64/ffmpeg), pinned to `8.1.4-r0`; they are not compiled during the Olaf build. Only the binaries, their shared-library dependencies, and CA certificates enter the runtime.
 
 ```bash
 # Replace latest with a published version to pin your deployment.

@@ -1,11 +1,12 @@
 .{
     .name = .olaf,
-    .version = "3.3.3",
+    .version = "3.3.4",
     .fingerprint = 0xdbfb9486fc04d895,
     .minimum_zig_version = "0.16.0",
     .paths = .{
         "build.zig",
         "build.zig.zon",
+        "ape",
         "cli",
         "src",
         "tests",

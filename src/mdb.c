@@ -2929,15 +2929,10 @@ mdb_cursors_close(MDB_txn *txn, unsigned merge)
 	}
 }
 
-#if !(MDB_PIDLOCK)		/* Currently the same as defined(_WIN32) */
+/* Cosmopolitan resolves fcntl commands at run time. */
 enum Pidlock_op {
 	Pidset, Pidcheck
 };
-#else
-enum Pidlock_op {
-	Pidset = F_SETLK, Pidcheck = F_GETLK
-};
-#endif
 
 /** Set or check a pid lock. Set returns 0 on success.
  * Check returns 0 if the process is certainly dead, nonzero if it may
@@ -2972,8 +2967,8 @@ mdb_reader_pid(MDB_env *env, enum Pidlock_op op, MDB_PID_T pid)
 		lock_info.l_whence = SEEK_SET;
 		lock_info.l_start = pid;
 		lock_info.l_len = 1;
-		if ((rc = fcntl(env->me_lfd, op, &lock_info)) == 0) {
-			if (op == F_GETLK && lock_info.l_type != F_UNLCK)
+		if ((rc = fcntl(env->me_lfd, op == Pidcheck ? F_GETLK : F_SETLK, &lock_info)) == 0) {
+			if (op == Pidcheck && lock_info.l_type != F_UNLCK)
 				rc = -1;
 		} else if ((rc = ErrCode()) == EINTR) {
 			continue;
@@ -4712,7 +4707,7 @@ mdb_fname_init(const char *path, unsigned envflags, MDB_name *fname)
 
 /** File type, access mode etc. for #mdb_fopen() */
 enum mdb_fopen_type {
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__COSMOPOLITAN__)
 	MDB_O_RDONLY, MDB_O_RDWR, MDB_O_OVERLAPPED, MDB_O_META, MDB_O_COPY, MDB_O_LOCKS
 #else
 	/* A comment in mdb_fopen() explains some O_* flag choices. */
@@ -4797,6 +4792,17 @@ mdb_fopen(const MDB_env *env, MDB_name *fname,
 	default: break;	/* silence gcc -Wswitch (not all enum values handled) */
 	}
 	fd = CreateFileW(fname->mn_val, acc, share, NULL, disp, attrs, NULL);
+#elif defined(__COSMOPOLITAN__)
+	/* These flags vary by host OS and cannot be enum constants. */
+	switch (which) {
+	case MDB_O_RDONLY: flags = O_RDONLY; break;
+	case MDB_O_RDWR: flags = O_RDWR|O_CREAT; break;
+	case MDB_O_META: flags = O_WRONLY|MDB_DSYNC|MDB_CLOEXEC; break;
+	case MDB_O_COPY: flags = O_WRONLY|O_CREAT|O_EXCL|MDB_CLOEXEC; break;
+	case MDB_O_LOCKS: flags = O_RDWR|O_CREAT|MDB_CLOEXEC; break;
+	default: return EINVAL;
+	}
+	fd = open(fname->mn_val, flags, mode);
 #else
 	fd = open(fname->mn_val, which & MDB_O_MASK, mode);
 #endif

@@ -56,13 +56,13 @@ void olaf_fp_file_writer_destroy(Olaf_FP_File_Writer * file_writer, Olaf_Resourc
 		fclose(file_writer->output_file);
 	}
 
-	fprintf(fp_meta_file, "path=%s\n", meta_data->path);
-	fprintf(fp_meta_file, "duration=%.3f\n", meta_data->duration);
-	fprintf(fp_meta_file, "fingerprints=%ld\n", meta_data->fingerprints);
-
-	if(fp_meta_file != NULL && fp_meta_file !=stdout) {
-		fclose(fp_meta_file);
+	// The raw CLI's print mode writes only fingerprints to stdout.
+	if(fp_meta_file != NULL) {
+		fprintf(fp_meta_file, "path=%s\n", meta_data->path);
+		fprintf(fp_meta_file, "duration=%.3f\n", meta_data->duration);
+		fprintf(fp_meta_file, "fingerprints=%ld\n", meta_data->fingerprints);
+		if(fp_meta_file != stdout) fclose(fp_meta_file);
 	}
-	
+
 	free(file_writer);
 }

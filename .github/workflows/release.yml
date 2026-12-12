@@ -89,9 +89,12 @@ jobs:
             release/olaf_cli-${{ matrix.os_name }}.zip
           if-no-files-found: ignore
 
-  create-release:
+  cosmopolitan:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-    needs: release
+    uses: ./.github/workflows/cosmopolitan.yml
+
+  create-release:
+    needs: [release, cosmopolitan]
     runs-on: ubuntu-latest
     name: Create GitHub Release
     steps:
@@ -107,9 +110,10 @@ jobs:
       - name: Prepare release assets
         run: |
           mkdir -p release-assets
-          find artifacts -name "*.tar.gz" -o -name "*.zip" | while read file; do
-            cp "$file" release-assets/
-          done
+          find artifacts -type f \( -name "*.tar.gz" -o -name "*.zip" \) -exec cp {} release-assets/ \;
+          tar -xzf release-assets/olaf_cli-cosmopolitan.tar.gz -C release-assets olaf.com
+          test -x release-assets/olaf.com
+          unzip -tq release-assets/olaf.com
 
       - name: Generate release notes
         id: release_notes

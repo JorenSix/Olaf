@@ -23,7 +23,7 @@ RUN case "$TARGETARCH" in arm64) target=aarch64 ;; amd64) target=x86_64 ;; *) ex
 # Use Alpine's prebuilt FFmpeg binaries; copy only their runtime dependencies.
 # Shared libraries avoid duplicating the codec payload in ffmpeg and ffprobe.
 FROM alpine:3.24 AS ffmpeg
-RUN apk add --no-cache ffmpeg=8.1.2-r0 ca-certificates lddtree
+RUN apk add --no-cache ffmpeg=8.1.4-r0 ca-certificates lddtree
 RUN mkdir -p /rootfs/usr/local/bin /rootfs/etc/ssl /rootfs/tmp /rootfs/data/db /rootfs/data/cache /rootfs/music && \
     cp /usr/bin/ffmpeg /usr/bin/ffprobe /rootfs/usr/local/bin/ && \
     lddtree -l /usr/bin/ffmpeg /usr/bin/ffprobe > /tmp/runtime-libs && \

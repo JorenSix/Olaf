@@ -371,7 +371,7 @@ pub fn readJsonConfigOrDefault(allocator: std.mem.Allocator, io: Io, home: ?[]co
 /// the process environment (no longer globally accessible in 0.16).
 /// When neither file exists the built-in defaults are used; an unreadable or
 /// invalid config file is an error.
-pub fn olafWrapperConfig(allocator: std.mem.Allocator, io: Io, home: ?[]const u8) !Config {
+pub fn olafWrapperConfig(allocator: std.mem.Allocator, io: Io, home: ?[]const u8, launcher: ?[]const u8) !Config {
     // 1. Try ~/.olaf/olaf_config.json
     var home_buf: [std.fs.max_path_bytes]u8 = undefined;
 
@@ -394,7 +394,7 @@ pub fn olafWrapperConfig(allocator: std.mem.Allocator, io: Io, home: ?[]const u8
     // 2. Try olaf_config.json in the executable's directory
     var exe_path_buf: [std.fs.max_path_bytes]u8 = undefined;
     const exe_path_len = try std.process.executablePath(io, &exe_path_buf);
-    const exe_path = exe_path_buf[0..exe_path_len];
+    const exe_path = launcher orelse exe_path_buf[0..exe_path_len];
     const exe_dir = std.fs.path.dirname(exe_path) orelse ".";
     var config_path2_buf: [std.fs.max_path_bytes]u8 = undefined;
     const config_exe_dir = try std.fmt.bufPrint(&config_path2_buf, "{s}/olaf_config.json", .{exe_dir});
