@@ -2,6 +2,12 @@
 
 All notable changes to Olaf. The release notes on GitHub are taken from the section of the released version.
 
+## [3.3.5] - 2026-12-12
+
+### Changed
+
+- Updated the vendored [PFFFT library](https://github.com/bungee-audio-stretch/pffft/tree/67a4a6a113179ab4ac398298f46fce8dd60498dc) to `67a4a6a`. This updates SIMD detection and removes obsolete 32-bit ARM assembly. Olaf retains its allocation failure checks.
+
 ## [3.3.4] - 2026-12-12
 
 ### Added
