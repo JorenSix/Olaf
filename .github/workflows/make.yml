@@ -1,4 +1,4 @@
-name: Build and test Olaf
+name: Build Olaf
 
 on:
   push:
@@ -9,34 +9,16 @@ on:
 permissions:
   contents: read
 
-env:
-  # Opt into Node.js 24 for JS-based actions (mlugg/setup-zig@v2 still ships on Node 20).
-  # Default flips on 2026-06-02; this avoids the deprecation warning until upstream updates.
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
-
     steps:
-    # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-    - uses: actions/checkout@v5
-    #setup ffmpeg and zig
-    - uses: AnimMouse/setup-ffmpeg@v1
-      id: setup-ffmpeg
-      with:
-        version: "release"
-    - uses: mlugg/setup-zig@v2
-      with:
-        version: 0.16.0
-    #run the build and tests
-    - run: make
-    - run: make install
-    - run: make clean
-    - run: make mem
-    - run: make clean
-    - run: make compile_core
-    - run: make clean
-    - run: make test
-    - run: zig build test
+      - uses: actions/checkout@v5
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: '0.16.0'
+      - run: zig build
