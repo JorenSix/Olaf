@@ -1,6 +1,7 @@
 """Pack native Zig executables into one Cosmopolitan launcher."""
 import hashlib
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -50,7 +51,12 @@ fi
     archive.comment = script.ljust(1024)
     with exe.open('r+b') as out:
         header = out.read(528)
-        if not header.startswith(b"MZqFpD='") or header[512:527] != b'\njustinee7v1p2\n':
+        # apelink derives the six-character heredoc suffix from the build.
+        marker = header[45:58]
+        if (not header.startswith(b"MZqFpD='")
+                or not re.fullmatch(rb'justine[0-9a-z]{6}', marker)
+                or header[40:60] != b"' <<'" + marker + b"'\n"
+                or header[512:527] != b'\n' + marker + b'\n'):
             raise ValueError('Unexpected cosmocc header layout')
         out.seek(0)
         out.write(PREFIX.ljust(60))
