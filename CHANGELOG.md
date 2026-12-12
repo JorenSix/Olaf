@@ -12,6 +12,7 @@ All notable changes to Olaf. The release notes on GitHub are taken from the sect
 ### Fixed
 
 - The raw C CLI can now print fingerprints without a metadata file.
+- Container builds use FFmpeg 8.1.4, available for both supported architectures in Alpine 3.24.
 
 ## [3.3.3] - 2026-10-16
 
