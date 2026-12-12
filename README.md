@@ -517,7 +517,7 @@ My time to spend on Olaf is limited and goes in activity bursts. If an issue is 
 
 ## Olaf documentation
 
-The [documentation of Olaf](https://jorensix.github.io/Olaf) is generated with [doxygen](http://doxygen.nl) and can be consulted on github via the gh-pages branch.
+GitHub Actions builds the [Olaf API documentation](https://jorensix.github.io/Olaf/) from `main` with [Doxygen](https://www.doxygen.nl/). To preview it locally, run `python3 docs/update_docs.py` and open `docs/api/html/index.html`.
 
 ## Limitations of Olaf
 
