@@ -79,8 +79,9 @@ jobs:
             set -- "$HOME"/.olaf-ape/*
             cmp olaf "$1"
             echo broken > "$1"
-            ffmpeg -loglevel error -f lavfi -i anoisesrc=r=16000:d=25:seed=123 test.wav
-            sh ./olaf.com store test.wav
+            # SSH streams this script on stdin. Keep FFmpeg from reading the next command.
+            ffmpeg -nostdin -loglevel error -f lavfi -i anoisesrc=r=16000:d=25:seed=123 test.wav
+            sh ./olaf.com store test.wav < /dev/null
             cmp olaf "$1"
-            sh ./olaf.com query test.wav > results.csv
+            sh ./olaf.com query test.wav < /dev/null > results.csv
             grep -q 'test.wav' results.csv
