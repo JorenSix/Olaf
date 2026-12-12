@@ -9,7 +9,7 @@ volume=$(docker volume create)
 trap 'docker volume rm "$volume" >/dev/null' EXIT
 run=(docker run --rm --platform "$platform" -v "$volume:/data" -v "$music:/music:ro")
 "${run[@]}" "$image" help >/dev/null
-"${run[@]}" --entrypoint ffmpeg "$image" -version | grep 'ffmpeg version 8.1.2'
+"${run[@]}" --entrypoint ffmpeg "$image" -version | grep 'ffmpeg version 8.1.4'
 "${run[@]}" --entrypoint ffprobe "$image" -v error -show_entries format=duration /music/11266.mp3
 # Match in a NEW container to verify persistence and non-root volume permissions.
 "${run[@]}" "$image" store /music/11266.mp3

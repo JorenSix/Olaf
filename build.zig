@@ -41,22 +41,7 @@ pub fn build(b: *std.Build) void {
                 run_step.addArgs(args);
             }
         } else {
-            const exe = b.addExecutable(.{
-                .name = "olaf",
-                .root_module = b.createModule(.{
-                    .target = target,
-                    .optimize = optimize,
-                    .root_source_file = b.path("./cli/olaf_cli.zig"),
-                }),
-            });
-            exe.root_module.addIncludePath(b.path("cli"));
-            exe.root_module.addIncludePath(b.path("src"));
-            const zigzag = b.dependency("zigzag", .{ .target = target, .optimize = optimize });
-            exe.root_module.addImport("zigzag", zigzag.module("zigzag"));
-            // The REST API (cli/rest/) only depends on std; the CLI links it in.
-            exe.root_module.addImport("olaf_rest", restModule(b, target, optimize));
-            addCoreSources(exe, b, &cflags, true, false); // true = include LMDB sources
-            exe.root_module.link_libc = true;
+            const exe = cliExecutable(b, target, optimize, &cflags);
             b.installArtifact(exe);
 
             // run step
@@ -69,6 +54,8 @@ pub fn build(b: *std.Build) void {
             }
         }
     }
+
+    const ape = addApeSteps(b, &cflags);
 
     // Focused C regressions also run without audio tools or a dataset.
     const safety_step = b.step("test-db-safety", "Test fingerprint buffering and LMDB ownership");
@@ -176,6 +163,14 @@ pub fn build(b: *std.Build) void {
             run_tests.step.dependOn(b.getInstallStep());
             run_tests.setEnvironmentVariable("OLAF_BIN", b.getInstallPath(.bin, "olaf"));
             test_step.dependOn(&run_tests.step);
+
+            if (std.mem.eql(u8, test_file, "tests/olaf_functional_tests.zig")) {
+                const portable = b.addRunArtifact(tests);
+                portable.step.dependOn(ape);
+                portable.setEnvironmentVariable("OLAF_BIN", b.pathFromRoot("ape/run.sh"));
+                portable.setEnvironmentVariable("OLAF_APE_BIN", b.getInstallPath(.bin, "olaf.com"));
+                b.step("test-ape", "Run functional tests through the APE launcher").dependOn(&portable.step);
+            }
         }
     }
 }
@@ -228,6 +223,34 @@ fn webModule(b: *std.Build) *std.Build.Step.Compile {
     return web;
 }
 
+// Common sources used by all builds
+const common_sources = [_][]const u8{
+    "src/hash-table.c",
+    "src/pffft.c",
+    "src/queue.c",
+    "src/olaf_deque.c",
+    "src/olaf_max_filter_perceptual_van_herk.c",
+    "src/olaf_config.c",
+    "src/olaf_db_id.c",
+    "src/olaf_ep_extractor.c",
+    "src/olaf_fp_db_writer_cache.c",
+    "src/olaf_fp_file_writer.c",
+    "src/olaf_fp_extractor.c",
+    "src/olaf_fp_matcher.c",
+    "src/olaf_reader_stream.c",
+    "src/olaf_runner.c",
+    "src/olaf_stream_processor.c",
+};
+
+// LMDB sources (only for native builds)
+const lmdb_sources = [_][]const u8{
+    "src/mdb.c",
+    "src/midl.c",
+};
+
+const desktop_sources = common_sources ++ lmdb_sources ++ .{ "src/olaf_db.c", "src/olaf_fp_db_writer.c" };
+const memory_sources = common_sources ++ .{ "src/olaf_db_mem.c", "src/olaf_fp_db_writer_mem.c" };
+
 /// Add core Olaf C source files to an executable
 fn addCoreSources(
     exe: *std.Build.Step.Compile,
@@ -236,57 +259,79 @@ fn addCoreSources(
     include_lmdb: bool,
     include_olaf_main: bool,
 ) void {
-    // Common sources used by all builds
-    const common_sources = [_][]const u8{
-        "src/hash-table.c",
-        "src/pffft.c",
-        "src/queue.c",
-        "src/olaf_deque.c",
-        "src/olaf_max_filter_perceptual_van_herk.c",
-        "src/olaf_config.c",
-        "src/olaf_db_id.c",
-        "src/olaf_ep_extractor.c",
-        "src/olaf_fp_db_writer_cache.c",
-        "src/olaf_fp_file_writer.c",
-        "src/olaf_fp_extractor.c",
-        "src/olaf_fp_matcher.c",
-        "src/olaf_reader_stream.c",
-        "src/olaf_runner.c",
-        "src/olaf_stream_processor.c",
-    };
-
-    // LMDB sources (only for native builds)
-    const lmdb_sources = [_][]const u8{
-        "src/mdb.c",
-        "src/midl.c",
-    };
-
-    // Database implementation sources: the fp db writer is paired with the
-    // matching database implementation (same pairing as the Makefile mem/web targets)
-    const db_sources = [_][]const u8{
-        if (include_lmdb) "src/olaf_db.c" else "src/olaf_db_mem.c",
-        if (include_lmdb) "src/olaf_fp_db_writer.c" else "src/olaf_fp_db_writer_mem.c",
-    };
-
-    // Add all common sources
-    for (common_sources) |src| {
-        exe.root_module.addCSourceFile(.{ .file = b.path(src), .flags = cflags });
-    }
-
-    // Add LMDB sources if needed
-    if (include_lmdb) {
-        for (lmdb_sources) |src| {
-            exe.root_module.addCSourceFile(.{ .file = b.path(src), .flags = cflags });
-        }
-    }
-
-    // Add database sources
-    for (db_sources) |src| {
-        exe.root_module.addCSourceFile(.{ .file = b.path(src), .flags = cflags });
-    }
+    exe.root_module.addCSourceFiles(.{
+        .files = if (include_lmdb) &desktop_sources else &memory_sources,
+        .flags = cflags,
+    });
 
     // Optionally add main executable source
     if (include_olaf_main) {
         exe.root_module.addCSourceFile(.{ .file = b.path("./src/olaf.c"), .flags = cflags });
     }
+}
+
+fn cliExecutable(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, cflags: []const []const u8) *std.Build.Step.Compile {
+    const exe = b.addExecutable(.{
+        .name = "olaf",
+        .root_module = b.createModule(.{
+            .target = target,
+            .optimize = optimize,
+            .root_source_file = b.path("./cli/olaf_cli.zig"),
+        }),
+    });
+    exe.root_module.addIncludePath(b.path("cli"));
+    exe.root_module.addIncludePath(b.path("src"));
+    const zigzag = b.dependency("zigzag", .{ .target = target, .optimize = optimize });
+    exe.root_module.addImport("zigzag", zigzag.module("zigzag"));
+    // The REST API (cli/rest/) only depends on std; the CLI links it in.
+    exe.root_module.addImport("olaf_rest", restModule(b, target, optimize));
+    // Expose union semun for LMDB on BSDs that omit it by default.
+    switch (target.result.os.tag) {
+        .freebsd => exe.root_module.addCMacro("_WANT_SEMUN", "1"),
+        .netbsd => exe.root_module.addCMacro("_SEM_SEMUN_UNDEFINED", "1"),
+        else => {},
+    }
+    addCoreSources(exe, b, cflags, true, false); // true = include LMDB sources
+    exe.root_module.link_libc = true;
+    return exe;
+}
+
+fn addApeSteps(b: *std.Build, cflags: []const []const u8) *std.Build.Step {
+    const core = b.addSystemCommand(&.{"bash"});
+    core.addFileArg(b.path("ape/core.sh"));
+    const sdk = core.addOutputDirectoryArg("cosmo");
+    for (desktop_sources) |src| core.addFileArg(b.path(src));
+    core.addFileArg(b.path("src/olaf_fft.c"));
+    // The external compiler and copied headers are outside Zig's dependency graph.
+    core.has_side_effects = true;
+    const install = b.addInstallDirectory(.{ .source_dir = sdk, .install_dir = .prefix, .install_subdir = "cosmo" });
+    b.step("ape-core", "Build the Cosmopolitan static library and raw CLI").dependOn(&install.step);
+
+    const pack = b.addSystemCommand(&.{"python3"});
+    pack.addFileArg(b.path("ape/package.py"));
+    pack.addArg(b.graph.zig_exe);
+    pack.addFileArg(b.path("ape/launcher.c"));
+    pack.addFileArg(b.path("ape/digest.zig"));
+    const output = pack.addOutputFileArg("olaf.com");
+    for ([_]std.Target.Os.Tag{ .linux, .macos, .windows, .freebsd, .openbsd, .netbsd }) |os| {
+        for ([_]std.Target.Cpu.Arch{ .x86_64, .aarch64 }) |arch| {
+            // cosmocc 4.0.2 libc/dce.h limits the AArch64 support vector.
+            if (arch == .aarch64 and os != .linux and os != .macos and os != .freebsd) continue;
+            const target = b.resolveTargetQuery(.{
+                .cpu_arch = arch,
+                .os_tag = os,
+                .abi = switch (os) {
+                    .linux => .musl,
+                    .windows => .gnu,
+                    else => null,
+                },
+            });
+            const exe = cliExecutable(b, target, .ReleaseSmall, cflags);
+            pack.addArg(b.fmt("{s}-{s}", .{ @tagName(os), @tagName(arch) }));
+            pack.addFileArg(exe.getEmittedBin());
+        }
+    }
+    const ape = b.step("ape", "Package the full CLI with Cosmopolitan");
+    ape.dependOn(&b.addInstallBinFile(output, "olaf.com").step);
+    return ape;
 }

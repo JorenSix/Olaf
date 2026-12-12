@@ -8,6 +8,15 @@ const olaf_cli_config = @import("olaf_cli_config.zig");
 const olaf_cli_util = @import("olaf_cli_util.zig");
 
 pub const c = @cImport({
+    if (@import("builtin").os.tag == .netbsd) {
+        // The Zig 0.16 C importer cannot parse NetBSD visibility pragmas.
+        // Keep the actual C compilation unchanged.
+        @cInclude("sys/cdefs.h");
+        @cUndef("__BEGIN_DECLS");
+        @cUndef("__END_DECLS");
+        @cDefine("__BEGIN_DECLS", "");
+        @cDefine("__END_DECLS", "");
+    }
     @cInclude("stdio.h");
     @cInclude("stdlib.h");
 
