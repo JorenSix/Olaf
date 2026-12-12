@@ -2,10 +2,7 @@ name: Olaf container
 
 on:
   push:
-    branches: [master]
     tags: ['v*']
-  pull_request:
-    branches: [master]
 
 permissions:
   contents: read
