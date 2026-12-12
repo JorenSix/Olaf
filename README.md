@@ -1,3 +1,5 @@
+<img align="right" src="docs/olaf.svg" width="100" height="100" alt="Olaf acoustic snowflake logo">
+
 # OLAF - Overly Lightweight Acoustic Fingerprinting
 
 ![Olaf build and test status](https://github.com/JorenSix/Olaf/actions/workflows/make.yml/badge.svg)! [![JOSS Paper](https://joss.theoj.org/papers/f5b4572fd51939c2ab8363e561bdb2b7/status.svg)](https://joss.theoj.org/papers/f5b4572fd51939c2ab8363e561bdb2b7)
