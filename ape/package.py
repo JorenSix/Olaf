@@ -74,7 +74,7 @@ def main(zig, launcher, digest, output, *args):
             # Match cosmocc's reserved platform and TLS registers on ARM.
             cpu = ['-mcpu=baseline+reserve_x18+reserve_x28'] if arch == 'aarch64' else []
             subprocess.run([zig, 'build-obj', *cpu, digest, '-target', arch + '-freestanding',
-                            '-O', 'ReleaseSmall', '-fPIC', '-fno-stack-protector',
+                            '-O', 'small', '-fPIC', '-fno-stack-protector',
                             '-femit-bin=' + str(folder / 'digest.o')], check=True)
 
         with (work / 'payloads.h').open('w') as header:

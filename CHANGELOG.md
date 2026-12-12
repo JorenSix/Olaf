@@ -2,6 +2,16 @@
 
 All notable changes to Olaf. The release notes on GitHub are taken from the section of the released version.
 
+## [3.4.0] - 2026-12-12
+
+### Breaking change
+
+- Olaf now uses [LMDB 1.0.4](https://git.openldap.org/openldap/openldap/-/tree/LMDB_1.0.4/libraries/liblmdb). **Existing databases cannot be opened directly.** Stop Olaf and back up your database. Reindex into a fresh directory or export all named databases with LMDB 0.9 `mdb_dump -a` and import with LMDB 1.0 `mdb_load`. See the [migration instructions](https://github.com/JorenSix/Olaf/blob/v3.4.0/README.md#upgrading-to-olaf-340).
+
+### Changed
+
+- Ported the CLI, test suite and Cosmopolitan payloads to Zig 0.17.1. C bindings are generated per target with translate-c. The fingerprint algorithm is unchanged.
+
 ## [3.3.5] - 2026-12-12
 
 ### Changed

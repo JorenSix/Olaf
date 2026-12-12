@@ -135,12 +135,12 @@ pub const Session = struct {
             _ = c.fclose(files.?.meta);
             _ = c.fclose(files.?.fingerprints);
         };
-        const c_raw = if (raw_path) |p| try self.allocator.dupeZ(u8, p) else null;
+        const c_raw = if (raw_path) |p| try self.allocator.dupeSentinel(u8, p, 0) else null;
         defer if (c_raw) |p| self.allocator.free(p);
-        const c_id = try self.allocator.dupeZ(u8, identifier);
+        const c_id = try self.allocator.dupeSentinel(u8, identifier, 0);
         defer self.allocator.free(c_id);
 
-        const runner = c.olaf_runner_new(@intFromEnum(mode), self.config.ptr, if (files) |f| f.fingerprints else null, if (files) |f| f.meta else null) orelse return core.constructorError(error.CoreInitializationFailed);
+        const runner = c.olaf_runner_new(@backingInt(mode), self.config.ptr, if (files) |f| f.fingerprints else null, if (files) |f| f.meta else null) orelse return core.constructorError(error.CoreInitializationFailed);
         defer c.olaf_runner_destroy(runner);
 
         // (The file writer that would close the cache files is only created
@@ -414,9 +414,9 @@ pub fn delete(allocator: std.mem.Allocator, raw_audio_path: []const u8, identifi
 pub fn cacheToFiles(allocator: std.mem.Allocator, raw_audio_path: []const u8, identifier: []const u8, config: *const Config, fingerprints_path: []const u8, meta_path: []const u8) !void {
     var session = try Session.init(allocator, config);
     defer session.deinit();
-    const fp_z = try allocator.dupeZ(u8, fingerprints_path);
+    const fp_z = try allocator.dupeSentinel(u8, fingerprints_path, 0);
     defer allocator.free(fp_z);
-    const meta_z = try allocator.dupeZ(u8, meta_path);
+    const meta_z = try allocator.dupeSentinel(u8, meta_path, 0);
     defer allocator.free(meta_z);
     // The command prints its own line per file; the core's summary would
     // be a second one, on the other stream.

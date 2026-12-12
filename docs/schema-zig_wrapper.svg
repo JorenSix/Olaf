@@ -109,7 +109,7 @@
 
   <!-- Zig → C bridge label -->
   <rect x="82" y="394" width="736" height="22" rx="4" fill="#fef3c7" stroke="#f7a41d" stroke-width="0.5"/>
-  <text x="450" y="409" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">Zig ↔ C FFI Bridge — raw PCM f32 samples piped into C core via @cImport</text>
+  <text x="450" y="409" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">Zig ↔ C FFI Bridge — raw PCM f32 samples piped into C core via translate-c</text>
 
   <!-- Arrow down from Zig to C core -->
   <line x1="450" y1="420" x2="450" y2="440" stroke="#64748b" stroke-width="1.5"/>

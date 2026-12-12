@@ -120,8 +120,8 @@ extern "c" fn __acrt_iob_func(index: c_uint) *c.FILE;
 /// Records are built in memory and written with one call (so parallel
 /// workers never interleave inside a record). Most fit on the stack; long
 /// paths or identifiers spill to the heap instead of being dropped.
-fn recordAllocator() std.heap.StackFallbackAllocator(4096) {
-    return std.heap.stackFallback(4096, std.heap.page_allocator);
+fn recordAllocator(buffer: *[4096]u8) std.heap.BufferFirstAllocator {
+    return .init(buffer, std.heap.page_allocator);
 }
 
 // ---------------------------------------------------------------------------
@@ -139,8 +139,9 @@ pub const StoreSummary = struct {
 };
 
 pub fn writeStoreSummary(format: StoreFormat, s: StoreSummary) !void {
-    var sfa = recordAllocator();
-    var record: Io.Writer.Allocating = .init(sfa.get());
+    var buffer: [4096]u8 = undefined;
+    var sfa = recordAllocator(&buffer);
+    var record: Io.Writer.Allocating = .init(sfa.allocator());
     defer record.deinit();
     try formatStoreSummary(&record.writer, format, s);
     // One write per record: POSIX keeps writes <= PIPE_BUF atomic, so
@@ -191,8 +192,9 @@ fn writeIndex(w: *Io.Writer, index: usize, total: usize) !void {
 /// "Skipped, already indexed" record, numbered like store records. CSV rows
 /// keep the store_csv_header column count with empty numeric fields.
 pub fn writeStoreSkip(format: StoreFormat, index: usize, total: usize, audio_identifier: []const u8, internal_id: u32) !void {
-    var sfa = recordAllocator();
-    var record: Io.Writer.Allocating = .init(sfa.get());
+    var buffer: [4096]u8 = undefined;
+    var sfa = recordAllocator(&buffer);
+    var record: Io.Writer.Allocating = .init(sfa.allocator());
     defer record.deinit();
     try formatStoreSkip(&record.writer, format, index, total, audio_identifier, internal_id);
     try emitStderr(record.written());
@@ -219,8 +221,9 @@ pub fn formatStoreSkip(w: *Io.Writer, format: StoreFormat, index: usize, total: 
 
 /// One line per deleted file, numbered like store records.
 pub fn writeDeleteRecord(index: usize, total: usize, audio_identifier: []const u8, deleted: ?usize, reason: []const u8) !void {
-    var sfa = recordAllocator();
-    var record: Io.Writer.Allocating = .init(sfa.get());
+    var buffer: [4096]u8 = undefined;
+    var sfa = recordAllocator(&buffer);
+    var record: Io.Writer.Allocating = .init(sfa.allocator());
     defer record.deinit();
     const w = &record.writer;
     try writeIndex(w, index, total);
@@ -259,8 +262,9 @@ pub const QueryInfo = struct {
 /// One CSV result row:
 /// "1 ,2 ,query, 0.000, 12 ,1.936 ,19.304, ref, 3517681762, 70.864, 88.232"
 pub fn writeMatchRow(q: QueryInfo, m: Match) void {
-    var sfa = recordAllocator();
-    var record: Io.Writer.Allocating = .init(sfa.get());
+    var buffer: [4096]u8 = undefined;
+    var sfa = recordAllocator(&buffer);
+    var record: Io.Writer.Allocating = .init(sfa.allocator());
     defer record.deinit();
     formatMatchRow(&record.writer, q, m) catch return; // only when out of memory
     emitStdout(record.written());
@@ -270,8 +274,9 @@ pub fn writeMatchRow(q: QueryInfo, m: Match) void {
 /// match, or the "no results" row (match_count 0) when there are none. Used
 /// for results that did not come from the local core (`olaf rest query`).
 pub fn writeQueryCsv(q: QueryInfo, matches: []const Match) !void {
-    var sfa = recordAllocator();
-    var record: Io.Writer.Allocating = .init(sfa.get());
+    var buffer: [4096]u8 = undefined;
+    var sfa = recordAllocator(&buffer);
+    var record: Io.Writer.Allocating = .init(sfa.allocator());
     defer record.deinit();
     const w = &record.writer;
     try w.writeAll(query_csv_header);

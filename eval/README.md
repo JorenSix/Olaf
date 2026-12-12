@@ -104,7 +104,7 @@ Less interesting are the unit tests, these are mainly of interest for developing
 
 The recognition benchmark takes a folder of media files, indexes a fixed fraction of them (80% by default) and then cuts random short audio segments (5-10s) with `ffmpeg` and checks whether Olaf finds them back in the index. It reports a **recognition rate** (true-positive rate) and, optionally, a false-positive rate. This establishes a reproducible baseline to compare before and after tuning fingerprint or matcher parameters.
 
-Each run is controlled: it rebuilds Olaf (`zig build -Doptimize=ReleaseFast`), writes a fixed configuration, and isolates the database in a temporary sandbox by overriding the `HOME` environment variable, so your real `~/.olaf` database is never touched. Only `ffmpeg`/`ffprobe` and Python 3 (standard library only) are required.
+Each run is controlled: it rebuilds Olaf (`zig build -Doptimize=fast`), writes a fixed configuration, and isolates the database in a temporary sandbox by overriding the `HOME` environment variable, so your real `~/.olaf` database is never touched. Only `ffmpeg`/`ffprobe` and Python 3 (standard library only) are required.
 
 ```bash
 python3 eval/olaf_recognition_benchmark.py /folder/with/music
@@ -120,7 +120,7 @@ Useful options (see `--help` for the full list):
                            expected NOT to match (measures false positives)
 --seed 42                  RNG seed for reproducible runs
 --threads N                worker threads for cutting segments and olaf store (queries run one at a time)
---skip-build               deprecated no-op (the script always runs an incremental ReleaseFast build)
+--skip-build               deprecated no-op (the script always runs an incremental fast build)
 --keep-workdir             keep the temp sandbox for inspection
 --csv results.csv          write per-segment results
 --distortions LIST         apply SoX distortions to the positive query segments and

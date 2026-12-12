@@ -37,9 +37,7 @@ pub fn build(b: *std.Build) void {
             run_step.setCwd(b.path(".")); // Set working directory to project root
             b.step("run", "Run Olaf core").dependOn(&run_step.step);
 
-            if (b.args) |args| {
-                run_step.addArgs(args);
-            }
+            run_step.addPassthruArgs();
         } else {
             const exe = cliExecutable(b, target, optimize, &cflags);
             b.installArtifact(exe);
@@ -49,9 +47,7 @@ pub fn build(b: *std.Build) void {
             run_step.setCwd(b.path(".")); // Set working directory to project root
             b.step("run", "Run Olaf CLI").dependOn(&run_step.step);
 
-            if (b.args) |args| {
-                run_step.addArgs(args);
-            }
+            run_step.addPassthruArgs();
         }
     }
 
@@ -101,7 +97,7 @@ pub fn build(b: *std.Build) void {
     });
     config_test.root_module.addIncludePath(b.path("src"));
     config_test.root_module.addCSourceFile(.{ .file = b.path("tests/olaf_config_tests.c"), .flags = &.{ "-std=gnu11", "-DNDEBUG" } });
-    const config_flags = &.{ "-std=gnu11", "-DNDEBUG", "-include", b.pathFromRoot("tests/olaf_config_alloc.h") };
+    const config_flags = &.{ "-std=gnu11", "-DNDEBUG", "-include", "tests/olaf_config_alloc.h" };
     addCoreSources(config_test, b, config_flags, false, false);
     config_test.root_module.addCSourceFile(.{ .file = b.path("src/olaf_fft.c"), .flags = config_flags });
     b.step("check-config-safety", "Compile configuration regressions for the selected target").dependOn(&config_test.step);
@@ -131,13 +127,17 @@ pub fn build(b: *std.Build) void {
         };
 
         // The functional tests run the browser module in node.
-        const web_options = b.addOptions();
-        web_options.addOptionPath("wasm", web.getEmittedBin());
+        const test_options = b.addOptions();
+        test_options.addOptionPathUntracked("cli", .{ .relative = .{ .base = .install_bin, .sub_path = "olaf" } });
+        test_options.addOptionPathUntracked("ape", .{ .relative = .{ .base = .install_bin, .sub_path = "olaf.com" } });
+        test_options.addOptionPath("launcher", b.path("ape/run.sh"));
+        test_options.addOptionPath("wasm", web.getEmittedBin());
 
         // REST server, envelope and load balancer (std only, no C core).
         const rest_tests = b.addTest(.{ .root_module = restModule(b, target, optimize) });
         test_step.dependOn(&b.addRunArtifact(rest_tests).step);
 
+        const test_c = bindings(b, target, optimize, true);
         for (test_files) |test_file| {
             const tests = b.addTest(.{
                 .root_module = b.createModule(.{
@@ -147,11 +147,12 @@ pub fn build(b: *std.Build) void {
                 }),
             });
 
+            tests.root_module.addImport("olaf_c", test_c);
             tests.root_module.addIncludePath(b.path("cli"));
             tests.root_module.addIncludePath(b.path("src"));
             tests.root_module.addIncludePath(b.path("tests"));
             tests.root_module.addImport("olaf_rest", restModule(b, target, optimize));
-            tests.root_module.addOptions("web_test_options", web_options);
+            tests.root_module.addOptions("functional_options", test_options);
             tests.root_module.addCSourceFile(.{ .file = b.path("tests/olaf_config_parity.c"), .flags = &cflags });
             addCoreSources(tests, b, &cflags, true, false);
             tests.root_module.link_libc = true;
@@ -161,14 +162,12 @@ pub fn build(b: *std.Build) void {
             // Functional tests shell out to the installed `olaf` binary.
             // Build+install it first and tell the test where to find it.
             run_tests.step.dependOn(b.getInstallStep());
-            run_tests.setEnvironmentVariable("OLAF_BIN", b.getInstallPath(.bin, "olaf"));
             test_step.dependOn(&run_tests.step);
 
             if (std.mem.eql(u8, test_file, "tests/olaf_functional_tests.zig")) {
                 const portable = b.addRunArtifact(tests);
                 portable.step.dependOn(ape);
-                portable.setEnvironmentVariable("OLAF_BIN", b.pathFromRoot("ape/run.sh"));
-                portable.setEnvironmentVariable("OLAF_APE_BIN", b.getInstallPath(.bin, "olaf.com"));
+                portable.setEnvironmentVariable("OLAF_TEST_APE", "1");
                 b.step("test-ape", "Run functional tests through the APE launcher").dependOn(&portable.step);
             }
         }
@@ -194,7 +193,7 @@ fn webModule(b: *std.Build) *std.Build.Step.Compile {
         .name = "olaf",
         .root_module = b.createModule(.{
             .target = b.resolveTargetQuery(.{ .cpu_arch = .wasm32, .os_tag = .wasi }),
-            .optimize = .ReleaseSmall,
+            .optimize = .small,
             .link_libc = true,
             .strip = true,
         }),
@@ -270,6 +269,21 @@ fn addCoreSources(
     }
 }
 
+fn bindings(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, testing: bool) *std.Build.Module {
+    const translator = @import("translate_c").Translator.init(b.dependency("translate_c", .{}), .{
+        .c_source_file = b.path("cli/olaf_bindings.h"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    translator.addIncludePath(b.path("src"));
+    if (testing) {
+        translator.addIncludePath(b.path("tests"));
+        translator.defineCMacro("OLAF_TEST_BINDINGS", "1");
+    }
+    return translator.mod;
+}
+
 fn cliExecutable(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, cflags: []const []const u8) *std.Build.Step.Compile {
     const exe = b.addExecutable(.{
         .name = "olaf",
@@ -281,6 +295,7 @@ fn cliExecutable(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.
     });
     exe.root_module.addIncludePath(b.path("cli"));
     exe.root_module.addIncludePath(b.path("src"));
+    exe.root_module.addImport("olaf_c", bindings(b, target, optimize, false));
     const zigzag = b.dependency("zigzag", .{ .target = target, .optimize = optimize });
     exe.root_module.addImport("zigzag", zigzag.module("zigzag"));
     // The REST API (cli/rest/) only depends on std; the CLI links it in.
@@ -309,7 +324,7 @@ fn addApeSteps(b: *std.Build, cflags: []const []const u8) *std.Build.Step {
 
     const pack = b.addSystemCommand(&.{"python3"});
     pack.addFileArg(b.path("ape/package.py"));
-    pack.addArg(b.graph.zig_exe);
+    pack.addFileArg(.zig_exe);
     pack.addFileArg(b.path("ape/launcher.c"));
     pack.addFileArg(b.path("ape/digest.zig"));
     const output = pack.addOutputFileArg("olaf.com");
@@ -326,7 +341,7 @@ fn addApeSteps(b: *std.Build, cflags: []const []const u8) *std.Build.Step {
                     else => null,
                 },
             });
-            const exe = cliExecutable(b, target, .ReleaseSmall, cflags);
+            const exe = cliExecutable(b, target, .small, cflags);
             pack.addArg(b.fmt("{s}-{s}", .{ @tagName(os), @tagName(arch) }));
             pack.addFileArg(exe.getEmittedBin());
         }

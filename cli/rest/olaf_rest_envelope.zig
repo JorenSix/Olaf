@@ -204,7 +204,7 @@ fn querySummary(arena: std.mem.Allocator, results: []const Result, max_matches: 
 
     var o: json.ObjectMap = .empty;
     try o.put(arena, "match_count", .{ .integer = @intCast(matches.items.len) });
-    try o.put(arena, "matches", .{ .array = .{ .items = matches.items, .capacity = matches.capacity, .allocator = arena } });
+    try o.put(arena, "matches", .{ .array = matches.toManaged(arena) });
     return .{ .object = o };
 }
 

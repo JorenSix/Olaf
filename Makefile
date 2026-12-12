@@ -2,7 +2,7 @@ PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 
 compile:
-	zig build -Doptimize=ReleaseFast
+	zig build -Doptimize=fast
 
 #Installs olaf on its default location
 install:
@@ -168,15 +168,15 @@ docs:
 	doxygen
 
 zig_linux:
-	zig build -Dtarget=x86_64-linux-gnu -Doptimize=ReleaseFast
+	zig build -Dtarget=x86_64-linux-gnu -Doptimize=fast
 
 zig_mac_arm:
-	zig build -Dtarget=aarch64-macos.11.0.0-none -Doptimize=ReleaseFast
+	zig build -Dtarget=aarch64-macos.11.0.0-none -Doptimize=fast
 
 zig_mac_x86:
-	zig build -Dtarget=x86_64-macos-gnu -Doptimize=ReleaseFast
+	zig build -Dtarget=x86_64-macos-gnu -Doptimize=fast
 
 #Compile a windows exe using Zig
 zig_win:
-	zig build -Dtarget=x86_64-windows-gnu -Doptimize=ReleaseFast
+	zig build -Dtarget=x86_64-windows-gnu -Doptimize=fast
 

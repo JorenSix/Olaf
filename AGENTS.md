@@ -31,7 +31,7 @@ make clean              # Clean build artifacts
 ```bash
 zig build                            # Build CLI version with LMDB
 zig build -Dcore=true                # Build core C library only
-zig build -Doptimize=ReleaseSmall   # Optimized build
+zig build -Doptimize=small   # Optimized build
 zig build run -- [args]              # Build and run with arguments
 zig build -Dtarget=x86_64-windows-gnu  # Cross-compile for Windows
 zig build web                        # Build the browser module into wasm/js/olaf.wasm
@@ -86,7 +86,7 @@ Three implementations exist depending on target platform:
 
 The CLI is implemented in Zig (`cli/olaf_cli.zig`) and calls the public C core API directly (no C glue code; `src/` is never modified by the CLI):
 
-- `olaf_cli_core.zig`: the only `@cImport` of the core headers; maps the CLI config to `Olaf_Config` (one field table)
+- `olaf_cli_core.zig`: imports the C bindings generated from `cli/olaf_bindings.h`; maps the CLI config to `Olaf_Config` (one field table)
 - `olaf_cli_session.zig`: the single runner/stream-processor lifecycle (`Session.run`), the store/query/delete/cache operations, the Zig result callback, and read-only DB access (`ReadDb`)
 - `olaf_cli_output.zig`: every printed record (store summaries, skip records, query CSV rows and JSON) and the CSV/JSON escaping
 - `olaf_cli_threading.zig`: `forEachParallel` (the one executor for all per-file work), `TempRaw` (temp raw audio via ffmpeg) and `fragments`
@@ -213,7 +213,7 @@ For ESP32/embedded targets:
 ### Cross-Compilation
 
 Zig makes cross-compilation trivial:
-- Windows: `zig build -Dtarget=x86_64-windows-gnu -Doptimize=ReleaseSmall`
+- Windows: `zig build -Dtarget=x86_64-windows-gnu -Doptimize=small`
 - Linux: `zig build -Dtarget=x86_64-linux-gnu`
 - macOS ARM: `zig build -Dtarget=aarch64-macos.11.0.0-none`
 - macOS x86: `zig build -Dtarget=x86_64-macos-gnu`

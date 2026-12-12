@@ -13,7 +13,7 @@ zig build -Dcore=false
 zig build
 
 # for an optimized version
-zig build -Doptimize=ReleaseSmall
+zig build -Doptimize=small
 zig build run -- config
 
 #to install the cli (Makefile)
@@ -24,7 +24,7 @@ make install
 Cross compilation for Windows, CLI
 
 ````
-zig build -Dtarget=x86_64-windows-gnu -Doptimize=ReleaseSmall
+zig build -Dtarget=x86_64-windows-gnu -Doptimize=small
 file zig-out/bin/olaf.exe # PE32+ executable (console) x86-64, for MS Windows
 ````
 

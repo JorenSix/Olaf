@@ -1,4 +1,4 @@
-//! Binding to the Olaf C core (src/). This is the only file that imports the
+//! Binding to the Olaf C core (src/). This is the only CLI file that imports the translated
 //! core headers; everything else goes through olaf_cli_session.zig. Only the
 //! public core API is used, the core itself is never modified.
 const std = @import("std");
@@ -7,25 +7,7 @@ const Io = std.Io;
 const olaf_cli_config = @import("olaf_cli_config.zig");
 const olaf_cli_util = @import("olaf_cli_util.zig");
 
-pub const c = @cImport({
-    if (@import("builtin").os.tag == .netbsd) {
-        // The Zig 0.16 C importer cannot parse NetBSD visibility pragmas.
-        // Keep the actual C compilation unchanged.
-        @cInclude("sys/cdefs.h");
-        @cUndef("__BEGIN_DECLS");
-        @cUndef("__END_DECLS");
-        @cDefine("__BEGIN_DECLS", "");
-        @cDefine("__END_DECLS", "");
-    }
-    @cInclude("stdio.h");
-    @cInclude("stdlib.h");
-
-    @cInclude("olaf_config.h");
-    if (@import("builtin").is_test) @cInclude("olaf_config_parity.h");
-    @cInclude("olaf_db.h");
-    @cInclude("olaf_runner.h");
-    @cInclude("olaf_stream_processor.h");
-});
+pub const c = @import("olaf_c");
 
 /// Numeric on-disk id of an audio identifier: the number itself when it is a
 /// u32 decimal, otherwise its Jenkins hash (src/olaf_db_id.c).
@@ -55,7 +37,7 @@ pub const CoreConfig = struct {
         const ptr: *c.Olaf_Config = c.olaf_config_default() orelse return error.OutOfMemory;
         errdefer c.olaf_config_destroy(ptr);
         copyConfig(config, ptr);
-        const db_folder = try allocator.dupeZ(u8, config.db_folder);
+        const db_folder = try allocator.dupeSentinel(u8, config.db_folder, 0);
         // Free the strdup'd default so freeing the struct doesn't double-free.
         if (ptr.dbFolder) |original| c.free(original);
         ptr.dbFolder = db_folder.ptr;
@@ -174,7 +156,7 @@ test "applyLiveStreamDefaults fills only zeroed live settings" {
 
 /// Read immediately after a failed C constructor, before deferred cleanup.
 pub fn constructorError(fallback: anyerror) anyerror {
-    return switch (@as(std.c.E, @enumFromInt(std.c._errno().*))) {
+    return switch (@as(std.c.E, @fromBackingInt(@intCast(std.c._errno().*)))) {
         .INVAL => error.InvalidConfigValue,
         .NOMEM => error.OutOfMemory,
         else => fallback,
