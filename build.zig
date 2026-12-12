@@ -285,6 +285,12 @@ fn cliExecutable(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.
     exe.root_module.addImport("zigzag", zigzag.module("zigzag"));
     // The REST API (cli/rest/) only depends on std; the CLI links it in.
     exe.root_module.addImport("olaf_rest", restModule(b, target, optimize));
+    // Expose union semun for LMDB on BSDs that omit it by default.
+    switch (target.result.os.tag) {
+        .freebsd => exe.root_module.addCMacro("_WANT_SEMUN", "1"),
+        .netbsd => exe.root_module.addCMacro("_SEM_SEMUN_UNDEFINED", "1"),
+        else => {},
+    }
     addCoreSources(exe, b, cflags, true, false); // true = include LMDB sources
     exe.root_module.link_libc = true;
     return exe;
@@ -307,12 +313,18 @@ fn addApeSteps(b: *std.Build, cflags: []const []const u8) *std.Build.Step {
     pack.addFileArg(b.path("ape/launcher.c"));
     pack.addFileArg(b.path("ape/digest.zig"));
     const output = pack.addOutputFileArg("olaf.com");
-    for ([_]std.Target.Os.Tag{ .linux, .macos, .windows }) |os| {
+    for ([_]std.Target.Os.Tag{ .linux, .macos, .windows, .freebsd, .openbsd, .netbsd }) |os| {
         for ([_]std.Target.Cpu.Arch{ .x86_64, .aarch64 }) |arch| {
+            // cosmocc 4.0.2 libc/dce.h limits the AArch64 support vector.
+            if (arch == .aarch64 and os != .linux and os != .macos and os != .freebsd) continue;
             const target = b.resolveTargetQuery(.{
                 .cpu_arch = arch,
                 .os_tag = os,
-                .abi = if (os == .macos) .none else if (os == .linux) .musl else .gnu,
+                .abi = switch (os) {
+                    .linux => .musl,
+                    .windows => .gnu,
+                    else => null,
+                },
             });
             const exe = cliExecutable(b, target, .ReleaseSmall, cflags);
             pack.addArg(b.fmt("{s}-{s}", .{ @tagName(os), @tagName(arch) }));

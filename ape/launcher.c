@@ -27,7 +27,12 @@ static const struct Payload *select_payload(void) {
 #else
     const char *arch = "x86_64";
 #endif
-    const char *os = IsXnu() ? "macos" : IsLinux() ? "linux" : IsWindows() ? "windows" : NULL;
+    const char *os = IsXnu() ? "macos" :
+                     IsLinux() ? "linux" :
+                     IsWindows() ? "windows" :
+                     IsFreebsd() ? "freebsd" :
+                     IsOpenbsd() ? "openbsd" :
+                     IsNetbsd() ? "netbsd" : NULL;
     if (!os) return NULL;
     char name[64];
     snprintf(name, sizeof(name), "%s-%s", os, arch);

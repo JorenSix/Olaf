@@ -108,6 +108,8 @@ pub fn emitStdout(bytes: []const u8) void {
 /// glibc/musl, and a runtime call (`__acrt_iob_func(1)`) in the Windows CRT,
 /// whose translated constant cannot be evaluated at comptime.
 fn cStdout() *c.FILE {
+    // OpenBSD's stdout macro casts an opaque FILE pointer.
+    if (builtin.os.tag == .openbsd) return @ptrCast(c.__stdout);
     if (builtin.os.tag == .windows) return __acrt_iob_func(1);
     const f: ?*c.FILE = if (@typeInfo(@TypeOf(c.stdout)) == .@"fn") c.stdout() else c.stdout;
     return f.?;

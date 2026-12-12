@@ -7,8 +7,10 @@ workflow. Its `olaf-cosmopolitan` artifact contains two tarballs.
 * **olaf_cli-cosmopolitan.tar.gz** includes `olaf.com`, the complete Zig CLI.
   Run it from Bash with `./olaf.com help`. Audio decoding still requires
   `ffmpeg` on PATH. The launcher includes native Linux (static musl), macOS
-  and Windows binaries for x86-64 and ARM64. Windows and Intel macOS are
-  unverified. A Windows ARM64 payload requires a compatible launcher runtime.
+  and FreeBSD binaries for x86-64 and ARM64, plus Windows, OpenBSD and
+  NetBSD for x86-64. The pinned runtime limits ARM64 to the first three
+  systems (see cosmocc's `libc/dce.h`). Windows and the BSDs are cross-built
+  and untested. The BSD builds use the host's dynamic loader and libc.
 * **libolaf-cosmopolitan.tar.gz** includes the C headers, two static libraries
   and `cosmo/olaf-core.com`, the directly linked raw audio CLI. Keep
   `lib/.aarch64/libolaf.a` beside `lib/libolaf.a`. Cosmocc selects both
@@ -52,7 +54,7 @@ Avoid concurrent writers and do not share this database with the Zig CLI.
 
 Cosmocc links the C launcher with a freestanding Zig SHA-256 function for
 each architecture. ARM builds reserve x18 and x28 as required by the
-Cosmopolitan ABI. Python appends the six Zig executables to the APE ZIP.
+Cosmopolitan ABI. Python appends the nine Zig executables to the APE ZIP.
 The loader selects the CPU and the launcher selects the OS at runtime.
 The native CLI retains its existing process, thread, socket and terminal
 implementations. A direct Zig CLI port would also need to adapt those
