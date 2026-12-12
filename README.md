@@ -97,7 +97,7 @@ zig build -Dtarget=x86_64-windows-gnu -Doptimize=ReleaseSmall
 file zig-out/bin/olaf.exe # PE32+ executable (console) x86-64, for MS Windows
 ```
 
-For an experimental single-file CLI and linkable C library, see [Cosmopolitan builds](ape/README.md) (`zig build ape ape-core`).
+Download [olaf.com](https://github.com/JorenSix/Olaf/releases/latest/download/olaf.com) for the experimental single-file CLI. On Unix, run `chmod +x olaf.com` and `./olaf.com help`. It caches the native CLI in `~/.olaf-ape/` and requires FFmpeg for audio decoding. See [Cosmopolitan builds](ape/README.md) for platforms and build instructions.
 
 Zig also supports WebAssembly as a target platform. The browser module, with the memory db, is built with `zig build web` (see [Olaf in the browser](#olaf-in-the-browser)). Passing a WebAssembly target installs the same module:
 
