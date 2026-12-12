@@ -130,14 +130,14 @@ fn printUsage(cmd: Command) void {
     w.flush() catch {};
 }
 
-fn printHelp(io: Io) !void {
+fn printHelp(io: Io, launcher: ?[]const u8) !void {
     var exe_path_buf: [std.fs.max_path_bytes]u8 = undefined;
     const exe_path_len = std.process.executablePath(io, &exe_path_buf) catch {
         print("Olaf - Overly Lightweight Audio Fingerprinting\n", .{});
         printCommandList();
         return;
     };
-    const exe_path = exe_path_buf[0..exe_path_len];
+    const exe_path = launcher orelse exe_path_buf[0..exe_path_len];
 
     const date = olaf_cli_util.getFileModificationDate(io, exe_path) catch {
         print("Olaf - Overly Lightweight Audio Fingerprinting\n", .{});
@@ -187,7 +187,11 @@ fn run(init: std.process.Init) !void {
     defer if (tmp_dir) |t| allocator.free(t);
     if (tmp_dir) |t| olaf_cli_threading.setTempRoot(t);
 
-    var config = try olaf_cli_config.olafWrapperConfig(allocator, io, home);
+    // The APE runs a private cached copy. Keep the public executable as
+    // the reference for adjacent configuration and the date in help.
+    const launcher = init.minimal.environ.getAlloc(allocator, "OLAF_APE_PATH") catch null;
+    defer if (launcher) |path| allocator.free(path);
+    var config = try olaf_cli_config.olafWrapperConfig(allocator, io, home, launcher);
     defer {
         debug("Defer config cleanup", .{});
         config.deinit();
@@ -227,7 +231,7 @@ fn run(init: std.process.Init) !void {
     debug("Command name: {s}", .{command_name});
 
     if (std.mem.eql(u8, command_name, "help") or std.mem.eql(u8, command_name, "--help") or std.mem.eql(u8, command_name, "-h")) {
-        try printHelp(io);
+        try printHelp(io, launcher);
         return;
     }
 
@@ -235,7 +239,7 @@ fn run(init: std.process.Init) !void {
         if (std.mem.eql(u8, cmd.name, command_name)) break cmd;
     } else {
         print("No such command: '{s}'\n", .{command_name});
-        try printHelp(io);
+        try printHelp(io, launcher);
         return error.Usage;
     };
     // `olaf rest store ...`: the subcommand named by the next argument.

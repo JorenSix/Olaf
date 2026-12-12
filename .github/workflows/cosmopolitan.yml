@@ -1,0 +1,51 @@
+name: Experimental Cosmopolitan build
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: [experimental/cosmopolitan]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: '0.16.0'
+      - name: Install pinned Cosmopolitan toolchain
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fL --retry 3 https://cosmo.zip/pub/cosmocc/cosmocc-4.0.2.zip -o cosmocc.zip
+          echo "85b8c37a406d862e656ad4ec14be9f6ce474c1b436b9615e91a55208aced3f44  cosmocc.zip" | sha256sum -c -
+          unzip -q cosmocc.zip -d cosmo
+          echo "$RUNNER_TEMP/cosmo/bin" >> "$GITHUB_PATH"
+      - name: Build full CLI, C library and raw CLI
+        run: zig build ape ape-core -j2 --summary all
+      - name: Test extraction, config and matching
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          ffmpeg -loglevel error -f lavfi -i 'anoisesrc=r=16000:d=25:seed=123' -f f32le "$RUNNER_TEMP/test.raw"
+          bash ape/smoke.sh zig-out "$RUNNER_TEMP/test.raw"
+          ffmpeg -loglevel error -f f32le -ar 16000 -ac 1 -i "$RUNNER_TEMP/test.raw" "$RUNNER_TEMP/test.wav"
+          export HOME="$RUNNER_TEMP/cli-home"
+          mkdir -p "$HOME"
+          zig-out/bin/olaf.com store "$RUNNER_TEMP/test.wav"
+          zig-out/bin/olaf.com query "$RUNNER_TEMP/test.wav" > "$RUNNER_TEMP/results.csv"
+          grep -q 'test.wav' "$RUNNER_TEMP/results.csv"
+      - name: Package archives with executable modes and hidden ARM library
+        run: |
+          tar -czf olaf_cli-cosmopolitan.tar.gz -C zig-out/bin olaf.com -C "$GITHUB_WORKSPACE/cli" olaf_config.example.json olaf_config.schema.json
+          tar -czf libolaf-cosmopolitan.tar.gz -C zig-out cosmo
+      - uses: actions/upload-artifact@v7
+        with:
+          name: olaf-cosmopolitan
+          path: |
+            olaf_cli-cosmopolitan.tar.gz
+            libolaf-cosmopolitan.tar.gz
+          if-no-files-found: error
