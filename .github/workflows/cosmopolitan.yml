@@ -42,10 +42,45 @@ jobs:
         run: |
           tar -czf olaf_cli-cosmopolitan.tar.gz -C zig-out/bin olaf.com -C "$GITHUB_WORKSPACE/cli" olaf_config.example.json olaf_config.schema.json
           tar -czf libolaf-cosmopolitan.tar.gz -C zig-out cosmo
+          unzip -p zig-out/bin/olaf.com payload/openbsd-x86_64 > "$RUNNER_TEMP/olaf"
+          chmod +x "$RUNNER_TEMP/olaf"
+          tar -czf olaf_cli-openbsd-x86_64.tar.gz -C "$RUNNER_TEMP" olaf
       - uses: actions/upload-artifact@v7
         with:
           name: olaf-cosmopolitan
           path: |
             olaf_cli-cosmopolitan.tar.gz
             libolaf-cosmopolitan.tar.gz
+            olaf_cli-openbsd-x86_64.tar.gz
           if-no-files-found: error
+
+  openbsd:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        release: ['7.8', '8.0']
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: olaf-cosmopolitan
+      - uses: vmactions/openbsd-vm@f1ca8bc8ecc5b6ef7218e5b914836e067e1546d3
+        with:
+          release: ${{ matrix.release }}
+          copyback: false
+          prepare: pkg_add ffmpeg
+          run: |
+            set -e
+            tar xzf olaf_cli-cosmopolitan.tar.gz
+            tar xzf olaf_cli-openbsd-x86_64.tar.gz
+            export HOME="$PWD/test home"
+            mkdir -p "$HOME"
+            ./olaf.com help
+            set -- "$HOME"/.olaf-ape/*
+            cmp olaf "$1"
+            echo broken > "$1"
+            ffmpeg -loglevel error -f lavfi -i anoisesrc=r=16000:d=25:seed=123 test.wav
+            sh ./olaf.com store test.wav
+            cmp olaf "$1"
+            sh ./olaf.com query test.wav > results.csv
+            grep -q 'test.wav' results.csv

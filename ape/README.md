@@ -2,15 +2,17 @@
 
 The [GitHub workflow](../.github/workflows/cosmopolitan.yml) runs on pushes to
 `experimental/cosmopolitan`, on manual dispatch and through the tag release
-workflow. Its `olaf-cosmopolitan` artifact contains two tarballs.
+workflow. Its `olaf-cosmopolitan` artifact contains three tarballs.
 
 * **olaf_cli-cosmopolitan.tar.gz** includes `olaf.com`, the complete Zig CLI.
   Run it from Bash with `./olaf.com help`. Audio decoding still requires
   `ffmpeg` on PATH. The launcher includes native Linux (static musl), macOS
   and FreeBSD binaries for x86-64 and ARM64, plus Windows, OpenBSD and
   NetBSD for x86-64. The pinned runtime limits ARM64 to the first three
-  systems (see cosmocc's `libc/dce.h`). Windows and the BSDs are cross-built
-  and untested. The BSD builds use the host's dynamic loader and libc.
+  systems (see cosmocc's `libc/dce.h`). Windows, FreeBSD and NetBSD are
+  untested. The BSD builds use the host's dynamic loader and libc.
+* **olaf_cli-openbsd-x86_64.tar.gz** contains the same native OpenBSD
+  executable for programs that need to launch Olaf without a shell.
 * **libolaf-cosmopolitan.tar.gz** includes the C headers, two static libraries
   and `cosmo/olaf-core.com`, the directly linked raw audio CLI. Keep
   `lib/.aarch64/libolaf.a` beside `lib/libolaf.a`. Cosmocc selects both
@@ -49,6 +51,20 @@ Avoid concurrent writers and do not share this database with the Zig CLI.
   zig-out/cosmo/olaf-core.com query test.raw reference.mp3
 )
 ```
+
+## OpenBSD amd64
+
+Use `./olaf.com help` from the default OpenBSD shell or `/bin/sh ./olaf.com help`
+from other shells. This works on 7.8 and 8.0 with the system tools and
+`ffmpeg` for decoding. The raw `olaf-core.com` still requires Cosmopolitan's
+runtime and is unsupported on these releases.
+
+OpenBSD rejects the pinned APE loader. Before the shell encounters any NUL
+bytes, a short header reads a fixed-size shell script from the ZIP comment.
+It verifies and runs the uncompressed OpenBSD member using the same cache as
+the other platforms. Repacking or editing the ZIP comment breaks this path.
+The workflow checks the cache against the standalone executable, corrupts
+it and verifies recovery and audio matching in both OpenBSD guests.
 
 ## How the launcher works
 

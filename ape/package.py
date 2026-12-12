@@ -10,6 +10,54 @@ import zipfile
 Path = pathlib.Path
 
 
+# OpenBSD ksh rejects NULs even in the APE's initial quoted string. Execute
+# the fixed-size ZIP comment before ksh reads any binary data. Keep the APE
+# signature, PE pointer at byte 60 and all loader offsets unchanged.
+OPENBSD = 'payload/openbsd-x86_64'
+PREFIX = b"""MZqFpD=''
+eval "${SH_VERSION:+$(tail -c1024 "$0")}"
+:<<J
+"""
+
+
+def openbsd_bootstrap(exe, archive):
+    info = archive.getinfo(OPENBSD)
+    end = info.header_offset + len(info.FileHeader()) + info.file_size
+    digest = hashlib.sha256(archive.read(info)).hexdigest()
+    # Read a prefix and keep its last bytes. OpenBSD 7.8 lacks head -c.
+    script = f'''if [ "$(uname -s)" = OpenBSD ]; then
+set -e
+o=$(realpath "$0")
+d=${{HOME:?}}/.olaf-ape
+h={digest}
+p=$d/$h
+(umask 077; mkdir -p "$d")
+[ ! -L "$d" ] && [ "$(stat -f %u:%Lp "$d")" = "$(id -u):700" ] || exit 126
+if [ ! -x "$p" ] || [ -L "$p" ] || [ "$(sha256 -q "$p")" != "$h" ]; then
+    t=$(mktemp "$d/.tmp.XXXXXXXX")
+    trap 'rm -f "$t"' EXIT
+    dd if="$o" bs={end} count=1 2>/dev/null | tail -c {info.file_size} > "$t"
+    [ "$(sha256 -q "$t")" = "$h" ] || exit 126
+    chmod 700 "$t"
+    mv -f "$t" "$p"
+fi
+export OLAF_APE_PATH="$o"
+exec "$p" "$@"
+fi
+'''.encode()
+    if len(script) > 1024 or len(PREFIX) > 60 or info.compress_type != zipfile.ZIP_STORED:
+        raise ValueError('Unexpected OpenBSD bootstrap size or compression')
+    archive.comment = script.ljust(1024)
+    with exe.open('r+b') as out:
+        header = out.read(528)
+        if not header.startswith(b"MZqFpD='") or header[512:527] != b'\njustinee7v1p2\n':
+            raise ValueError('Unexpected cosmocc header layout')
+        out.seek(0)
+        out.write(PREFIX.ljust(60))
+        out.seek(512)
+        out.write(b'\nJ\n'.ljust(15))
+
+
 def main(zig, launcher, digest, output, *args):
     payloads = dict(zip(args[::2], map(Path, args[1::2])))
     with tempfile.TemporaryDirectory() as tmp:
@@ -33,7 +81,9 @@ def main(zig, launcher, digest, output, *args):
                         str(work / 'digest.o'), '-o', str(exe)], check=True)
         with zipfile.ZipFile(exe, 'a', compression=zipfile.ZIP_DEFLATED) as archive:
             for name, path in payloads.items():
-                archive.write(path, 'payload/' + name)
+                member = 'payload/' + name
+                archive.write(path, member, compress_type=zipfile.ZIP_STORED if member == OPENBSD else None)
+            openbsd_bootstrap(exe, archive)
         shutil.copy2(exe, output)
 
 
