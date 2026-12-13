@@ -1,0 +1,29 @@
+cgaborator (gbr) — an ANSI C port of the Gaborator library
+
+This software is a derivative work of the Gaborator library:
+
+    The Gaborator library is Copyright (C) 1992-2023 Andreas Gustafsson.
+    https://gaborator.com/
+
+The Gaborator library is distributed under the terms of the GNU Affero
+General Public License, version 3 (AGPLv3), but not under other versions of
+the AGPL. Following the upstream license, cgaborator is likewise distributed
+under the terms of the AGPLv3 only (not under other versions of the AGPL).
+See the file LICENSE for the full text of the AGPLv3.
+
+Commercial licensing of the original Gaborator library under terms other
+than the AGPLv3 is available from its author; contact info@gaborator.com.
+
+Portions copyright (C) 2026 Joren Six (the C port).
+
+Third-party code in vendor/ keeps its own license:
+
+    vendor/pffft.c, vendor/pffft.h — PFFFT, Copyright (c) 2013 Julien Pommier,
+    based on FFTPACKv4 by Paul N. Swarztrauber (NCAR). BSD-style FFTPACK
+    license, see the header of vendor/pffft.c.
+    Unmodified source from the PFFFT mirror at
+    https://github.com/bungee-audio-stretch/pffft/tree/67a4a6a113179ab4ac398298f46fce8dd60498dc
+
+    vendor/fftpack.c, vendor/fftpack.h — f2c translation of FFTPACK by
+    Paul N. Swarztrauber, Copyright (c) 2004 UCAR. BSD-style FFTPACK
+    license, see the header of vendor/fftpack.c.

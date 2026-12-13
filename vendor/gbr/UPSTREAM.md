@@ -1,0 +1,40 @@
+# gbr v0.1.1
+
+The [upstream release](https://github.com/JorenSix/gbr/tree/9532a3fdca5bea90eaf0c6c8d0aa5548e2be5477) is pinned to
+commit `9532a3fdca5bea90eaf0c6c8d0aa5548e2be5477` and source tree `77310a0335f03ee738c7c55a3aac826bffedca9a`.
+All 22 sources and headers plus LICENSE and NOTICE are unmodified. Olaf supplies
+PFFFT. The upstream vendor directory, build products and examples are excluded.
+
+Verify offline from the Olaf root with `python3 scripts/update_gbr.py --check`.
+To refresh from a matching checkout run
+`python3 scripts/update_gbr.py --source ../cgaborator --version v0.1.1`.
+A version upgrade requires reviewing the allowlist and Git identities in the script.
+
+## SHA-256
+
+```text
+0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0  LICENSE
+6232d9e86dd930806addb6686ef466c0044ad01f88b7c67fe667db0fb4f91256  NOTICE
+9b473866aae2042c9da18ba9c39c1efc72fcc7dbfe11ae3eee787054511ad07c  src/gbr.h
+2cc9bf58cb52c710bf42aa02b23b2b69fd724b7c70ff32b5b920ae1673e45f2c  src/gbr_analyze.c
+e735a398f288a34ad3368d84ee646861389c60dc669f5933daa79fa89f727ebd  src/gbr_analyze.h
+f78f1b38dec16f0c54b76d8db1b338664abf5f3cb0ce96d67b70baf9f864d3d8  src/gbr_analyzer.c
+f4868ae2e1a3668adba1842037e173eaabe6e3d61b35a3c8999e5f467616c39a  src/gbr_analyzer.h
+8b09416fa527ba914ef3ac7d009799d17afdb0db493b449343c6a95d4d514d82  src/gbr_config.h
+e5520dba96796190556ac187f5f15fab0e8d574b7bd4c612b600ef05dafdb205  src/gbr_fft.c
+edf9024a480046ad83a62453282c368cc5fadbdbe2219b8205c1213510ceea2c  src/gbr_fft.h
+de474e333b1e55319cc38e1e5503141ce4d0d3f6581db09b9d6115a8ae7c1af5  src/gbr_grid.c
+97b0bb30bf2a0796ebe1b11d055cd664c959fe5f210625ee6aa8023bb8d0b017  src/gbr_grid.h
+01d4704173ade7429ea1b3dfeb22b11be3be31906d06a6cd37edecf14bc0a87a  src/gbr_kernel.c
+05a2eb60981d25d7fd28cf5bdc38905c6519d11ffbc1a9988572902258721894  src/gbr_kernel.h
+3a15e4111e755c6798e005ed1bbb1b4c82eb94e8a841e716a0605b58e6568a30  src/gbr_math.c
+01959c4aaddb09ee7919f6ec2367a7be646dc3018c2abac205ecffe46cbff368  src/gbr_math.h
+6f143ee1b14ce761d43c4c598d924c8128603c6ebb78183130d31d71fec6ed1b  src/gbr_olaf_fft.c
+ae575aca2a9d085d2122a97751b3e8e592b755969b4de27293f83e5c68c06a94  src/gbr_olaf_fft.h
+4090a5d25a1deca021260a886050ed1a647d74a959dd7dc169e84c6102114527  src/gbr_resample.c
+aeeca456012c1629feff7b7bb3b722ee48c60eb1db1fa8025a438a1090236ff2  src/gbr_resample.h
+1ff95fe881a3cca7109895e1de4dd4f451a6b2a41a15bb85ac616985f203ecf4  src/gbr_scale.c
+cf9cdbbfcac77ba7fbbd7efa7a2713d6b8dffeec8f5d5668e265533b3c4c71b5  src/gbr_scale.h
+eeca44fb5a6fa4414caac955776420d73b253836c529d723779ad1d25ba97af9  src/gbr_vector.c
+0559043150b5147dc940632b6aad676cdd9c83f3a9e72addb7a27d9c97619fb8  src/gbr_vector.h
+```
