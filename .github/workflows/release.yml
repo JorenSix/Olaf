@@ -74,6 +74,9 @@ jobs:
           # Example only: the loader never reads olaf_config.example.json.
           # Copy it to ~/.olaf/olaf_config.json to customise settings.
           cp cli/olaf_config.example.json cli/olaf_config.schema.json src/LMDB-COPYRIGHT src/LMDB-LICENSE release/
+          cp LICENSE release/
+          mkdir -p release/vendor/gbr
+          cp vendor/gbr/LICENSE vendor/gbr/NOTICE release/vendor/gbr/
           cd release
           if [[ "${{ matrix.target }}" == *"windows"* ]]; then
             zip -r "olaf_cli-${{ matrix.os_name }}.zip" *

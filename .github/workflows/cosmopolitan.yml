@@ -38,11 +38,11 @@ jobs:
           grep -q 'test.wav' "$RUNNER_TEMP/results.csv"
       - name: Package archives with executable modes and hidden ARM library
         run: |
-          tar -czf olaf_cli-cosmopolitan.tar.gz -C zig-out/bin olaf.com -C "$GITHUB_WORKSPACE/cli" olaf_config.example.json olaf_config.schema.json -C "$GITHUB_WORKSPACE/src" LMDB-COPYRIGHT LMDB-LICENSE
-          tar -czf libolaf-cosmopolitan.tar.gz -C zig-out cosmo -C "$GITHUB_WORKSPACE/src" LMDB-COPYRIGHT LMDB-LICENSE
+          tar -czf olaf_cli-cosmopolitan.tar.gz -C zig-out/bin olaf.com -C "$GITHUB_WORKSPACE/cli" olaf_config.example.json olaf_config.schema.json -C "$GITHUB_WORKSPACE/src" LMDB-COPYRIGHT LMDB-LICENSE -C "$GITHUB_WORKSPACE" LICENSE vendor/gbr/LICENSE vendor/gbr/NOTICE
+          tar -czf libolaf-cosmopolitan.tar.gz -C zig-out cosmo -C "$GITHUB_WORKSPACE/src" LMDB-COPYRIGHT LMDB-LICENSE -C "$GITHUB_WORKSPACE" LICENSE vendor/gbr/LICENSE vendor/gbr/NOTICE
           unzip -p zig-out/bin/olaf.com payload/openbsd-x86_64 > "$RUNNER_TEMP/olaf"
           chmod +x "$RUNNER_TEMP/olaf"
-          tar -czf olaf_cli-openbsd-x86_64.tar.gz -C "$RUNNER_TEMP" olaf -C "$GITHUB_WORKSPACE/src" LMDB-COPYRIGHT LMDB-LICENSE
+          tar -czf olaf_cli-openbsd-x86_64.tar.gz -C "$RUNNER_TEMP" olaf -C "$GITHUB_WORKSPACE/src" LMDB-COPYRIGHT LMDB-LICENSE -C "$GITHUB_WORKSPACE" LICENSE vendor/gbr/LICENSE vendor/gbr/NOTICE
       - uses: actions/upload-artifact@v7
         with:
           name: olaf-cosmopolitan
