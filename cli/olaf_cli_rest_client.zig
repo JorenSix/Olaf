@@ -190,6 +190,15 @@ fn matchesAt(arena: std.mem.Allocator, all: []const json.Value, offset_text: []c
         if (!std.mem.eql(u8, at, offset_text)) continue;
         try list.append(arena, .{
             .match_count = @intFromFloat(num(m, "match_count") orelse 0),
+            .extended = m.object.contains("time_factor"),
+            .time_factor = num(m, "time_factor") orelse 1,
+            .pitch_factor = num(m, "pitch_factor") orelse 1,
+            .reference_offset = num(m, "reference_offset") orelse 0,
+            .ambiguous = if (m.object.get("ambiguous")) |v| v == .bool and v.bool and num(m, "alternative_reference_offset") != null and num(m, "alternative_score") != null else false,
+            .alternative_reference_offset = num(m, "alternative_reference_offset") orelse 0,
+            .alternative_score = num(m, "alternative_score") orelse 0,
+            .coverage = num(m, "coverage") orelse 0,
+            .score = num(m, "score") orelse 0,
             .query_start = @floatCast(num(m, "query_start") orelse 0),
             .query_stop = @floatCast(num(m, "query_stop") orelse 0),
             .path = if (m.object.get("path")) |p| (if (p == .string) p.string else "") else "",
@@ -219,7 +228,7 @@ test "matchesAt keeps the matches of one query in summary order" {
     const arena = arena_state.allocator();
     const summary = try json.parseFromSliceLeaky(json.Value, arena,
         \\[{"query_offset":0.000,"match_count":9,"path":"a","match_identifier":1,"query_start":1.500,"query_stop":2.000,"reference_start":3.000,"reference_stop":4.000},
-        \\ {"query_offset":30.000,"match_count":8,"path":"b","match_identifier":2},
+        \\ {"query_offset":30.000,"match_count":8,"path":"b","match_identifier":2,"time_factor":1.1,"pitch_factor":0.97,"reference_offset":-3.5,"ambiguous":true,"alternative_reference_offset":2.25,"alternative_score":0.51,"coverage":0.6,"score":0.55},
         \\ {"query_offset":0.000,"match_count":7,"path":"c","match_identifier":3}]
     , rest.envelope.parse_options);
     const at0 = try matchesAt(arena, summary.array.items, "0.000");
@@ -229,5 +238,15 @@ test "matchesAt keeps the matches of one query in summary order" {
     try std.testing.expectEqualStrings("c", at0[1].path);
     const at30 = try matchesAt(arena, summary.array.items, "30.000");
     try std.testing.expectEqual(@as(u32, 2), at30[0].match_identifier);
+    try std.testing.expect(!at0[0].extended);
+    try std.testing.expect(at30[0].extended);
+    try std.testing.expectEqual(@as(f64, 1.1), at30[0].time_factor);
+    try std.testing.expectEqual(@as(f64, 0.97), at30[0].pitch_factor);
+    try std.testing.expectEqual(@as(f64, -3.5), at30[0].reference_offset);
+    try std.testing.expect(at30[0].ambiguous);
+    try std.testing.expectEqual(@as(f64, 2.25), at30[0].alternative_reference_offset);
+    try std.testing.expectEqual(@as(f64, 0.51), at30[0].alternative_score);
+    try std.testing.expectEqual(@as(f64, 0.6), at30[0].coverage);
+    try std.testing.expectEqual(@as(f64, 0.55), at30[0].score);
     try std.testing.expectEqual(@as(usize, 0), (try matchesAt(arena, summary.array.items, "60.000")).len);
 }

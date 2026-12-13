@@ -2,7 +2,7 @@ PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 
 compile:
-	zig build -Doptimize=fast
+	zig build -Doptimize=fast -Dgabor=$(GABOR)
 
 #Installs olaf on its default location
 install:
@@ -30,7 +30,26 @@ clean_core:
 
 
 #Compiles the default olaf version for use on traditional computers
+# Only link the objects built by this recipe. The desktop, memory and
+# test targets share a working directory but use different database backends.
+COMMON_OBJECTS = pffft.o hash-table.o queue.o olaf_deque.o olaf_max_filter_perceptual_van_herk.o \
+    olaf.o olaf_fp_file_writer.o olaf_db_id.o olaf_fp_db_writer_cache.o olaf_runner.o \
+    olaf_stream_processor.o olaf_ep_extractor.o olaf_fp_extractor.o olaf_reader_stream.o \
+    olaf_fp_matcher.o olaf_config.o
+DESKTOP_OBJECTS = $(COMMON_OBJECTS) midl.o mdb.o olaf_db.o olaf_fp_db_writer.o
+MEM_OBJECTS = $(COMMON_OBJECTS) olaf_db_mem.o olaf_fp_db_writer_mem.o
+TEST_OBJECTS = olaf_config.o olaf_reader_stream.o queue.o olaf_deque.o olaf_max_filter_naive.o \
+    olaf_tests.o midl.o mdb.o olaf_db.o
+
+GABOR ?= true
+ifeq ($(GABOR),true)
+GABOR_OBJECTS = $(notdir $(patsubst %.c,%.o,$(wildcard vendor/gbr/src/*.c))) \
+    olaf_spectral_frontend.o olaf_log_peaks.o olaf_geometry.o olaf_gabor.o olaf_diagnostics.o
+GABOR_FLAGS = -DOLAF_GABOR
+GABOR_BUILD = gcc -c -O2 -fPIC -std=gnu11 -Isrc -Ivendor/gbr/src -DOLAF_GABOR vendor/gbr/src/*.c src/olaf_spectral_frontend.c src/olaf_log_peaks.c src/olaf_geometry.c src/olaf_gabor.c src/olaf_diagnostics.c
+endif
 compile_core:
+	$(GABOR_BUILD)
 	gcc -c src/pffft.c 					-W -Wall -std=gnu11 -pedantic -O2 #pfft needs M_PI and other constants not in the ANSI c standard
 	gcc -c src/midl.c 					-W -Wall -std=c11 -pedantic -O2
 	gcc -c src/mdb.c 					-W -Wall -std=c11 -pedantic -O2
@@ -47,18 +66,18 @@ compile_core:
 	gcc -c src/olaf_ep_extractor.c 		-W -Wall -std=c11 -pedantic -O2
 	gcc -c src/olaf_fp_extractor.c 		-W -Wall -std=c11 -pedantic -O2
 	gcc -c src/olaf_reader_stream.c 	-W -Wall -std=c11 -pedantic -O2
-	gcc -c src/olaf_runner.c 			-W -Wall -std=c11 -pedantic -O2
-	gcc -c src/olaf_stream_processor.c 	-W -Wall -std=c11 -pedantic -O2
+	gcc -c $(GABOR_FLAGS) src/olaf_runner.c 			-W -Wall -std=c11 -pedantic -O2
+	gcc -c $(GABOR_FLAGS) src/olaf_stream_processor.c 	-W -Wall -std=c11 -pedantic -O2
 	gcc -c src/olaf_fp_matcher.c 		-W -Wall -std=c11 -pedantic -O2
 	gcc -c src/olaf_config.c 			-W -Wall -std=c11 -D_POSIX_C_SOURCE=200809L -pedantic -O2
 	mkdir -p bin
-	gcc -o bin/olaf_core *.o 			-lc -lm -ffast-math -pthread
+	gcc -o bin/olaf_core $(DESKTOP_OBJECTS) $(GABOR_OBJECTS) 			-lc -lm -ffast-math -pthread
 
 
 	
 
 lib:
-	rm -f *.o #avoid linking leftover .o files from other GCC targets
+	$(GABOR_BUILD)
 	gcc -c src/pffft.c 					-W -Wall -fPIC -std=gnu11 -pedantic -O2 #pfft needs M_PI and other constants not in the ANSI c standard
 	gcc -c src/midl.c 					-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c src/mdb.c 					-W -Wall -fPIC -std=c11 -pedantic -O2
@@ -75,13 +94,13 @@ lib:
 	gcc -c src/olaf_ep_extractor.c 		-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c src/olaf_fp_extractor.c 		-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c src/olaf_reader_stream.c 	-W -Wall -fPIC -std=c11 -pedantic -O2
-	gcc -c src/olaf_runner.c 			-W -Wall -fPIC -std=c11 -pedantic -O2
-	gcc -c src/olaf_stream_processor.c 	-W -Wall -fPIC -std=c11 -pedantic -O2
+	gcc -c $(GABOR_FLAGS) src/olaf_runner.c 			-W -Wall -fPIC -std=c11 -pedantic -O2
+	gcc -c $(GABOR_FLAGS) src/olaf_stream_processor.c 	-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c src/olaf_fp_matcher.c 		-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c src/olaf_config.c 			-W -Wall -fPIC -std=c11 -D_POSIX_C_SOURCE=200809L -pedantic -O2
 	gcc -c src/olaf_fft.c 				-W -Wall -fPIC -std=c11 -pedantic -O2
 	mkdir -p bin
-	gcc -o bin/libolaf.so *.o 			-lc -lm -fPIC -ffast-math -pthread -shared
+	gcc -o bin/libolaf.so $(DESKTOP_OBJECTS) $(GABOR_OBJECTS) 			-lc -lm -fPIC -ffast-math -pthread -shared
 
 #A compilation with support for profiling
 compile_gprof:
@@ -106,7 +125,7 @@ compile_gprof:
 	gcc -c src/olaf_fp_matcher.c 		-pg -W -Wall -std=c11 -pedantic -O2
 	gcc -c src/olaf_config.c 			-pg -W -Wall -std=c11 -D_POSIX_C_SOURCE=200809L -pedantic -O2
 	mkdir -p bin
-	gcc -o bin/olaf_core *.o 			-pg -lc -lm -ffast-math -pthread
+	gcc -o bin/olaf_core $(DESKTOP_OBJECTS) 			-pg -lc -lm -ffast-math -pthread
 
 #The memory database version is equal to the embedded version
 #pass the -D to load the correct 
@@ -130,7 +149,7 @@ mem:
 	gcc -c src/olaf_fp_matcher.c 		 -Dmem -W -Wall -std=c11 -pedantic -O2
 	gcc -c src/olaf_config.c 			 -Dmem -W -Wall -std=c11 -D_POSIX_C_SOURCE=200809L -pedantic -O2
 	mkdir -p bin
-	gcc -o bin/olaf_mem *.o 			-lc -lm -ffast-math
+	gcc -o bin/olaf_mem $(MEM_OBJECTS) 			-lc -lm -ffast-math
 
 #Compiles the webassembly version (wasm/js/olaf.wasm): it is similar to the mem version
 web:
@@ -147,7 +166,6 @@ destroy_db:
 #Compile unit tests and run the unit tests
 #The functional tests are run via `zig build test`, see readme
 test:
-	rm -f *.o #avoid linker collisions with leftover .o from other GCC targets
 	gcc -c src/olaf_config.c -W -Wall -std=c11 -D_POSIX_C_SOURCE=200809L -pedantic -O2
 	gcc -c src/olaf_reader_stream.c -W -Wall -std=c11 -pedantic -O2
 	gcc -c src/queue.c  		   		-W -Wall -std=c11 -pedantic -O2
@@ -158,7 +176,7 @@ test:
 	gcc -c src/mdb.c 					-W -Wall -std=c11 -pedantic -O2
 	gcc -c src/olaf_db.c 			-W -Wall -std=c11 -pedantic -O2
 	mkdir -p bin
-	gcc -o bin/olaf_tests *.o		-lc -lm -ffast-math
+	gcc -o bin/olaf_tests $(TEST_OBJECTS)		-lc -lm -ffast-math
 	mkdir -p tests/olaf_test_db
 	- rm tests/olaf_test_db/*
 	./bin/olaf_tests

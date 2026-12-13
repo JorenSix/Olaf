@@ -18,6 +18,7 @@ Olaf_Runner * olaf_runner_new(int mode, Olaf_Config * config, FILE * fp_cache_fi
 	//The raw format and size of float should be 32 bits
 	assert(runner->config->bytesPerAudioSample == sizeof(float));
 
+#ifndef OLAF_GABOR
 	//the samples should be a 32bit float
 	int bytesPerAudioBlock = runner->config->audioBlockSize * runner->config->bytesPerAudioSample;
 	//initialize the pfft object
@@ -33,6 +34,7 @@ Olaf_Runner * olaf_runner_new(int mode, Olaf_Config * config, FILE * fp_cache_fi
 		return NULL;
 	}
 
+#endif
 	//no db needed in print mode!
 	if(mode == OLAF_RUNNER_MODE_PRINT || mode == OLAF_RUNNER_MODE_CACHE){
 		runner->db = NULL;

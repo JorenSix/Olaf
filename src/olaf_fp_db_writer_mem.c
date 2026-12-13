@@ -17,6 +17,7 @@
 #include <stdio.h>
 
 #include "olaf_fp_db_writer.h"
+#include "olaf_db_mem_pack.h"
 #include "olaf_fp_extractor.h"
 
 int fp_hash_compare(const void * a, const void * b) {
@@ -33,6 +34,7 @@ int fp_hash_compare(const void * a, const void * b) {
 }
 
 struct Olaf_FP_DB_Writer{
+	bool failed;
 	uint64_t* hashes; /**< Array of fingerprint hashes */
 	size_t hashes_size; /**< Allocated capacity of the hashes array */
 	size_t index; /**< Current write index into the hashes array */
@@ -48,21 +50,24 @@ Olaf_FP_DB_Writer * olaf_fp_db_writer_new(Olaf_DB* db,uint32_t audio_file_identi
 	db_writer->hashes = (uint64_t *) calloc(sizeof(uint64_t),db_writer->hashes_size);
 
 	db_writer->index=0;
+	db_writer->failed=false;
 	
 	return db_writer;
 }
 
 void olaf_fp_db_writer_store( Olaf_FP_DB_Writer * db_writer , struct extracted_fingerprints * fingerprints ){
 
-	for(size_t i = 0 ; i < fingerprints->fingerprintIndex; i++){
-		uint64_t fp_hash = olaf_fp_extractor_hash(fingerprints->fingerprints[i]);
-		uint64_t fp_time = (uint16_t) fingerprints->fingerprints[i].timeIndex1;
-		if(db_writer->index < db_writer->hashes_size){
-			uint64_t hash_with_time = (fp_hash << 16) + fp_time;
-			db_writer->hashes[db_writer->index]= hash_with_time;
-			db_writer->index++;
+	for(size_t i = 0; !db_writer->failed && i < fingerprints->fingerprintIndex; i++){
+		uint64_t hash = olaf_fp_extractor_hash(fingerprints->fingerprints[i]);
+		uint32_t frame = fingerprints->fingerprints[i].timeIndex1;
+		if(db_writer->index == db_writer->hashes_size){
+			fprintf(stderr,"Memory index capacity exceeded. Refusing to emit an incomplete index.\n");
+			db_writer->failed = true;
+		}else if(!olaf_db_mem_try_pack(hash,frame,&db_writer->hashes[db_writer->index])){
+			fprintf(stderr,"Memory index requires a 48-bit hash and a 16-bit timestamp. Refusing to emit an invalid index.\n");
+			db_writer->failed = true;
 		}else{
-			fprintf(stderr,"WARNING: Ignoring hashes consider increasing db_writer->hashes_size");
+			db_writer->index++;
 		}
 	}
 	fingerprints->fingerprintIndex = 0;
@@ -79,7 +84,7 @@ void olaf_fp_db_writer_destroy(Olaf_FP_DB_Writer * db_writer, bool store){
 
 	(void)(store);
 
-	if(db_writer->index > 0){
+	if(!db_writer->failed && db_writer->index > 0){
 		qsort(db_writer->hashes, db_writer->index, sizeof(uint64_t), fp_hash_compare);
 
 		printf("/**@file olaf_fp_ref_mem.h \n");

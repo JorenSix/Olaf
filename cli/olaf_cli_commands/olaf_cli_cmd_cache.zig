@@ -99,6 +99,11 @@ fn cacheAudioFile(
         break :blk true;
     };
     if (complete and !force) {
+        const meta = try olaf_cli_session.readCacheMeta(io, allocator, meta_file_path) orelse return error.MalformedCacheFile;
+        defer allocator.free(meta.identifier);
+        if (meta.profile) |profile| {
+            if (!std.mem.eql(u8, &profile, &olaf_cli_session.extractionProfile(config))) return error.ExtractionProfileMismatch;
+        } else if (std.mem.eql(u8, config.spectral_backend, "gabor")) return error.ExtractionProfileMismatch;
         print("{d}/{d}, {s}, {s}, SKIPPED: cache file already present\n", .{ index + 1, total, audio_file.path, cache_file_path });
         return;
     }
@@ -110,9 +115,11 @@ fn cacheAudioFile(
     // an interrupted run (Ctrl-C, kill) never leaves a partial entry that
     // later runs would skip as "already present". The .meta goes first: a
     // .tdb then always has its .meta.
-    const cache_part = try std.fmt.allocPrint(allocator, "{s}.part", .{cache_file_path});
+    var nonce: [12]u8 = undefined;
+    io.random(&nonce);
+    const cache_part = try std.fmt.allocPrint(allocator, "{s}.{x}.part", .{ cache_file_path, nonce });
     defer allocator.free(cache_part);
-    const meta_part = try std.fmt.allocPrint(allocator, "{s}.part", .{meta_file_path});
+    const meta_part = try std.fmt.allocPrint(allocator, "{s}.{x}.part", .{ meta_file_path, nonce });
     defer allocator.free(meta_part);
     errdefer Io.Dir.cwd().deleteFile(io, cache_part) catch {};
     errdefer Io.Dir.cwd().deleteFile(io, meta_part) catch {};
@@ -123,4 +130,3 @@ fn cacheAudioFile(
 
     print("{d}/{d}, {s}, {s}\n", .{ index + 1, total, audio_file.path, cache_file_path });
 }
-

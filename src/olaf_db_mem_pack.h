@@ -28,13 +28,25 @@
 #define OLAF_DB_MEM_PACK_H
 	#include <stdint.h>
 
-	static inline uint64_t olaf_db_mem_pack(uint64_t hash, uint32_t t){
-		uint64_t packed = 0;
-		packed = (hash<<16);
-		packed += t;
-		return packed;
+	#include <stdbool.h>
+	#include <errno.h>
+
+	/** Store a 48-bit hash and 16-bit hop index. On failure leave packed unchanged. */
+	static inline bool olaf_db_mem_try_pack(uint64_t hash, uint32_t t, uint64_t *packed){
+		if(hash > (UINT64_MAX >> 16) || t > UINT16_MAX || !packed) return false;
+		*packed = (hash << 16) | t;
+		return true;
 	}
 
+	/** Return zero and set errno to ERANGE on overflow. Use olaf_db_mem_try_pack() to distinguish a valid zero. */
+	static inline uint64_t olaf_db_mem_pack(uint64_t hash, uint32_t t){
+		uint64_t packed;
+		if(olaf_db_mem_try_pack(hash, t, &packed)) return packed;
+		errno = ERANGE;
+		return 0;
+	}
+
+	/** Recover the hash and anchor hop from a memory database record. */
 	static inline void olaf_db_mem_unpack(uint64_t packed, uint64_t * hash, uint32_t * t){
 		*hash = (packed >> 16);
 		*t = (uint32_t)((uint16_t) packed) ;

@@ -249,6 +249,16 @@ pub const Match = struct {
     match_identifier: u32,
     reference_start: f32,
     reference_stop: f32,
+    /// Extra alignment diagnostics are emitted only for extended matches.
+    extended: bool = false,
+    score: f64 = 0,
+    time_factor: f64 = 1,
+    pitch_factor: f64 = 1,
+    reference_offset: f64 = 0,
+    ambiguous: bool = false,
+    alternative_reference_offset: f64 = 0,
+    alternative_score: f64 = 0,
+    coverage: f64 = 0,
 };
 
 /// Which query a row belongs to (the first four CSV columns).
@@ -356,8 +366,53 @@ pub fn formatQueryJson(w: *Io.Writer, q: QueryInfo, stats: QueryStats, matches: 
         try cFloat(w, "%.3f", m.reference_start);
         try w.writeAll(",\n      \"reference_stop\": ");
         try cFloat(w, "%.3f", m.reference_stop);
+        if (m.extended) {
+            if (!(m.pitch_factor > 0 and m.time_factor > 0)) return error.InvalidAlignment;
+            inline for (.{ "score", "time_factor", "pitch_factor", "reference_offset", "coverage" }) |field| {
+                const value = @field(m, field);
+                if (!std.math.isFinite(value)) return error.InvalidAlignment;
+                try w.print(",\n      \"{s}\": {d}", .{ field, value });
+            }
+            if (m.ambiguous) {
+                if (!std.math.isFinite(m.alternative_reference_offset) or !std.math.isFinite(m.alternative_score)) return error.InvalidAlignment;
+                try w.print(",\n      \"ambiguous\": true,\n      \"alternative_reference_offset\": {d},\n      \"alternative_score\": {d}", .{ m.alternative_reference_offset, m.alternative_score });
+            }
+            try w.print(",\n      \"pitch_cents\": {d:.3},\n      \"inlier_count\": {d}", .{ 1200 * @log2(m.pitch_factor), m.match_count });
+        }
         try w.writeAll("\n    }");
     }
     if (matches.len > 0) try w.writeAll("\n  ");
     try w.writeAll("]\n}\n");
+}
+
+test "alignment JSON preserves scale and offset while legacy matches keep their shape" {
+    const allocator = std.testing.allocator;
+    var out: Io.Writer.Allocating = .init(allocator);
+    defer out.deinit();
+    const classic = Match{ .match_count = 12, .query_start = 1, .query_stop = 2, .reference_start = 3, .reference_stop = 4, .match_identifier = 7, .path = "recording" };
+    var aligned = classic;
+    aligned.extended = true;
+    aligned.time_factor = 1.1;
+    aligned.pitch_factor = 0.9;
+    aligned.coverage = 0.7;
+    aligned.score = 0.07328;
+    aligned.reference_offset = -2.5;
+    aligned.ambiguous = true;
+    aligned.alternative_reference_offset = 7.25;
+    aligned.alternative_score = 0.071;
+    try formatQueryJson(&out.writer, .{ .index = 0, .total = 1, .path = "query", .offset = 0 }, .{ .fingerprints = 200, .audio_seconds = 4, .cpu_seconds = 0.2 }, &.{ classic, aligned });
+    const json = try std.json.parseFromSlice(std.json.Value, allocator, out.written(), .{});
+    defer json.deinit();
+    const matches = json.value.object.get("matches").?.array.items;
+    try std.testing.expect(!matches[0].object.contains("score"));
+    try std.testing.expect(!matches[0].object.contains("ambiguous"));
+    const hit = matches[1].object;
+    try std.testing.expect(hit.get("ambiguous").?.bool);
+    try std.testing.expectEqual(@as(f64, 7.25), hit.get("alternative_reference_offset").?.float);
+    try std.testing.expectEqual(@as(f64, 0.071), hit.get("alternative_score").?.float);
+    try std.testing.expectEqual(@as(f64, 0.07328), hit.get("score").?.float);
+    try std.testing.expectEqual(@as(f64, -2.5), hit.get("reference_offset").?.float);
+    try std.testing.expectEqual(@as(f64, 1.1), hit.get("time_factor").?.float);
+    try std.testing.expectApproxEqAbs(@as(f64, -182.404), hit.get("pitch_cents").?.float, 0.001);
+    try std.testing.expectEqual(@as(i64, 12), hit.get("inlier_count").?.integer);
 }

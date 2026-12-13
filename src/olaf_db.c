@@ -51,6 +51,7 @@ struct Olaf_DB_Environment{
 	struct Olaf_DB_Identity identity;
 	char *path;
 	MDB_env *env;
+	MDB_dbi dbi_profile;
 	MDB_dbi dbi_fps;
 	MDB_dbi dbi_resource_map;
 	size_t references;
@@ -70,6 +71,7 @@ static struct Olaf_DB_Environment *olaf_db_environments = NULL;
 struct Olaf_DB{
 	struct Olaf_DB_Environment *shared; /**< Retained environment */
 	MDB_txn *txn; /**< Owned transaction, used serially by this handle */
+	MDB_dbi dbi_profile;
 	MDB_dbi dbi_fps; /**< Borrowed from shared */
 	MDB_dbi dbi_resource_map; /**< Borrowed from shared */
 	bool readonly;
@@ -182,7 +184,7 @@ static int olaf_db_environment_init(struct Olaf_DB_Environment *shared,bool read
 	if((status = mdb_env_set_maxreaders(shared->env,1024))) return status;
 	size_t mapsize = (size_t)(1024*1024) * (size_t)(1024*1024);
 	if((status = mdb_env_set_mapsize(shared->env,mapsize))) return status;
-	if((status = mdb_env_set_maxdbs(shared->env,2))) return status;
+	if((status = mdb_env_set_maxdbs(shared->env,3))) return status;
 	if((status = mdb_env_open(shared->env,shared->path,MDB_NOTLS,0664))) return status;
 
 	pthread_mutex_lock(&olaf_db_dbi_lock);
@@ -192,6 +194,13 @@ static int olaf_db_environment_init(struct Olaf_DB_Environment *shared,bool read
 	if(!status) status = mdb_dbi_open(txn,"olaf_fingerprints",
 		MDB_INTEGERKEY | MDB_DUPSORT | MDB_DUPFIXED | MDB_INTEGERDUP | create,&shared->dbi_fps);
 	if(!status) status = mdb_dbi_open(txn,"olaf_resource_map",MDB_INTEGERKEY | create,&shared->dbi_resource_map);
+	if(!status){
+		status = mdb_dbi_open(txn,"olaf_profile",create,&shared->dbi_profile);
+		if(readonly && status == MDB_NOTFOUND){
+			shared->dbi_profile = 0;
+			status = 0;
+		}
+	}
 	//Commit even the initial read transaction: this publishes DBI handles.
 	if(!status) status = mdb_txn_commit(txn);
 	else if(txn) mdb_txn_abort(txn);
@@ -280,7 +289,25 @@ Olaf_DB * olaf_db_new(const char *mdb_folder,bool readonly){
 		//Do not hold the snapshot lock while waiting for an external writer.
 		pthread_mutex_t *lock = readonly ? &shared->snapshots : &shared->writer;
 		pthread_mutex_lock(lock);
-		status = mdb_txn_begin(shared->env,NULL,readonly ? MDB_RDONLY : 0,&db->txn);
+		// If a legacy reader opened first, publish a new DBI in its own
+		// transaction. Older readers retain their original unmarked snapshot.
+		if(!readonly && !shared->dbi_profile){
+			MDB_txn *setup = NULL;
+			status = mdb_txn_begin(shared->env,NULL,0,&setup);
+			if(!status){
+				pthread_mutex_lock(&olaf_db_dbi_lock);
+				pthread_mutex_lock(&shared->snapshots);
+				MDB_dbi profile;
+				status = mdb_dbi_open(setup,"olaf_profile",MDB_CREATE,&profile);
+				if(!status) status = mdb_txn_commit(setup);
+				else mdb_txn_abort(setup);
+				if(!status) shared->dbi_profile = profile;
+				pthread_mutex_unlock(&shared->snapshots);
+				pthread_mutex_unlock(&olaf_db_dbi_lock);
+			}
+		}
+		if(!status) status = mdb_txn_begin(shared->env,NULL,readonly ? MDB_RDONLY : 0,&db->txn);
+		db->dbi_profile = shared->dbi_profile;
 		if(readonly || status) pthread_mutex_unlock(lock);
 	}
 	if(status){
@@ -515,6 +542,60 @@ void olaf_db_delete(Olaf_DB * olaf_db,uint64_t * keys,uint64_t * values, size_t 
 	}
 	pthread_mutex_unlock(&olaf_db->shared->snapshots);
 }
+bool olaf_db_profile(Olaf_DB *db,const char *profile,bool legacy){
+	if(!db || !profile || !*profile) return false;
+	if(!db->dbi_profile) return legacy && db->readonly;
+	MDB_val key = {sizeof("extraction")-1,(void *)"extraction"}, actual;
+	size_t len = strlen(profile);
+	int rc = mdb_get(db->txn,db->dbi_profile,&key,&actual);
+	if(rc == MDB_SUCCESS){
+		if(actual.mv_size == len && !memcmp(actual.mv_data,profile,len)) return true;
+		fprintf(stderr,"Olaf extraction profile mismatch (expected %s, stored %.*s)\n",
+		        profile,(int)(actual.mv_size > 256 ? 256 : actual.mv_size),(char *)actual.mv_data);
+		return false;
+	}
+	if(rc != MDB_NOTFOUND) return false;
+	if(db->readonly) return legacy;
+	MDB_stat fps, resources;
+	if(mdb_stat(db->txn,db->dbi_fps,&fps) || mdb_stat(db->txn,db->dbi_resource_map,&resources))
+		return false;
+	if(fps.ms_entries || resources.ms_entries) return legacy;
+	MDB_val expected = {len,(void *)profile};
+	pthread_mutex_lock(&db->shared->snapshots);
+	rc = mdb_put(db->txn,db->dbi_profile,&key,&expected,MDB_NOOVERWRITE);
+	pthread_mutex_unlock(&db->shared->snapshots);
+	return rc == MDB_SUCCESS;
+}
+
+size_t olaf_db_range(Olaf_DB *db,uint64_t lo,uint64_t hi,struct Olaf_DB_Hit *out,size_t cap){
+	if(!db || (!out && cap) || cap >= SIZE_MAX-1) return SIZE_MAX;
+	if(lo > hi) return 0;
+	MDB_cursor *cursor;
+	if(mdb_cursor_open(db->txn,db->dbi_fps,&cursor)) return SIZE_MAX;
+	MDB_val key = {sizeof(lo),&lo},value;
+	size_t n = 0;
+	int rc = mdb_cursor_get(cursor,&key,&value,MDB_SET_RANGE);
+	while(rc == MDB_SUCCESS){
+		uint64_t current;
+		if(key.mv_size != sizeof(current) || value.mv_size != sizeof(uint64_t)){
+			n = SIZE_MAX;
+			break;
+		}
+		memcpy(&current,key.mv_data,sizeof(current));
+		if(current > hi) break;
+		if(n == cap){
+			n++;
+			break;
+		}
+		out[n].key = current;
+		memcpy(&out[n].value,value.mv_data,sizeof(out[n].value));
+		n++;
+		rc = mdb_cursor_get(cursor,&key,&value,MDB_NEXT);
+	}
+	mdb_cursor_close(cursor);
+	return rc == MDB_SUCCESS || rc == MDB_NOTFOUND ? n : SIZE_MAX;
+}
+
 bool olaf_db_find_single(Olaf_DB * olaf_db,uint64_t start_key,uint64_t stop_key){
 	uint64_t results[1];
 	return 0 != olaf_db_find(olaf_db,start_key,stop_key,results,1);
@@ -676,21 +757,79 @@ void olaf_db_print_stats(Olaf_DB * olaf_db, bool include_files){
 }
 
 //End the transaction before releasing its environment reference.
-void olaf_db_destroy(Olaf_DB * olaf_db){
-	int status = 0;
-	if(olaf_db->readonly){
-		pthread_mutex_lock(&olaf_db->shared->snapshots);
-		mdb_txn_abort(olaf_db->txn);
-		pthread_mutex_unlock(&olaf_db->shared->snapshots);
-	}else{
-		pthread_mutex_lock(&olaf_db->shared->snapshots);
-		status = mdb_txn_commit(olaf_db->txn);
-		pthread_mutex_unlock(&olaf_db->shared->snapshots);
-		pthread_mutex_unlock(&olaf_db->shared->writer);
+// A partial last row is a truncated cache, even when its prefix parses.
+static bool cache_line(FILE *fp,char *line,int size){
+	if(!fgets(line,size,fp)) return false;
+	size_t n = strlen(line);
+	if(!n || line[n-1] != '\n') return false;
+	line[--n] = 0;
+	if(n && line[n-1] == '\r') line[n-1] = 0;
+	return true;
+}
+
+static bool cache_row(char *line,bool full,uint64_t *key,uint64_t *time){
+	int columns = full ? 10 : 2;
+	for(int i=0;i<columns;i++){
+		while(*line == ' ' || *line == '\t') line++;
+		if(*line < '0' || *line > '9') return false;
+		if(i && i%3 == 0){
+			double magnitude = strtod(line,&line);
+			if(!isfinite(magnitude)) return false;
+		}else{
+			errno = 0;
+			uint64_t value = strtoull(line,&line,10);
+			if(errno || (i && value > UINT32_MAX)) return false;
+			if(i == 0) *key = value;
+			if(i == 1) *time = value;
+		}
+		while(*line == ' ' || *line == '\t') line++;
+		if(i+1 == columns) return *line == 0;
+		if(*line++ != ',') return false;
 	}
+	return false;
+}
+
+bool olaf_db_import(Olaf_DB *db,const char *path,uint32_t id,uint64_t expected_count){
+	if(!db || db->readonly || !path) return false;
+	FILE *fp = fopen(path,"rb");
+	if(!fp) return false;
+	char line[512];
+	bool ok = cache_line(fp,line,sizeof(line));
+	bool full = ok && !strcmp(line,"fp_hash, t1, f1, m1, t2, f2, m2, t3, f3, m3");
+	ok = ok && (full || !strcmp(line,"fp_hash, t1"));
+	for(uint64_t row=0;ok && row<expected_count;row++){
+		uint64_t key=0,time=0;
+		ok = cache_line(fp,line,sizeof(line)) && cache_row(line,full,&key,&time);
+		if(!ok) break;
+		uint64_t value = (time<<32) | id;
+		MDB_val k = {sizeof(key),&key}, v = {sizeof(value),&value};
+		pthread_mutex_lock(&db->shared->snapshots);
+		int rc = mdb_put(db->txn,db->dbi_fps,&k,&v,0);
+		pthread_mutex_unlock(&db->shared->snapshots);
+		ok = rc == MDB_SUCCESS;
+	}
+	ok = ok && fgetc(fp) == EOF && !ferror(fp);
+	return fclose(fp) == 0 && ok;
+}
+
+static void olaf_db_finish(Olaf_DB *olaf_db,bool commit){
+	pthread_mutex_lock(&olaf_db->shared->snapshots);
+	int status = 0;
+	if(!commit || olaf_db->readonly) mdb_txn_abort(olaf_db->txn);
+	else status = mdb_txn_commit(olaf_db->txn);
+	pthread_mutex_unlock(&olaf_db->shared->snapshots);
+	if(!olaf_db->readonly) pthread_mutex_unlock(&olaf_db->shared->writer);
 	//Commit consumes the transaction even on failure; never abort it again.
 	if(status) fprintf(stderr,"Database commit failed for '%s'\n",olaf_db->mdb_folder);
 	olaf_db_environment_release(olaf_db->shared);
 	free(olaf_db);
 	e_ctx(status,"mdb_txn_commit",NULL);
+}
+
+void olaf_db_destroy(Olaf_DB *db){
+	olaf_db_finish(db,true);
+}
+
+void olaf_db_abort(Olaf_DB *db){
+	olaf_db_finish(db,false);
 }

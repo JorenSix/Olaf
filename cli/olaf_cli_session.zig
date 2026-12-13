@@ -73,13 +73,26 @@ fn resultCallback(
         .reference_start = reference_start,
         .reference_stop = reference_stop,
     };
+    deliver(sink, m);
+}
+
+fn aligned(result: [*c]const c.struct_Olaf_Alignment_Result, path: [*c]const u8, step: f64) callconv(.c) void {
+    const sink = current_sink orelse return;
+    const r = result.*;
+    if (sink.exclude != 0 and r.id == sink.exclude) return;
+    const q0 = step * @as(f64, @floatFromInt(r.query_start));
+    const q1 = step * @as(f64, @floatFromInt(r.query_stop));
+    deliver(sink, .{ .match_count = @intCast(r.count), .query_start = @floatCast(q0), .query_stop = @floatCast(q1), .path = std.mem.span(path), .match_identifier = r.id, .reference_start = @floatCast(r.offset * step + r.time_factor * q0), .reference_stop = @floatCast(r.offset * step + r.time_factor * q1), .extended = true, .time_factor = r.time_factor, .pitch_factor = r.pitch_factor, .reference_offset = r.offset * step, .coverage = r.coverage, .score = r.score, .ambiguous = r.ambiguous, .alternative_reference_offset = r.alternative_offset * step, .alternative_score = r.alternative_score });
+}
+
+fn deliver(sink: *Sink, m: Match) void {
     switch (sink.target) {
         .print => |q| {
             output.writeMatchRow(q, m);
             sink.printed = true;
         },
         .collect => |col| {
-            if (match_count == 0) return; // the "no results" sentinel
+            if (m.match_count == 0) return; // the "no results" sentinel
             var owned = m;
             owned.path = col.allocator.dupe(u8, m.path) catch |e| {
                 sink.err = e;
@@ -113,12 +126,72 @@ pub const RunOptions = struct {
     suppress_summary: bool = false,
 };
 
+fn strategy(cfg: *const Config) c_int {
+    if (std.mem.eql(u8, cfg.preset, "robust")) return 4;
+    if (std.mem.eql(u8, cfg.preset, "gabor-triplet")) return 3;
+    if (std.mem.eql(u8, cfg.preset, "gabor-pair")) return 2;
+    return 0;
+}
+
+/// Versioned, fixed-width extraction settings only. Separate matcher calibration
+/// and query options can reuse the same fingerprint index.
+pub fn extractionProfile(cfg: *const Config) [64:0]u8 {
+    const g = strategy(cfg);
+    const common = [_]u32{ 1, @intCast(g), cfg.target_sample_rate, cfg.audio_step_size, cfg.filter_size_time, cfg.filter_size_frequency, @bitCast(cfg.min_event_point_magnitude) };
+    const fft = [_]u32{ cfg.number_of_eps_per_fp, cfg.audio_block_size, cfg.min_frequency_bin, cfg.max_event_points, cfg.event_point_threshold, cfg.max_event_point_usages, cfg.min_time_distance, cfg.max_time_distance, cfg.min_freq_distance, cfg.max_freq_distance, cfg.max_fingerprints, @intFromBool(cfg.sqrt_magnitude), @intFromBool(cfg.use_magnitude_info) };
+    const log = [_]u32{ cfg.bands_per_octave, cfg.minimum_frequency, cfg.maximum_frequency, cfg.reference_frequency };
+    var hash = std.crypto.hash.sha2.Sha256.init(.{});
+    for (common) |v| hash.update(&@as([4]u8, @bitCast(std.mem.nativeToLittle(u32, v))));
+    const settings: []const u32 = if (g == 0) &fft else &log;
+    for (settings) |v| hash.update(&@as([4]u8, @bitCast(std.mem.nativeToLittle(u32, v))));
+    // Keep v1 byte-for-byte for the historical five hashes per anchor.
+    if (g == 4 and cfg.robust_index_triplets != 5)
+        hash.update(&@as([4]u8, @bitCast(std.mem.nativeToLittle(u32, cfg.robust_index_triplets))));
+    var result: [64:0]u8 = @splat(0);
+    @memcpy(result[0..64], &std.fmt.bytesToHex(hash.finalResult(), .lower));
+    return result;
+}
+
 pub const Session = struct {
+    profile: [64:0]u8,
+    gabor: c.Olaf_Gabor_Config,
+
     allocator: std.mem.Allocator,
     config: core.CoreConfig,
 
     pub fn init(allocator: std.mem.Allocator, config: *const Config) !Session {
-        return .{ .allocator = allocator, .config = try core.CoreConfig.init(allocator, config) };
+        const g = strategy(config);
+        if (g != 0 and !c.olaf_gabor_available()) return error.GaborDisabled;
+        const session = Session{
+            .allocator = allocator,
+            .config = try core.CoreConfig.init(allocator, config),
+            .profile = extractionProfile(config),
+            .gabor = .{
+                .strategy = g,
+                .bands = @intCast(config.bands_per_octave),
+                .index_triplets = @intCast(config.robust_index_triplets),
+                .query_triplets = @intCast(config.robust_query_triplets),
+                .low = @intCast(config.minimum_frequency),
+                .high = @intCast(config.maximum_frequency),
+                .reference = @intCast(config.reference_frequency),
+                .threshold = config.min_score,
+                .candidates = config.diagnostic_candidates,
+                .lookup = if (std.mem.eql(u8, config.robust_lookup, "bounded"))
+                    c.OLAF_LOOKUP_BOUNDED
+                else if (std.mem.eql(u8, config.robust_lookup, "adaptive"))
+                    c.OLAF_LOOKUP_ADAPTIVE
+                else if (std.mem.eql(u8, config.robust_lookup, "ratio_window"))
+                    c.OLAF_LOOKUP_RATIO_WINDOW
+                else if (std.mem.eql(u8, config.robust_lookup, "exact_geometry"))
+                    c.OLAF_LOOKUP_EXACT_GEOMETRY
+                else if (std.mem.eql(u8, config.robust_lookup, "anchor_window"))
+                    c.OLAF_LOOKUP_ANCHOR_WINDOW
+                else
+                    c.OLAF_LOOKUP_BROAD,
+            },
+        };
+        if (g == 0 and config.diagnostic_candidates) session.config.ptr.minMatchCount = 1;
+        return session;
     }
 
     pub fn deinit(self: *Session) void {
@@ -142,6 +215,32 @@ pub const Session = struct {
 
         const runner = c.olaf_runner_new(@backingInt(mode), self.config.ptr, if (files) |f| f.fingerprints else null, if (files) |f| f.meta else null) orelse return core.constructorError(error.CoreInitializationFailed);
         defer c.olaf_runner_destroy(runner);
+        if (runner.*.db) |db| try self.checkProfile(db);
+        if (files) |f| {
+            const line = try std.fmt.allocPrintSentinel(self.allocator, "profile={s}\n", .{&self.profile}, 0);
+            defer self.allocator.free(line);
+            if (c.fputs(line.ptr, f.meta) < 0) return error.CacheWriteFailed;
+        }
+        if (self.gabor.strategy != 0) {
+            const prev = current_sink;
+            current_sink = opts.sink;
+            defer current_sink = prev;
+            var gstats: c.Olaf_Gabor_Stats = undefined;
+            if (!c.olaf_gabor_run(&self.gabor, self.config.ptr, @backingInt(mode), if (c_raw) |p| p.ptr else null, c_id.ptr, runner.*.db, if (files) |f| f.fingerprints else null, if (files) |f| f.meta else null, aligned, &gstats)) {
+                if (runner.*.db) |db| {
+                    c.olaf_db_abort(db);
+                    runner.*.db = null;
+                }
+                return error.GaborProcessingFailed;
+            }
+            if (files) |f| {
+                own_files = false;
+                const rc = c.fclose(f.fingerprints);
+                if (c.fclose(f.meta) != 0 or rc != 0) return error.CacheWriteFailed;
+            }
+            if (opts.sink) |sink| if (sink.err) |e| return e;
+            return .{ .audio_seconds = gstats.duration, .cpu_seconds = gstats.cpu, .fingerprints = gstats.fingerprints };
+        }
 
         // (The file writer that would close the cache files is only created
         // while processing, so the errdefer above closes them here too.)
@@ -166,12 +265,18 @@ pub const Session = struct {
         };
     }
 
+    fn checkProfile(self: *Session, db: *c.Olaf_DB) !void {
+        if (!c.olaf_db_profile(db, &self.profile, self.gabor.strategy == 0)) return error.ExtractionProfileMismatch;
+    }
+
     /// Create the database when there is none yet, so the read-only env of a
     /// query never meets a missing data file (which exit()s in C). An
     /// existing database is left alone: queries need only read access.
     fn ensureDb(self: *Session) !void {
         if (try core.dbExists(self.allocator, self.config.db_folder)) return;
-        c.olaf_db_destroy(c.olaf_db_new(self.config.db_folder.ptr, false));
+        const db = c.olaf_db_new(self.config.db_folder.ptr, false) orelse return error.DatabaseOpenFailed;
+        defer c.olaf_db_destroy(db);
+        try self.checkProfile(db);
     }
 };
 
@@ -200,8 +305,8 @@ pub const StoreResult = struct {
 ///    front, holding LMDB's writer transaction until the runner is destroyed,
 ///    which would serialize every worker's FFT and hashing. A CACHE-mode
 ///    runner never opens the DB; it writes to a temporary .tdb file instead.
-/// 2. Parse the .tdb into LMDB keys/values, still unlocked.
-/// 3. Begin a write transaction in the shared DB environment, store the data,
+/// 2. Open a writer and check its profile.
+/// 3. Stream the cache into this transaction, write metadata and
 ///    commit.
 ///
 /// The stored keys, values and meta-data are exactly what the STORE-mode
@@ -232,32 +337,18 @@ pub fn store(allocator: std.mem.Allocator, raw_audio_path: []const u8, identifie
         .suppress_summary = true,
     });
 
-    // Phase 2: parse the cached fingerprints (still unlocked).
-    var keys: std.ArrayList(u64) = .empty;
-    defer keys.deinit(allocator);
-    var values: std.ArrayList(u64) = .empty;
-    defer values.deinit(allocator);
-    try parseCachedFingerprints(allocator, io, tdb_path, internal_id, &keys, &values);
-
-    // Phase 3: writers serialize per database, including LMDB cross-process locking.
-    // olaf_db_destroy commits before releasing the environment reference.
-    const db = c.olaf_db_new(session.config.db_folder.ptr, false);
-    defer c.olaf_db_destroy(db);
-    writeFingerprints(db, keys.items, values.items, identifier, @floatCast(run_stats.audio_seconds), @intCast(run_stats.fingerprints));
-
+    try importCache(&session, tdb_path, identifier, @floatCast(run_stats.audio_seconds), @intCast(run_stats.fingerprints));
     return .{ .internal_id = internal_id, .stats = run_stats };
 }
 
-/// Store fingerprints and the meta-data of one audio file: exactly what the
-/// STORE-mode stream processor writes (same batch size as the core writer).
-fn writeFingerprints(db: ?*c.Olaf_DB, keys: []u64, values: []u64, identifier: []const u8, duration: f32, fingerprints: i64) void {
-    const chunk: usize = 1 << 12;
-    var off: usize = 0;
-    while (off < keys.len) : (off += chunk) {
-        const n = @min(chunk, keys.len - off);
-        c.olaf_db_store(db, keys[off..].ptr, values[off..].ptr, n);
-    }
-
+fn importCache(session: *Session, path: []const u8, identifier: []const u8, duration: f32, fingerprints: i64) !void {
+    if (fingerprints < 0 or fingerprints > std.math.maxInt(c_long)) return error.MalformedCacheFile;
+    const z = try session.allocator.dupeSentinel(u8, path, 0);
+    defer session.allocator.free(z);
+    const db = c.olaf_db_new(session.config.db_folder.ptr, false) orelse return error.DatabaseOpenFailed;
+    errdefer c.olaf_db_abort(db);
+    try session.checkProfile(db);
+    if (!c.olaf_db_import(db, z.ptr, core.nameToId(identifier), @intCast(fingerprints))) return error.MalformedCacheFile;
     var meta: c.Olaf_Resource_Meta_data = std.mem.zeroes(c.Olaf_Resource_Meta_data);
     meta.duration = duration;
     meta.fingerprints = @intCast(fingerprints);
@@ -265,35 +356,7 @@ fn writeFingerprints(db: ?*c.Olaf_DB, keys: []u64, values: []u64, identifier: []
     @memcpy(meta.path[0..path_len], identifier[0..path_len]);
     var key: u32 = core.nameToId(identifier);
     c.olaf_db_store_meta_data(db, &key, &meta);
-}
-
-/// Read a fingerprint cache file written by the CACHE-mode file writer
-/// (header line, then "hash, t1, f1, m1, ..." per fingerprint) into LMDB
-/// keys/values, encoded exactly like olaf_fp_db_writer_store:
-/// key = hash, value = (t1 << 32) + audio_id.
-fn parseCachedFingerprints(
-    allocator: std.mem.Allocator,
-    io: Io,
-    tdb_path: []const u8,
-    audio_id: u32,
-    keys: *std.ArrayList(u64),
-    values: *std.ArrayList(u64),
-) !void {
-    const content = try Io.Dir.cwd().readFileAlloc(io, tdb_path, allocator, .unlimited);
-    defer allocator.free(content);
-
-    var lines = std.mem.splitScalar(u8, content, '\n');
-    _ = lines.next(); // header: "fp_hash, t1, f1, m1, ..."
-    while (lines.next()) |line| {
-        if (std.mem.trim(u8, line, " \t\r").len == 0) continue;
-        var cols = std.mem.splitScalar(u8, line, ',');
-        const hash_str = std.mem.trim(u8, cols.next() orelse return error.MalformedCacheFile, " \t\r");
-        const t1_str = std.mem.trim(u8, cols.next() orelse return error.MalformedCacheFile, " \t\r");
-        const hash = std.fmt.parseInt(u64, hash_str, 10) catch return error.MalformedCacheFile;
-        const t1 = std.fmt.parseInt(u64, t1_str, 10) catch return error.MalformedCacheFile;
-        try keys.append(allocator, hash);
-        try values.append(allocator, (t1 << 32) + audio_id);
-    }
+    c.olaf_db_destroy(db);
 }
 
 /// Query one raw audio file, printing CSV rows (as they are reported) or one
@@ -410,6 +473,23 @@ pub fn delete(allocator: std.mem.Allocator, raw_audio_path: []const u8, identifi
     return .{ .deleted = stats_.fingerprints };
 }
 
+// A cache is published as two renames. Detect stale or interleaved file pairs.
+fn cacheDigest(allocator: std.mem.Allocator, path: []const u8) ![64]u8 {
+    const z = try allocator.dupeSentinel(u8, path, 0);
+    defer allocator.free(z);
+    const file = c.fopen(z.ptr, "rb") orelse return error.CacheFileOpenFailed;
+    defer _ = c.fclose(file);
+    var hash = std.crypto.hash.sha2.Sha256.init(.{});
+    var buf: [16384]u8 = undefined;
+    while (true) {
+        const n = c.fread(&buf, 1, buf.len, file);
+        hash.update(buf[0..n]);
+        if (n < buf.len) break;
+    }
+    if (c.ferror(file) != 0) return error.CacheReadFailed;
+    return std.fmt.bytesToHex(hash.finalResult(), .lower);
+}
+
 /// Extract fingerprints into a cache file pair (`olaf cache`).
 pub fn cacheToFiles(allocator: std.mem.Allocator, raw_audio_path: []const u8, identifier: []const u8, config: *const Config, fingerprints_path: []const u8, meta_path: []const u8) !void {
     var session = try Session.init(allocator, config);
@@ -421,11 +501,18 @@ pub fn cacheToFiles(allocator: std.mem.Allocator, raw_audio_path: []const u8, id
     // The command prints its own line per file; the core's summary would
     // be a second one, on the other stream.
     _ = try session.run(.cache, raw_audio_path, identifier, .{ .cache_files = try openCacheFiles(fp_z, meta_z), .suppress_summary = true });
+    const digest = try cacheDigest(allocator, fingerprints_path);
+    const meta = c.fopen(meta_z.ptr, "a") orelse return error.CacheFileOpenFailed;
+    const line = "sha256=" ++ digest ++ "\n";
+    const written = c.fwrite(line, 1, line.len, meta);
+    if (c.fclose(meta) != 0 or written != line.len) return error.CacheWriteFailed;
 }
 
 /// What a `.meta` file written by `olaf cache` records: the identifier (as
 /// `path=`), the exact duration and the fingerprint count.
 pub const CacheMeta = struct {
+    digest: ?[64]u8 = null,
+    profile: ?[64]u8 = null,
     identifier: []u8,
     duration: f32,
     fingerprints: i64,
@@ -437,6 +524,8 @@ pub fn readCacheMeta(io: Io, allocator: std.mem.Allocator, meta_path: []const u8
     const content = try Io.Dir.cwd().readFileAlloc(io, meta_path, allocator, .limited(64 * 1024));
     defer allocator.free(content);
 
+    var digest: ?[64]u8 = null;
+    var profile: ?[64]u8 = null;
     var path: ?[]const u8 = null;
     var duration: f32 = 0;
     var fingerprints: i64 = 0;
@@ -445,7 +534,13 @@ pub fn readCacheMeta(io: Io, allocator: std.mem.Allocator, meta_path: []const u8
         const eq = std.mem.indexOfScalar(u8, line, '=') orelse continue;
         const value = std.mem.trim(u8, line[eq + 1 ..], " \t");
         const key = line[0..eq];
-        if (std.mem.eql(u8, key, "path")) {
+        if (std.mem.eql(u8, key, "sha256")) {
+            if (value.len != 64 or digest != null) return error.MalformedCacheFile;
+            digest = value[0..64].*;
+        } else if (std.mem.eql(u8, key, "profile")) {
+            if (value.len != 64 or profile != null) return error.MalformedCacheFile;
+            profile = value[0..64].*;
+        } else if (std.mem.eql(u8, key, "path")) {
             path = value;
         } else if (std.mem.eql(u8, key, "duration")) {
             duration = std.fmt.parseFloat(f32, value) catch return error.MalformedCacheFile;
@@ -455,7 +550,7 @@ pub fn readCacheMeta(io: Io, allocator: std.mem.Allocator, meta_path: []const u8
     }
     const p = path orelse return null;
     if (p.len == 0) return null;
-    return .{ .identifier = try allocator.dupe(u8, p), .duration = duration, .fingerprints = fingerprints };
+    return .{ .digest = digest, .profile = profile, .identifier = try allocator.dupe(u8, p), .duration = duration, .fingerprints = fingerprints };
 }
 
 pub const CachedFile = struct {
@@ -470,29 +565,31 @@ pub const CachedFile = struct {
 /// line as a fingerprint and approximates the duration.)
 ///
 /// `results[i]` receives the error for entry i (null = stored). A malformed
-/// cache file is parsed before anything is written, so it is skipped whole
+/// cache file rolls back its transaction, so it is skipped whole
 /// and the other entries are still stored.
 pub fn storeCachedFiles(allocator: std.mem.Allocator, entries: []const CachedFile, config: *const Config, results: []?anyerror) !void {
     std.debug.assert(results.len == entries.len);
     var session = try Session.init(allocator, config);
     defer session.deinit();
-    const io = olaf_cli_util.defaultIo();
-
-    const db = c.olaf_db_new(session.config.db_folder.ptr, false);
-    defer c.olaf_db_destroy(db);
-
-    var keys: std.ArrayList(u64) = .empty;
-    defer keys.deinit(allocator);
-    var values: std.ArrayList(u64) = .empty;
-    defer values.deinit(allocator);
     for (entries, results) |entry, *result| {
-        keys.clearRetainingCapacity();
-        values.clearRetainingCapacity();
-        parseCachedFingerprints(allocator, io, entry.cache_path, core.nameToId(entry.meta.identifier), &keys, &values) catch |err| {
+        if (if (entry.meta.profile) |v| !std.mem.eql(u8, &v, &session.profile) else session.gabor.strategy != 0) {
+            result.* = error.ExtractionProfileMismatch;
+            continue;
+        }
+        if (entry.meta.digest) |expected| {
+            const actual = cacheDigest(allocator, entry.cache_path) catch |err| {
+                result.* = err;
+                continue;
+            };
+            if (!std.mem.eql(u8, &expected, &actual)) {
+                result.* = error.CacheDigestMismatch;
+                continue;
+            }
+        }
+        importCache(&session, entry.cache_path, entry.meta.identifier, entry.meta.duration, entry.meta.fingerprints) catch |err| {
             result.* = err;
             continue;
         };
-        writeFingerprints(db, keys.items, values.items, entry.meta.identifier, entry.meta.duration, entry.meta.fingerprints);
         result.* = null;
     }
 }
@@ -526,6 +623,8 @@ pub const ReadDb = struct {
         var session = try Session.init(allocator, config);
         errdefer session.deinit();
         const db = c.olaf_db_new(session.config.db_folder.ptr, true) orelse return error.DatabaseOpenFailed;
+        errdefer c.olaf_db_destroy(db);
+        try session.checkProfile(db);
         return .{ .session = session, .db = db };
     }
 

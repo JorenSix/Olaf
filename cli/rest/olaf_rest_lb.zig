@@ -60,6 +60,12 @@ pub const LbBackend = struct {
 
     /// Store on one backend; when it cannot be reached, the next one.
     fn store(self: *LbBackend, arena: std.mem.Allocator, io: Io, req: api.Request) ![]api.Result {
+        // Check the whole pool before routing a write. Preserve failover
+        // when individual nodes are down, but never mix profiles knowingly.
+        if (self.backends.len > 1) {
+            const health = try self.fanOut(arena, io, .{ .endpoint = .health, .params = .{}, .raw_query = "", .body = "" });
+            for (health) |r| if (r.status == 409) return health;
+        }
         const start = self.storeStart(io, req.params.identifier orelse "");
         var last: []api.Result = &.{};
         for (0..self.backends.len) |k| {
@@ -95,9 +101,37 @@ pub const LbBackend = struct {
             if (slot.oom) |e| return e;
             try all.appendSlice(arena, slot.results);
         }
+        if (!compatible(all.items)) return one(arena, .failure("serve-lb", 409, "incompatible extraction profiles or score versions"));
         return all.items;
     }
 };
+
+// A legacy-only pool remains usable. A mixed pool cannot establish
+// comparable scores. Propagate a conflict even from a nested balancer.
+fn compatible(results: []const api.Result) bool {
+    var profile: ?[]const u8 = null;
+    var version: ?[]const u8 = null;
+    var legacy = false;
+    for (results) |r| {
+        if (r.status == 409) return false;
+        if (!r.ok()) continue;
+        const data = r.data orelse return false;
+        if (data != .object) return false;
+        const p = data.object.get("extraction_profile");
+        const v = data.object.get("score_version");
+        if (p == null and v == null) {
+            legacy = true;
+            continue;
+        }
+        if (p == null or v == null or p.? != .string or v.? != .string) return false;
+        if (profile) |id| {
+            if (!std.mem.eql(u8, id, p.?.string) or !std.mem.eql(u8, version.?, v.?.string)) return false;
+        }
+        profile = p.?.string;
+        version = v.?.string;
+    }
+    return !legacy or profile == null;
+}
 
 /// Ask every backend's /api/healthz at once: per backend null when it
 /// answered healthy, else why not ("backend unreachable: ConnectionRefused").
@@ -166,7 +200,7 @@ fn forward(arena: std.mem.Allocator, io: Io, base: []const u8, req: api.Request)
         if (err == error.OutOfMemory) return error.OutOfMemory;
         return .{ .results = try one(arena, .failure(base, 502, try std.fmt.allocPrint(arena, "backend unreachable: {s}", .{@errorName(err)}))), .unreachable_backend = true };
     };
-    const status: u16 = @intFromEnum(res.status);
+    const status: u16 = @backingInt(res.status);
 
     var message: ?[]const u8 = null;
     var summary: ?std.json.Value = null;
@@ -207,4 +241,26 @@ test "hash strategy keeps an identifier on one backend" {
     for (0..10) |_| try std.testing.expectEqual(first, lb.storeStart(std.testing.io, "song-42"));
     lb.strategy = .random;
     for (0..10) |_| try std.testing.expect(lb.storeStart(std.testing.io, "x") < 3);
+}
+
+test "load balancer checks extraction profile and scorer even on an empty shard" {
+    var memory = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    const examples = [_][]const u8{
+        \\{"extraction_profile":"p","score_version":"1","queries":[]}
+        ,
+        \\{"extraction_profile":"q","score_version":"1"}
+        ,
+        \\{"extraction_profile":"p","score_version":"2"}
+        ,
+        \\{"queries":[]}
+        ,
+    };
+    var nodes: [examples.len]api.Result = undefined;
+    for (examples, &nodes) |text, *node| node.* = .{ .status = 200, .endpoint = "node", .data = try std.json.parseFromSliceLeaky(std.json.Value, arena, text, envelope.parse_options) };
+    try std.testing.expect(compatible(&.{ nodes[0], nodes[0], .failure("offline", 502, "unreachable") }));
+    try std.testing.expect(compatible(&.{ nodes[3], nodes[3] }));
+    for (nodes[1..]) |other| try std.testing.expect(!compatible(&.{ nodes[0], other }));
+    try std.testing.expect(!compatible(&.{ nodes[0], .failure("nested", 409, "incompatible profiles") }));
 }

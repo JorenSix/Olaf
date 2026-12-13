@@ -7,7 +7,11 @@
 
 #include "olaf_stream_processor.h"
 #include "olaf_runner.h"
+#ifdef OLAF_GABOR
+#include "olaf_spectral_frontend.h"
+#else
 #include "olaf_window.h"
+#endif
 #include "olaf_config.h"
 #include "olaf_config_internal.h"
 #include "olaf_fp_matcher_internal.h"
@@ -20,6 +24,9 @@
 #include "olaf_fp_file_writer.h"
 
 struct Olaf_Stream_Processor{
+#ifdef OLAF_GABOR
+	Olaf_Spectral_Frontend *frontend;
+#endif
 	Olaf_Runner *runner; /**< Reference to the runner managing this processor */
 	Olaf_Config *config; /**< Reference to the Olaf configuration */
 	Olaf_Reader *reader; /**< Audio reader for the input stream */
@@ -60,6 +67,15 @@ Olaf_Stream_Processor * olaf_stream_processor_new(Olaf_Runner * runner,const cha
 
 	processor->runner = runner;
 	processor->config = runner->config;
+#ifdef OLAF_GABOR
+	Olaf_Spectral_Config spectral = {
+		.sample_rate = runner->config->audioSampleRate,
+		.hop = runner->config->audioStepSize,
+		.sqrt_magnitude = runner->config->sqrtMagnitude,
+	};
+	processor->frontend = olaf_spectral_frontend_new(&spectral);
+	if(!processor->frontend){ errno = ENOMEM; goto failed; }
+#endif
 	processor->ep_extractor = olaf_ep_extractor_new(processor->config);
 	if(!processor->ep_extractor) goto failed;
 	processor->fp_extractor = olaf_fp_extractor_new(processor->config);
@@ -88,6 +104,9 @@ void olaf_stream_processor_destroy(Olaf_Stream_Processor * processor){
 	if(processor == NULL) return;
 	olaf_fp_matcher_destroy(processor->fp_matcher);
 	olaf_reader_destroy(processor->reader);
+#ifdef OLAF_GABOR
+	olaf_spectral_frontend_destroy(processor->frontend);
+#endif
 	olaf_fp_extractor_destroy(processor->fp_extractor);
 	olaf_ep_extractor_destroy(processor->ep_extractor);
 	
@@ -126,13 +145,29 @@ void olaf_stream_processor_process(Olaf_Stream_Processor * processor){
 	struct extracted_event_points * eventPoints = NULL;
 	struct extracted_fingerprints * fingerprints = NULL;
 
-	size_t samples_read = olaf_reader_read(processor->reader,processor->audio_data);
 	size_t samples_expected = processor->config->audioStepSize;
 
 	clock_t start, end;
     double cpu_time_used;
     start = clock();
 
+#ifdef OLAF_GABOR
+	Olaf_Spectral_Frame frame;
+	bool eof = false;
+	for(;;){
+		if(!olaf_spectral_frontend_next(processor->frontend, &frame)){
+			if(eof || olaf_spectral_frontend_failed(processor->frontend)) break;
+			size_t n = olaf_reader_read_samples(processor->reader, processor->audio_data);
+			if(!olaf_spectral_frontend_feed(processor->frontend, processor->audio_data, n)) break;
+			if(n < samples_expected){
+				eof = true;
+				if(!olaf_spectral_frontend_flush(processor->frontend)) break;
+			}
+			continue;
+		}
+		eventPoints = olaf_ep_extractor_extract_power(processor->ep_extractor, frame.power, audioBlockIndex);
+#else
+	size_t samples_read = olaf_reader_read(processor->reader,processor->audio_data);
     //The fft struct is reused
 	PFFFT_Setup *fftSetup = processor->runner->fftSetup;
 	float *fft_in= processor->runner->fft_in;
@@ -152,6 +187,7 @@ void olaf_stream_processor_process(Olaf_Stream_Processor * processor){
 
 		//extract event points
 		eventPoints = olaf_ep_extractor_extract(processor->ep_extractor,fft_out,audioBlockIndex);
+#endif
 
 		//if there are enough event points
 		if(eventPoints->eventPointIndex > processor->config->eventPointThreshold){

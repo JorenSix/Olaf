@@ -56,9 +56,9 @@ Olaf_EP_Extractor * olaf_ep_extractor_new(Olaf_Config * config){
 	ep_extractor->eventPoints.eventPointIndex = 0;
 	if(ep_extractor->eventPoints.eventPoints == NULL) goto allocation_failed;
 
-	//initialize t with a high number
+	// Unused slots sort after all real event points, regardless of timestamp.
 	for(int i = 0 ; i < config->maxEventPoints; i++){
-		ep_extractor->eventPoints.eventPoints[i].timeIndex = 1<<23;
+		ep_extractor->eventPoints.eventPoints[i].usages = -1;
 	}
 	
 	ep_extractor->mags  =(float **) calloc(config->filterSizeTime , sizeof(float *));
@@ -233,21 +233,9 @@ float * olaf_ep_extractor_mags(Olaf_EP_Extractor * olaf_ep_extractor){
 	}
 }
 
-struct extracted_event_points * olaf_ep_extractor_extract(Olaf_EP_Extractor * ep_extractor, float* fft_out, int audioBlockIndex){
-
+static struct extracted_event_points *process_magnitudes(Olaf_EP_Extractor *ep_extractor, int audioBlockIndex){
 	int filterIndex = ep_extractor->filterIndex;
-
 	ep_extractor->audioBlockIndex = audioBlockIndex;
-
-	int magnitudeIndex = 0;
-	for(int j = 0 ; j < ep_extractor->config->audioBlockSize ; j+=2){
-		if(ep_extractor->config->sqrtMagnitude){
-			ep_extractor->mags[filterIndex][magnitudeIndex] = sqrt(fft_out[j] * fft_out[j] + fft_out[j+1] * fft_out[j+1]);
-		}else{
-			ep_extractor->mags[filterIndex][magnitudeIndex] = fft_out[j] * fft_out[j] + fft_out[j+1] * fft_out[j+1];	
-		}
-		magnitudeIndex++;
-	}
 
 	//process the fft frame in frequency (vertically)
 	olaf_ep_extractor_max_filter_frequency(ep_extractor->mags[filterIndex],ep_extractor->maxes[filterIndex],ep_extractor->config->audioBlockSize/2,ep_extractor->config->halfFilterSizeFrequency);
@@ -265,4 +253,20 @@ struct extracted_event_points * olaf_ep_extractor_extract(Olaf_EP_Extractor * ep
 
 	//fprintf(stderr,"Extract event_points for audio block %d \n", audioBlockIndex );
 	return &ep_extractor->eventPoints;
+}
+
+
+struct extracted_event_points *olaf_ep_extractor_extract_power(Olaf_EP_Extractor *ep_extractor, const float *power, int audioBlockIndex){
+	float *mags = ep_extractor->mags[ep_extractor->filterIndex];
+	memcpy(mags, power, ep_extractor->config->audioBlockSize / 2 * sizeof(float));
+	return process_magnitudes(ep_extractor, audioBlockIndex);
+}
+
+struct extracted_event_points *olaf_ep_extractor_extract(Olaf_EP_Extractor *ep_extractor, float *fft_out, int audioBlockIndex){
+	float *mags = ep_extractor->mags[ep_extractor->filterIndex];
+	for(int j = 0; j < ep_extractor->config->audioBlockSize; j += 2){
+		float power = fft_out[j] * fft_out[j] + fft_out[j+1] * fft_out[j+1];
+		mags[j/2] = ep_extractor->config->sqrtMagnitude ? (float)sqrt(power) : power;
+	}
+	return process_magnitudes(ep_extractor, audioBlockIndex);
 }

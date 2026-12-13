@@ -65,7 +65,9 @@ void olaf_fp_extractor_destroy(Olaf_FP_Extractor * fp_extractor){
 int olaf_ep_compare_event_points (const void * a, const void * b) {
 	struct eventpoint aPoint = *(struct eventpoint*) a;
 	struct eventpoint bPoint = *(struct eventpoint*) b;
-	return (aPoint.timeIndex - bPoint.timeIndex);
+	if(aPoint.usages < 0 || bPoint.usages < 0)
+		return (aPoint.usages < 0) - (bPoint.usages < 0);
+	return (aPoint.timeIndex > bPoint.timeIndex) - (aPoint.timeIndex < bPoint.timeIndex);
 }
 
 size_t olaf_fp_extractor_total(Olaf_FP_Extractor * fp_extractor){
@@ -398,33 +400,21 @@ struct extracted_fingerprints * olaf_fp_extractor_extract(Olaf_FP_Extractor * fp
 	}
 
 
+	if(eventPoints->eventPointIndex == 0) return &fp_extractor->fingerprints;
 	int cutoffTime = eventPoints->eventPoints[eventPoints->eventPointIndex-1].timeIndex - fp_extractor->config->maxTimeDistance;
 	int maxEventPointUsages = fp_extractor->config->maxEventPointUsages;
-	//prepare the array for the next event loops
-	for(int i = 0 ; i < eventPoints->eventPointIndex ; i++){
-
-		//mark the event points that are too old, or used too many times
-		if(eventPoints->eventPoints[i].timeIndex <= cutoffTime || eventPoints->eventPoints[i].usages == maxEventPointUsages){
-			eventPoints->eventPoints[i].timeIndex = 1<<23;
-			eventPoints->eventPoints[i].frequencyBin = 0;
-			eventPoints->eventPoints[i].magnitude = 0;
-		}
+	// Keep the full-array qsort and its legacy handling of ties. Mark inactive
+	// slots by usage so every valid timestamp (including 2^23) is available.
+	int retained = 0;
+	for(int i = 0; i < fp_extractor->config->maxEventPoints; ++i){
+		struct eventpoint *point = &eventPoints->eventPoints[i];
+		if(i >= eventPoints->eventPointIndex || point->timeIndex <= cutoffTime || point->usages == maxEventPointUsages)
+			point->usages = -1;
+		else
+			++retained;
 	}
-
-	//sort the array from low timeIndex to high
-	//the marked event points have a high time index
-	//qsort(eventPoints->eventPoints,fp_extractor->config->maxEventPoints, sizeof(struct eventpoint), olaf_ep_compare_event_points);
 	qsort(eventPoints->eventPoints,fp_extractor->config->maxEventPoints, sizeof(struct eventpoint), olaf_ep_compare_event_points);
-
-	//find the first marked event point: this is where the next point needs to be stored
-	for(int i = 0 ; i <eventPoints->eventPointIndex ; i++){
-
-		if(eventPoints->eventPoints[i].timeIndex == 1<<23){
-			//the next point needs to be stored at this index
-			eventPoints->eventPointIndex  = i;
-			break;
-		}
-	}
+	eventPoints->eventPointIndex = retained;
 
 	fp_extractor->total_fp_extracted+=fp_extractor->fingerprints.fingerprintIndex;
 	//eventPoints->eventPointIndex  = 0;

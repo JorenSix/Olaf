@@ -44,6 +44,7 @@
 #ifndef OLAF_DB_H
 #define OLAF_DB_H
 	#include <stdbool.h>
+	#include <stddef.h>
 	#include <stdint.h>
 
 	#include "olaf_resource_meta_data.h"
@@ -61,6 +62,23 @@
 	 *  @brief Typedef for struct Olaf_DB.
 	 */
 	typedef struct Olaf_DB Olaf_DB;
+
+	/** A desktop fingerprint occurrence returned by an ordered lookup. */
+	struct Olaf_DB_Hit {
+		uint64_t key;   /**< Matched fingerprint including its context bits. */
+		uint64_t value; /**< Anchor hop in the upper 32 bits and recording ID below. */
+	};
+
+	/**
+	 * Read the inclusive key range [lo, hi], including duplicates and zero values.
+	 * @return Number written to out, cap + 1 on truncation or SIZE_MAX on error.
+	 */
+	size_t olaf_db_range(Olaf_DB *db, uint64_t lo, uint64_t hi, struct Olaf_DB_Hit *out, size_t cap);
+
+	/** Verify the extraction profile in this snapshot. Only an empty writer
+	 * can initialize the profile. Unmarked populated stores require legacy. */
+	bool olaf_db_profile(Olaf_DB *db, const char *profile, bool legacy);
+
 
 	/** 
 	 * Creates a new database, if the file name exists, read the contents
@@ -82,6 +100,13 @@
 	 * @param db the database to close.
 	 */
 	void olaf_db_destroy(Olaf_DB * db);
+
+	/** Discard changes and release the handle. Desktop LMDB only. */
+	void olaf_db_abort(Olaf_DB *db);
+
+	/** Stream one CSV cache into a writer. On failure abort this writer.
+	 * The caller adds resource metadata before committing a successful import. */
+	bool olaf_db_import(Olaf_DB *db,const char *path,uint32_t id,uint64_t expected_count);
 
 
 	/**
@@ -127,7 +152,7 @@
 		float total_duration;
 		/** Total number of stored fingerprints across all audio. */
 		long total_fingerprints;
-	} Olaf_DB_Stats;
+	} Olaf_DB_Stats; /**< Summary returned by olaf_db_stats_struct(). */
 
 	/**
 	 * Aggregate meta database statistics into a struct (no output).

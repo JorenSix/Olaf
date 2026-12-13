@@ -67,7 +67,8 @@ void olaf_db_store(Olaf_DB * olaf_db, uint64_t * keys, uint64_t * values, size_t
 //For the binary search, the timespans (last 16 bits) are ignored
 int olaf_dp_packed_hash_compare(const void * a, const void * b) {
 	//the comparator ignores the last 16 bits, the timestamp
-	return ( (*(uint64_t*)a>>16) - (*(uint64_t*)b>>16) );
+	uint64_t x = *(const uint64_t*)a >> 16, y = *(const uint64_t*)b >> 16;
+	return (x > y) - (x < y);
 }
 
 //find a list of elements in the memory store
@@ -82,7 +83,8 @@ size_t olaf_db_find(Olaf_DB * olaf_db,uint64_t start_key,uint64_t stop_key,uint6
 	
 	for(uint64_t current_key = start_key; current_key <= stop_key ; current_key++ ){
 		//to use the bsearch method, a uint64_t key is needed
-		uint64_t packed_key = olaf_db_mem_pack(current_key,0);
+		uint64_t packed_key;
+		if(!olaf_db_mem_try_pack(current_key,0,&packed_key)) break;
 		//fprintf(stderr, "Start hash: %llu stop hash: %llu\n" ,packed_key, olaf_db_mem_pack(stop_key,0));
 	
 		match = (uint64_t*) bsearch(&packed_key, olaf_db->ref_fp, olaf_db->ref_fp_length, sizeof (uint64_t), olaf_dp_packed_hash_compare);

@@ -12,6 +12,8 @@
 #include "olaf_db.h"
 #include "olaf_runner.h"
 #include "olaf_stream_processor.h"
+#include "olaf_gabor.h"
+#include "olaf_diagnostics.h"
 #ifdef OLAF_TEST_BINDINGS
 #include "olaf_reader.h"
 #include "olaf_deque.h"

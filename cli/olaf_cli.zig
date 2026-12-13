@@ -18,6 +18,7 @@ const cmd_to_wav = @import("olaf_cli_commands/olaf_cli_cmd_to_wav.zig");
 const cmd_to_raw = @import("olaf_cli_commands/olaf_cli_cmd_to_raw.zig");
 const cmd_clear = @import("olaf_cli_commands/olaf_cli_cmd_clear.zig");
 const cmd_delete = @import("olaf_cli_commands/olaf_cli_cmd_delete.zig");
+const cmd_print = @import("olaf_cli_commands/olaf_cli_cmd_print.zig");
 const cmd_cache = @import("olaf_cli_commands/olaf_cli_cmd_cache.zig");
 const cmd_store_cached = @import("olaf_cli_commands/olaf_cli_cmd_store_cached.zig");
 const cmd_dedup = @import("olaf_cli_commands/olaf_cli_cmd_dedup.zig");
@@ -86,6 +87,7 @@ const commands = [_]Command{
     command(cmd_has),
     command(cmd_clear),
     command(cmd_delete),
+    command(cmd_print),
     command(cmd_cache),
     command(cmd_store_cached),
     command(cmd_dedup),

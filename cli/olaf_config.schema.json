@@ -3,6 +3,19 @@
   "title": "Olaf Wrapper Config",
   "type": "object",
   "properties": {
+    "preset": {"type": "string", "default": "olaf", "enum": ["olaf", "olaf-lite", "gabor-pair", "gabor-triplet", "robust"]},
+    "spectral_backend": {"type": "string", "default": "fft", "enum": ["fft", "gabor"]},
+    "fingerprint_strategy": {"type": "string", "default": "triplet", "enum": ["triplet", "pair", "invariant_triplet"]},
+    "matching_strategy": {"type": "string", "default": "offset", "enum": ["offset", "affine"]},
+    "bands_per_octave": {"type": "integer", "default": 24, "minimum": 1, "maximum": 96, "description": "Gabor resolution in bands per octave. The robust preset uses 36."},
+    "minimum_frequency": {"type": "integer", "default": 100, "minimum": 1, "maximum": 23999, "description": "Gabor frequency in Hz."},
+    "maximum_frequency": {"type": "integer", "default": 4000, "minimum": 2, "maximum": 23999, "description": "Gabor frequency in Hz."},
+    "reference_frequency": {"type": "integer", "default": 440, "minimum": 1, "maximum": 23999, "description": "Gabor frequency in Hz."},
+    "robust_index_triplets": {"type":"integer","minimum":1,"maximum":10,"default":5,"description":"Triplets per anchor for storage, cache, print and deletion. The robust preset uses 2. Changes require a fresh index and cache."},
+    "robust_query_triplets": {"type":"integer","minimum":1,"maximum":10,"default":5,"description":"Maximum robust triplets per query anchor. Can change without reindexing."},
+    "robust_lookup": {"type": "string", "default": "broad", "enum": ["broad", "anchor_window", "exact_geometry", "ratio_window", "adaptive", "bounded"], "description": "The robust preset defaults to adaptive, which widens sparse searches. Experimental bounded retries saturated ranges by anchor and span within 21 probes. An explicit broad setting keeps the original lookup. anchor_window uses narrower scans per temporal ratio. exact_geometry uses one scan per fingerprint. ratio_window also searches the adjacent time ratios in up to three scans. No reindexing required."},
+    "min_score": {"type": "number", "default": 0.05, "minimum": 0, "maximum": 1, "description": "Minimum score for robust matches."},
+    "diagnostic_candidates": {"type": "boolean", "default": false, "description": "Include candidates before final score threshold for evaluation."},
     "db_folder": {
       "type": "string",
       "description": "Path to the database folder.",
@@ -164,19 +177,19 @@
     },
     "filter_size_frequency": {
       "type": "integer",
-      "description": "The filter size of the max filter in frequency bins.",
+      "description": "Frequency neighborhood width in bins. Gabor requires an odd width. The robust preset uses 13 and conventional Gabor presets use 9.",
       "default": 103,
       "minimum": 1
     },
     "filter_size_time": {
       "type": "integer",
-      "description": "The filter size of the max filter in time (horizontal direction), expressed in blocks. At least 2; odd sizes and sizes not divisible by four are supported.",
+      "description": "The filter size of the max filter in time (horizontal direction), expressed in blocks. Minimum 2. The robust preset uses 32. Odd sizes are supported.",
       "default": 24,
       "minimum": 2
     },
     "min_event_point_magnitude": {
       "type": "number",
-      "description": "To avoid extracting event points of silence, the EP magnitude should be at least this value.",
+      "description": "Minimum peak magnitude. Gabor presets use 0.0001 unless explicitly overridden.",
       "default": 0.001,
       "minimum": 0
     },

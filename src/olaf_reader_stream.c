@@ -67,40 +67,25 @@ Olaf_Reader * olaf_reader_new(Olaf_Config * config,const char * source){
 	return reader;
 }
 
-size_t olaf_reader_read(Olaf_Reader *reader ,float * audio_block){
-	
-	size_t number_of_samples_read;
-
-	size_t step_size = reader->config->audioStepSize;
-	size_t block_size = reader->config->audioBlockSize;
-	size_t overlap_size = block_size - step_size;
-
-	//make room for the new samples: shift the oldest to the beginning
-	for(size_t i = 0 ; i < overlap_size;i++){
-		audio_block[i]=audio_block[i+step_size];
-	}
-
-	//start from the middle of the array
-	float* startAddress = &audio_block[overlap_size];
-
-	// copy the file into the audioData:
-	number_of_samples_read = fread(startAddress,reader->config->bytesPerAudioSample,step_size,reader->audio_file);
-
-	//When reading the last buffer, make sure that the block is zero filled
-	for(size_t i = overlap_size + number_of_samples_read ; i < overlap_size + step_size ;i++){
-		audio_block[i] = 0;
-	}
-	
+size_t olaf_reader_read_samples(Olaf_Reader *reader, float *samples){
+	size_t n = fread(samples, reader->config->bytesPerAudioSample,
+	                 reader->config->audioStepSize, reader->audio_file);
 	if(ferror(reader->audio_file)) {
 		fprintf(stderr,"Error while reading audio file\n");
 		reader->end_of_file_reached = true;
 	}
-	if(feof(reader->audio_file)) {
-		reader->end_of_file_reached = true;
-    }
-	reader->total_samples_read+=number_of_samples_read;
+	if(feof(reader->audio_file)) reader->end_of_file_reached = true;
+	reader->total_samples_read += n;
+	return n;
+}
 
-	return number_of_samples_read;
+size_t olaf_reader_read(Olaf_Reader *reader, float *audio_block){
+	size_t hop = reader->config->audioStepSize;
+	size_t overlap = reader->config->audioBlockSize - hop;
+	memmove(audio_block, audio_block + hop, overlap * sizeof(float));
+	size_t n = olaf_reader_read_samples(reader, audio_block + overlap);
+	memset(audio_block + overlap + n, 0, (hop - n) * sizeof(float));
+	return n;
 }
 
 size_t olaf_reader_total_samples_read(Olaf_Reader * reader){

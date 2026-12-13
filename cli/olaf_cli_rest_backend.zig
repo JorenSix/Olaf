@@ -38,6 +38,7 @@ pub const LocalBackend = struct {
         const results = try arena.alloc(rest.Result, 1);
         results[0] = self.answer(arena, io, req) catch |err| switch (err) {
             error.OutOfMemory => return err,
+            error.ExtractionProfileMismatch => .failure(endpoint_name, 409, "database extraction profile differs from this server"),
             error.FFmpegFailed, error.AudioOpenFailed => .failure(endpoint_name, 422, "could not decode the audio (ffmpeg failed)"),
             error.FileNotFound => .failure(endpoint_name, 500, "ffmpeg or ffprobe not found"),
             else => .failure(endpoint_name, 500, @errorName(err)),
@@ -46,7 +47,7 @@ pub const LocalBackend = struct {
     }
 
     fn answer(self: *LocalBackend, arena: std.mem.Allocator, io: Io, req: rest.Request) !rest.Result {
-        const data: json.Value = switch (req.endpoint) {
+        var data: json.Value = switch (req.endpoint) {
             .health => blk: {
                 var o: json.ObjectMap = .empty;
                 try o.put(arena, "status", .{ .string = "ok" });
@@ -59,6 +60,12 @@ pub const LocalBackend = struct {
                 break :blk if (req.endpoint == .store) try self.store(arena, io, req) else try self.query(arena, io, req);
             },
         };
+        // Every node supplies its actual profile, including when a query
+        // produced no hits. The balancer can check empty shards too.
+        const profile = olaf_cli_session.extractionProfile(self.config);
+        try data.object.put(arena, "extraction_profile", .{ .string = try arena.dupe(u8, &profile) });
+        try data.object.put(arena, "preset", .{ .string = self.config.preset });
+        try data.object.put(arena, "score_version", .{ .string = if (std.mem.eql(u8, self.config.spectral_backend, "gabor")) "alignment-v1" else "match-count-v1" });
         return .{ .endpoint = endpoint_name, .status = 200, .data = data };
     }
 

@@ -155,7 +155,7 @@ fn storeSummary(arena: std.mem.Allocator, results: []const Result) !Value {
 }
 
 /// All matches of all endpoints (and fragments), each tagged with its
-/// endpoint and query offset, best (highest match_count) first. The sort is
+/// endpoint and query offset, best score first, or highest match_count for legacy matches. The sort is
 /// stable: one endpoint's matches keep the core's order. At most
 /// `max_matches` are kept per query offset.
 fn querySummary(arena: std.mem.Allocator, results: []const Result, max_matches: ?usize) !Value {
@@ -180,6 +180,13 @@ fn querySummary(arena: std.mem.Allocator, results: []const Result, max_matches: 
     }
     std.mem.sort(Value, matches.items, {}, struct {
         fn better(_: void, a: Value, b: Value) bool {
+            const score_a = number(field(a, "score"));
+            const score_b = number(field(b, "score"));
+            if (score_a != null or score_b != null) {
+                if (score_a == null) return false;
+                if (score_b == null) return true;
+                if (score_a.? != score_b.?) return score_a.? > score_b.?;
+            }
             return (number(field(a, "match_count")) orelse 0) > (number(field(b, "match_count")) orelse 0);
         }
     }.better);
@@ -365,4 +372,24 @@ test "error envelope has no results" {
     const results = try parse(arena, out.written(), &msg, null);
     try std.testing.expectEqual(@as(usize, 0), results.len);
     try std.testing.expectEqualStrings("needs an identifier", msg.?);
+}
+
+test "alignment scores rank before raw counts and preserve transform fields" {
+    var memory = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    const results = [_]Result{
+        .{ .endpoint = "a", .status = 200, .data = try testData(arena,
+            \\{"queries":[{"query_offset":0,"matches":[{"match_count":99,"score":0.1}]}]}
+        ) },
+        .{ .endpoint = "b", .status = 200, .data = try testData(arena,
+            \\{"queries":[{"query_offset":0,"matches":[{"match_count":10,"score":0.9,"pitch_factor":1.08,"time_factor":1.10}]}]}
+        ) },
+    };
+    const merged = try summary(arena, .query, &results, .{ .max_matches = 1 });
+    const matches = merged.object.get("matches").?.array.items;
+    try std.testing.expectEqual(@as(usize, 1), matches.len);
+    try std.testing.expectEqualStrings("b", field(matches[0], "endpoint").?.string);
+    try std.testing.expectEqualStrings("1.08", field(matches[0], "pitch_factor").?.number_string);
+    try std.testing.expectEqualStrings("1.10", field(matches[0], "time_factor").?.number_string);
 }

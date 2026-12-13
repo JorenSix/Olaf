@@ -86,6 +86,21 @@ pub const Config = struct {
     // `olaf has` / `olaf rest has`: a match needs at least this match_count.
     has_min_match_count: u32 = 20,
 
+    // Resolved together after all explicit fields have been read.
+    preset: []const u8 = "olaf",
+    spectral_backend: []const u8 = "fft",
+    fingerprint_strategy: []const u8 = "triplet",
+    matching_strategy: []const u8 = "offset",
+    robust_lookup: []const u8 = "broad",
+    robust_index_triplets: u32 = 5,
+    robust_query_triplets: u32 = 5,
+    bands_per_octave: u32 = 24,
+    minimum_frequency: u32 = 100,
+    maximum_frequency: u32 = 4000,
+    reference_frequency: u32 = 440,
+    diagnostic_candidates: bool = false,
+    min_score: f32 = 0.05,
+
     // Audio configurations
     audio_block_size: u32 = 1024,
     audio_step_size: u32 = 128,
@@ -253,6 +268,12 @@ fn loadField(comptime T: type, a: std.mem.Allocator, obj: ?std.json.ObjectMap, c
 /// minimum/maximum in cli/olaf_config.schema.json (a test keeps both equal).
 /// Every integer setting must in addition fit the C `int` it is copied into.
 const setting_bounds = .{
+    .{ "robust_index_triplets", 1, 10 },
+    .{ "robust_query_triplets", 1, 10 },
+    .{ "bands_per_octave", 1, 96 },
+    .{ "minimum_frequency", 1, 23999 },
+    .{ "maximum_frequency", 2, 23999 },
+    .{ "reference_frequency", 1, 23999 },
     .{ "fragment_duration_in_seconds", 1, null },
     .{ "target_sample_rate", 4000, 48000 },
     .{ "audio_block_size", 1024, 1024 },
@@ -307,6 +328,57 @@ fn isSettingName(name: []const u8) bool {
     return false;
 }
 
+const Preset = struct { name: []const u8, backend: []const u8, fingerprint: []const u8, matcher: []const u8 };
+const presets = [_]Preset{
+    .{ .name = "olaf", .backend = "fft", .fingerprint = "triplet", .matcher = "offset" },
+    .{ .name = "olaf-lite", .backend = "fft", .fingerprint = "pair", .matcher = "offset" },
+    .{ .name = "gabor-pair", .backend = "gabor", .fingerprint = "pair", .matcher = "offset" },
+    .{ .name = "gabor-triplet", .backend = "gabor", .fingerprint = "triplet", .matcher = "offset" },
+    .{ .name = "robust", .backend = "gabor", .fingerprint = "invariant_triplet", .matcher = "affine" },
+};
+
+fn invalidSelection(message: []const u8) error{InvalidConfigValue} {
+    if (!builtin.is_test) std.log.err("config: {s}", .{message});
+    return error.InvalidConfigValue;
+}
+
+fn resolvePreset(c: *Config, explicit: json.ObjectMap) !void {
+    const eq = std.mem.eql;
+    const base = for (presets) |candidate| {
+        if (eq(u8, c.preset, candidate.name)) break candidate;
+    } else return invalidSelection("unknown preset, expected olaf, olaf-lite, gabor-pair, gabor-triplet or robust");
+    if (!explicit.contains("spectral_backend")) c.spectral_backend = base.backend;
+    if (!explicit.contains("matching_strategy")) c.matching_strategy = base.matcher;
+    if (!explicit.contains("fingerprint_strategy")) {
+        c.fingerprint_strategy = base.fingerprint;
+        if (explicit.contains("number_of_eps_per_fp") and !explicit.contains("preset"))
+            c.fingerprint_strategy = if (c.number_of_eps_per_fp == 2) "pair" else "triplet";
+    }
+    const count: u32 = if (eq(u8, c.fingerprint_strategy, "pair")) 2 else 3;
+    if (explicit.contains("number_of_eps_per_fp") and c.number_of_eps_per_fp != count)
+        return invalidSelection("number_of_eps_per_fp conflicts with the selected fingerprint strategy");
+    c.number_of_eps_per_fp = count;
+    for (presets) |candidate| {
+        if (eq(u8, c.spectral_backend, candidate.backend) and eq(u8, c.fingerprint_strategy, candidate.fingerprint) and eq(u8, c.matching_strategy, candidate.matcher)) {
+            c.preset = candidate.name;
+            if (eq(u8, c.spectral_backend, "gabor")) {
+                const robust = eq(u8, candidate.name, "robust");
+                if (robust) {
+                    if (!explicit.contains("robust_lookup")) c.robust_lookup = "adaptive";
+                    if (!explicit.contains("bands_per_octave")) c.bands_per_octave = 36;
+                    if (!explicit.contains("filter_size_time")) c.filter_size_time = 32;
+                    if (!explicit.contains("robust_index_triplets")) c.robust_index_triplets = 2;
+                } else if (!explicit.contains("min_match_count")) c.min_match_count = 32;
+                if (!explicit.contains("min_event_point_magnitude")) c.min_event_point_magnitude = if (robust) 0.00001 else 0.0001;
+                if (!explicit.contains("filter_size_frequency")) c.filter_size_frequency = if (robust) 13 else 9;
+                if (!explicit.contains("min_frequency_bin")) c.min_frequency_bin = 0;
+            }
+            return;
+        }
+    }
+    return invalidSelection("unsupported spectral_backend, fingerprint_strategy or matching_strategy combination. Affine matching requires Gabor invariant triplets");
+}
+
 /// Reads a JSON config file from the given `path`; a missing file means all
 /// defaults. Every setting absent from the file keeps its default. db_folder
 /// and cache_folder have "~/" expanded, and db_folder always ends in '/'
@@ -358,6 +430,7 @@ pub fn readJsonConfigOrDefault(allocator: std.mem.Allocator, io: Io, home: ?[]co
             }
         }
     }
+    if (obj) |o| try resolvePreset(&config, o);
     try validate(&config);
     config.db_folder = try olaf_cli_util.ensureTrailingSlash(a, try olaf_cli_util.expandPath(a, config.home, config.db_folder));
     config.cache_folder = try olaf_cli_util.expandPath(a, config.home, config.cache_folder);
@@ -419,6 +492,15 @@ test "castInt / getInt: range and type checks" {
     try std.testing.expectError(error.NotAnInteger, castInt(u32, obj.get("str").?));
 }
 
+fn alternateString(comptime field: []const u8) []const u8 {
+    if (std.mem.eql(u8, field, "preset")) return "olaf-lite";
+    if (std.mem.eql(u8, field, "spectral_backend")) return "fft";
+    if (std.mem.eql(u8, field, "fingerprint_strategy")) return "pair";
+    if (std.mem.eql(u8, field, "matching_strategy")) return "offset";
+    if (std.mem.eql(u8, field, "robust_lookup")) return "broad";
+    return "/x/" ++ field;
+}
+
 test "readJsonConfigOrDefault loads every setting" {
     const allocator = std.testing.allocator;
     const io = std.testing.io;
@@ -437,7 +519,7 @@ test "readJsonConfigOrDefault loads every setting" {
             try w.print("\"{s}\":", .{field_name});
             const d = @field(defaults, field_name);
             switch (@FieldType(Config, field_name)) {
-                []const u8 => try w.print("\"/x/{s}\"", .{field_name}),
+                []const u8 => try w.print("\"{s}\"", .{alternateString(field_name)}),
                 []const []const u8 => try w.writeAll("[\".x1\",\".x2\"]"),
                 bool => try w.print("{}", .{!d}),
                 f32 => try w.print("{d}", .{d + 0.5}),
@@ -469,7 +551,7 @@ test "readJsonConfigOrDefault loads every setting" {
             switch (@FieldType(Config, field_name)) {
                 []const u8 => {
                     // db_folder is normalized to end in '/'.
-                    const want = if (comptime std.mem.eql(u8, field_name, "db_folder")) "/x/db_folder/" else "/x/" ++ field_name;
+                    const want = if (comptime std.mem.eql(u8, field_name, "db_folder")) "/x/db_folder/" else alternateString(field_name);
                     try std.testing.expectEqualStrings(want, got);
                 },
                 []const []const u8 => {
@@ -613,6 +695,25 @@ pub fn validationIssue(config: *const Config) ?ValidationIssue {
             }
         }
     }
+    if (!std.mem.eql(u8, config.robust_lookup, "broad")) {
+        if (!std.mem.eql(u8, config.robust_lookup, "anchor_window") and
+            !std.mem.eql(u8, config.robust_lookup, "exact_geometry") and
+            !std.mem.eql(u8, config.robust_lookup, "ratio_window") and
+            !std.mem.eql(u8, config.robust_lookup, "adaptive") and
+            !std.mem.eql(u8, config.robust_lookup, "bounded"))
+            return .{ .field = "robust_lookup", .requirement = "must be broad, anchor_window, exact_geometry, ratio_window, adaptive or bounded" };
+        if (!std.mem.eql(u8, config.preset, "robust"))
+            return .{ .field = "robust_lookup", .requirement = "only broad is supported outside the robust preset" };
+    }
+    if (config.min_score > 1) return .{ .field = "min_score", .requirement = "must be at most one" };
+    if (std.mem.eql(u8, config.spectral_backend, "gabor")) {
+        if (config.minimum_frequency >= config.maximum_frequency) return .{ .field = "minimum_frequency", .requirement = "must be below maximum_frequency" };
+        if (config.maximum_frequency * 2 >= config.target_sample_rate) return .{ .field = "maximum_frequency", .requirement = "must be below Nyquist" };
+        if (config.filter_size_frequency % 2 == 0) return .{ .field = "filter_size_frequency", .requirement = "must be odd for a logarithmic spectrum" };
+        const width = @as(f64, @floatFromInt(config.bands_per_octave)) * @log2(@as(f64, @floatFromInt(config.maximum_frequency)) / @as(f64, @floatFromInt(config.minimum_frequency)));
+        if (width >= 512) return .{ .field = "bands_per_octave", .requirement = "selected band range must fit the nine-bit frequency field" };
+        if (width + 1 < @as(f64, @floatFromInt(config.filter_size_frequency))) return .{ .field = "filter_size_frequency", .requirement = "must fit the Gabor frequency range" };
+    }
     if (config.event_point_threshold >= config.max_event_points) return .{ .field = "event_point_threshold", .requirement = "must be below max_event_points" };
     if (config.min_time_distance > config.max_time_distance) return .{ .field = "min_time_distance", .requirement = "must not exceed max_time_distance" };
     if (config.min_freq_distance > config.max_freq_distance) return .{ .field = "min_freq_distance", .requirement = "must not exceed max_freq_distance" };
@@ -660,5 +761,64 @@ test "config validation rejects unsafe literals before C casts" {
     for ([_]u32{ 2, 3, 4, 13, 24 }) |size| {
         config = .{ .filter_size_time = size };
         try validate(&config);
+    }
+}
+
+test "preset selection honors explicit dimensions, legacy counts and Gabor defaults" {
+    const allocator = std.testing.allocator;
+    const io = std.testing.io;
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    const dir = try tmp.dir.realPathFileAlloc(io, ".", allocator);
+    defer allocator.free(dir);
+    const path = try std.fmt.allocPrint(allocator, "{s}/olaf_config.json", .{dir});
+    defer allocator.free(path);
+    const cases = [_]struct { text: []const u8, want: ?[]const u8 }{
+        .{ .text = "{}", .want = "olaf" },
+        .{ .text = "{\"preset\":\"robust\",\"robust_lookup\":\"broad\"}", .want = "robust" },
+        .{ .text = "{\"preset\":\"robust\",\"robust_lookup\":\"adaptive\"}", .want = "robust" },
+        .{ .text = "{\"preset\":\"robust\",\"robust_lookup\":\"ratio_window\"}", .want = "robust" },
+        .{ .text = "{\"preset\":\"robust\",\"robust_lookup\":\"exact_geometry\"}", .want = "robust" },
+        .{ .text = "{\"preset\":\"robust\",\"robust_lookup\":\"anchor_window\"}", .want = "robust" },
+        .{ .text = "{\"robust_lookup\":\"anchor_window\"}", .want = null },
+        .{ .text = "{\"preset\":\"robust\",\"robust_lookup\":\"other\"}", .want = null },
+        .{ .text = "{\"preset\":\"robust\",\"min_event_point_magnitude\":0.009}", .want = "robust" },
+        .{ .text = "{\"number_of_eps_per_fp\":2}", .want = "olaf-lite" },
+        .{ .text = "{\"preset\":\"robust\"}", .want = "robust" },
+        .{ .text = "{\"spectral_backend\":\"gabor\"}", .want = "gabor-triplet" },
+        .{ .text = "{\"preset\":\"gabor-triplet\",\"fingerprint_strategy\":\"pair\"}", .want = "gabor-pair" },
+        .{ .text = "{\"preset\":\"robust\",\"number_of_eps_per_fp\":2}", .want = null },
+        .{ .text = "{\"matching_strategy\":\"affine\"}", .want = null },
+        .{ .text = "{\"preset\":\"robust\",\"maximum_frequency\":8000}", .want = null },
+        .{ .text = "{\"preset\":\"gabor-pair\",\"filter_size_frequency\":8}", .want = null },
+    };
+    for (cases) |case| {
+        {
+            const f = try Io.Dir.cwd().createFile(io, path, .{});
+            defer f.close(io);
+            try f.writeStreamingAll(io, case.text);
+        }
+        if (case.want) |want| {
+            var c = try readJsonConfigOrDefault(allocator, io, dir, path);
+            defer c.deinit();
+            try std.testing.expectEqualStrings(want, c.preset);
+            if (std.mem.indexOf(u8, case.text, "robust_lookup") == null) {
+                try std.testing.expectEqualStrings(if (std.mem.eql(u8, want, "robust")) "adaptive" else "broad", c.robust_lookup);
+            } else {
+                try std.testing.expect(std.mem.indexOf(u8, case.text, c.robust_lookup) != null);
+            }
+            if (std.mem.eql(u8, c.spectral_backend, "gabor")) {
+                const robust = std.mem.eql(u8, want, "robust");
+                try std.testing.expectEqual(@as(u32, if (robust) 13 else 9), c.filter_size_frequency);
+                try std.testing.expectEqual(@as(u32, if (robust) 36 else 24), c.bands_per_octave);
+                try std.testing.expectEqual(@as(u32, if (robust) 32 else 24), c.filter_size_time);
+                if (robust) {
+                    try std.testing.expectEqual(@as(u32, 2), c.robust_index_triplets);
+                    try std.testing.expectEqual(@as(u32, 5), c.robust_query_triplets);
+                }
+                const threshold: f32 = if (std.mem.indexOf(u8, case.text, "min_event_point_magnitude") != null) 0.009 else if (std.mem.eql(u8, want, "robust")) 0.00001 else 0.0001;
+                try std.testing.expectEqual(threshold, c.min_event_point_magnitude);
+            }
+        } else try std.testing.expectError(error.InvalidConfigValue, readJsonConfigOrDefault(allocator, io, dir, path));
     }
 }

@@ -4,6 +4,9 @@
 !build.zig.zon
 !src/
 !src/**
+!vendor/
+!vendor/gbr/
+!vendor/gbr/**
 !cli/
 !cli/**
 !docker/

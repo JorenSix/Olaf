@@ -1,7 +1,8 @@
 const std = @import("std");
 
 pub fn build(b: *std.Build) void {
-    const cflags = [_][]const u8{ "-Wall", "-Wextra", "-Werror=return-type", "-std=gnu11", "-O2", "-fPIC" };
+    const gabor = b.option(bool, "gabor", "Include desktop Gabor support") orelse true;
+    const cflags = [_][]const u8{ "-Wall", "-Wextra", "-Werror=return-type", "-std=gnu11", "-O2", "-fPIC", if (gabor) "-DOLAF_GABOR" else "-UOLAF_GABOR" };
 
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
@@ -107,6 +108,14 @@ pub fn build(b: *std.Build) void {
 
     // Test step
     const test_step = b.step("test", "Run Olaf tests");
+    if (gabor) {
+        const spectral = b.addExecutable(.{ .name = "spectral_tests", .root_module = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true }) });
+        addGabor(spectral, b, &cflags);
+        spectral.root_module.addCSourceFiles(.{ .files = &.{ "tests/olaf_spectral_tests.c", "src/olaf_spectral_frontend.c", "src/pffft.c" }, .flags = &(cflags ++ .{"-UNDEBUG"}) });
+        const run_spectral = b.addRunArtifact(spectral);
+        b.step("test-spectral", "Test FFT and gbr streaming").dependOn(&run_spectral.step);
+        test_step.dependOn(&run_spectral.step);
+    }
     test_step.dependOn(safety_step);
     test_step.dependOn(config_step);
 
@@ -168,6 +177,9 @@ pub fn build(b: *std.Build) void {
                 const portable = b.addRunArtifact(tests);
                 portable.step.dependOn(ape);
                 portable.setEnvironmentVariable("OLAF_TEST_APE", "1");
+                if (b.option([]const u8, "ape-loader", "Absolute path to the native APE loader for test-ape")) |loader| {
+                    portable.setEnvironmentVariable("OLAF_TEST_APE_LOADER", loader);
+                }
                 b.step("test-ape", "Run functional tests through the APE launcher").dependOn(&portable.step);
             }
         }
@@ -222,6 +234,31 @@ fn webModule(b: *std.Build) *std.Build.Step.Compile {
     return web;
 }
 
+const gabor_sources = [_][]const u8{
+    "vendor/gbr/src/gbr_analyze.c",
+    "vendor/gbr/src/gbr_analyzer.c",
+    "vendor/gbr/src/gbr_fft.c",
+    "vendor/gbr/src/gbr_grid.c",
+    "vendor/gbr/src/gbr_kernel.c",
+    "vendor/gbr/src/gbr_math.c",
+    "vendor/gbr/src/gbr_olaf_fft.c",
+    "vendor/gbr/src/gbr_resample.c",
+    "vendor/gbr/src/gbr_scale.c",
+    "vendor/gbr/src/gbr_vector.c",
+
+    "src/olaf_log_peaks.c",
+};
+
+fn withGabor(flags: []const []const u8) bool {
+    return std.mem.eql(u8, flags[flags.len - 1], "-DOLAF_GABOR");
+}
+
+fn addGabor(exe: *std.Build.Step.Compile, b: *std.Build, flags: []const []const u8) void {
+    exe.root_module.addIncludePath(b.path("src"));
+    exe.root_module.addIncludePath(b.path("vendor/gbr/src"));
+    exe.root_module.addCSourceFiles(.{ .files = &gabor_sources, .flags = flags });
+}
+
 // Common sources used by all builds
 const common_sources = [_][]const u8{
     "src/hash-table.c",
@@ -247,7 +284,7 @@ const lmdb_sources = [_][]const u8{
     "src/midl.c",
 };
 
-const desktop_sources = common_sources ++ lmdb_sources ++ .{ "src/olaf_db.c", "src/olaf_fp_db_writer.c" };
+const desktop_sources = common_sources ++ lmdb_sources ++ .{ "src/olaf_gabor.c", "src/olaf_diagnostics.c", "src/olaf_spectral_frontend.c", "src/olaf_db.c", "src/olaf_fp_db_writer.c" };
 const memory_sources = common_sources ++ .{ "src/olaf_db_mem.c", "src/olaf_fp_db_writer_mem.c" };
 
 /// Add core Olaf C source files to an executable
@@ -263,6 +300,10 @@ fn addCoreSources(
         .flags = cflags,
     });
 
+    if (include_lmdb and withGabor(cflags)) {
+        addGabor(exe, b, cflags);
+        exe.root_module.addCSourceFile(.{ .file = b.path("src/olaf_geometry.c"), .flags = cflags });
+    }
     // Optionally add main executable source
     if (include_olaf_main) {
         exe.root_module.addCSourceFile(.{ .file = b.path("./src/olaf.c"), .flags = cflags });
@@ -315,6 +356,10 @@ fn addApeSteps(b: *std.Build, cflags: []const []const u8) *std.Build.Step {
     const core = b.addSystemCommand(&.{"bash"});
     core.addFileArg(b.path("ape/core.sh"));
     const sdk = core.addOutputDirectoryArg("cosmo");
+    if (withGabor(cflags)) {
+        core.addFileArg(b.path("src/olaf_geometry.c"));
+        for (gabor_sources) |src| core.addFileArg(b.path(src));
+    }
     for (desktop_sources) |src| core.addFileArg(b.path(src));
     core.addFileArg(b.path("src/olaf_fft.c"));
     // The external compiler and copied headers are outside Zig's dependency graph.

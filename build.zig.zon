@@ -1,6 +1,6 @@
 .{
     .name = .olaf,
-    .version = "3.4.0",
+    .version = "4.0.0-rc.1",
     .fingerprint = 0xdbfb9486fc04d895,
     .minimum_zig_version = "0.17.1",
     .paths = .{
@@ -9,6 +9,7 @@
         "ape",
         "cli",
         "src",
+        "vendor/gbr",
         "tests",
     },
     .dependencies = .{

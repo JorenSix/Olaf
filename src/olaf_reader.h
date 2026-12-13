@@ -16,64 +16,42 @@
 
 /**
  * @file olaf_reader.h
- *
- * @brief Reads audio samples from a file in blocks of samples with a certain overlap.
- *
- * The configuration determines the block sizes and overlap between blocks.
+ * @brief Read raw mono float PCM as fresh samples or overlapping blocks.
  */
 
 #ifndef OLAF_READER_H
 #define OLAF_READER_H
 
     #include "olaf_config.h"
-    
 
-    /**
-     * @struct Olaf_Reader
-     * @brief The state information. 
-     * 
-     * A struct to keep the internal state of the matcher hidden and should 
-     * not be used in other places
-     */
-    /** @typedef Olaf_Reader
-     *  @brief Typedef for struct Olaf_Reader.
-     */
+    /** Input stream and sample counter for one recording. */
     typedef struct Olaf_Reader Olaf_Reader;
 
     /**
-     * @brief      Create a new reader
-     *
-     * @param      config  The configuration
-     * @param[in]  source  The path of the audio file. The audio file should be a raw mono file of a certain format.
-     *
-     * @return     A struct with internal state.
+     * @param config Borrowed audio settings, valid until the reader is destroyed.
+     * @param source Raw PCM file path, or NULL to read standard input.
+     * @return A new reader, or NULL on failure.
      */
     Olaf_Reader * olaf_reader_new(Olaf_Config * config,const char * source);
 
     /**
-     * @brief      Read an audio block with overlap.
-     *
-     * @param      olaf_reader  The olaf reader
-     * @param      block        An array to store the audio samples.
-     *  
-     * @return     The number of samples read.
+     * Shift the previous block by one hop and zero-pad any short read.
+     * @param olaf_reader Input stream.
+     * @param[in,out] block Reuse the same audioBlockSize floats, initially zero.
+     * @return Number of fresh samples, excluding overlap and padding.
      */
     size_t olaf_reader_read(Olaf_Reader * olaf_reader,float * block);
 
     /**
-     * @brief      Returns the number of samples read.
-     *
-     * @param      olaf_reader  The olaf reader state.
-     *
-     * @return     The number of samples read in total.
+     * Read fresh PCM into a caller buffer of at least audioStepSize samples.
+     * @return Number of valid samples, without overlap or end padding.
      */
+    size_t olaf_reader_read_samples(Olaf_Reader *reader, float *samples);
+
+    /** @return Total input samples read across both read methods. */
     size_t olaf_reader_total_samples_read(Olaf_Reader * olaf_reader);
 
-    /**
-     * @brief      Free resources related to the reader.
-     *
-     * @param      olaf_reader  The olaf reader state.
-     */
+    /** Close the input stream, including standard input if selected, and free the reader. */
     void olaf_reader_destroy(Olaf_Reader * olaf_reader);
 
 
