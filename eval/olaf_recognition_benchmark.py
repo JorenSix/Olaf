@@ -743,4 +743,7 @@ def main():
 
 
 if __name__ == "__main__":
+    if any(arg.split("=")[0] == "--work-dir" for arg in sys.argv[1:]):
+        from robustness.runner import main as run_experiment
+        sys.exit(run_experiment())
     main()

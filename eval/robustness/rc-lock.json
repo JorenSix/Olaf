@@ -1,0 +1,19 @@
+{
+  "config": "617d22988c6e0406ffa040541ad7a2e5d14bc9b8482114e09ca08476a337d8e5",
+  "gates": {
+    "fpir": 1,
+    "long": 90,
+    "original": 99,
+    "short": 80
+  },
+  "localization_ms": 64,
+  "queries": "f9004c9eff517a3249f1002dbc68b8d0f4d50fae50e9daf06636b101e3f56e16",
+  "query_count": 3700,
+  "record_count": 9375,
+  "records": "e6d21e9279182654f81cb44015f190dcc26b4b42f593d0e950139a0b14ef182c",
+  "seed": 42,
+  "stages": [
+    5000,
+    7500
+  ]
+}

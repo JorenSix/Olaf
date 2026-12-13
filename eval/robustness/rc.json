@@ -1,0 +1,20 @@
+{
+  "preset": "robust",
+  "spectral_backend": "gabor",
+  "fingerprint_strategy": "invariant_triplet",
+  "matching_strategy": "affine",
+  "target_sample_rate": 16000,
+  "audio_step_size": 128,
+  "minimum_frequency": 100,
+  "maximum_frequency": 4000,
+  "reference_frequency": 440,
+  "bands_per_octave": 36,
+  "filter_size_frequency": 13,
+  "filter_size_time": 32,
+  "min_event_point_magnitude": 0.00001,
+  "robust_index_triplets": 2,
+  "robust_query_triplets": 5,
+  "robust_lookup": "adaptive",
+  "min_match_count": 6,
+  "min_score": 0.05
+}
