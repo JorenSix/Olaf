@@ -10,9 +10,13 @@ Please be aware of the patents US7627477 B2 and US6990453 and perhaps others. Th
 
 > **Upgrading to Olaf 3.4.0** — LMDB 1.0 cannot open older Olaf databases. [Back up and migrate your index](#upgrading-to-olaf-340) before switching binaries or Docker images.
 
-## Olaf 4.0.0-rc.1
+## Olaf 4.0
 
-The desktop CLI keeps fast FFT matching as the default. To recognize changes in playback speed, tempo or pitch, use `{"preset":"robust"}` with a **fresh database and cache**. This preset uses 36 Gabor bands per octave and reports estimated time and pitch factors. See the [isolated quick start and validation results](docs/olaf-v4.md).
+The default `olaf` preset uses three FFT peaks per fingerprint and fast fixed-offset matching. Use it for large indexes and queries at the original playback speed and pitch. The `olaf-lite` preset uses two FFT peaks with the same offset matcher.
+
+For queries with speed, tempo or pitch changes, opt in to `{"preset":"robust"}` in the desktop CLI. It uses 36 Gabor bands per octave and estimates time and pitch factors. The `gabor-pair` and `gabor-triplet` presets use 24 Gabor bands per octave and fixed-offset matching for comparing spectral frontends. Use a separate database and cache when changing extraction profiles.
+
+See the [v4 algorithm guide](docs/olaf-v4.md) for setup, trade-offs and measured retrieval rates.
 
 ## Overview
 

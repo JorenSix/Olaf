@@ -1,8 +1,8 @@
-# Olaf 4.0.0-rc.1 · Gabor recognition
+# Olaf v4 fingerprinting algorithms
 
 Olaf still selects the v3.4 FFT triplet algorithm by default. The desktop Zig CLI adds three constant-Q strategies. The C core uses a vendored copy of [gbr](../vendor/gbr/UPSTREAM.md) and shares PFFFT with the FFT path. The Python wrapper, browser and embedded integrations retain classic FFT behavior.
 
-## Try it in an isolated home
+## Try Gabor in an isolated home
 
 Build with Zig 0.17.1 and install FFmpeg on the executable search path. From the repository root, replace the example paths with a recording and an excerpt of it. Run the following in a subshell. It leaves the experiment in the printed temporary directory and keeps the normal Olaf index untouched.
 
@@ -32,6 +32,13 @@ Use a separate database and cache directory for each extraction profile. Change 
 
 Explicit settings override the preset. Start with the one-line file above because the full FFT example supplies explicit values. The supported combinations of `spectral_backend`, `fingerprint_strategy` and `matching_strategy` correspond to these five rows. Use `olaf config` to see the resolved settings. Legacy `number_of_eps_per_fp` still selects two or three peaks. For an FFT-only build use `zig build -Dgabor=false`.
 
+## Choose a preset
+
+- **olaf** is the default for large indexes and queries at their original speed and pitch. Three peaks provide more information per fingerprint than a pair. The matcher votes for a fixed time offset, so a tempo change can spread votes across offsets.
+- **olaf-lite** uses the classic FFT pair hash. Two peaks give each key less geometric context, which can increase the number of candidate occurrences for common patterns.
+- **gabor-pair** and **gabor-triplet** run fixed-offset matching on a constant-Q spectrum with 24 bands per octave. They help isolate the effect of using logarithmic frequency bands. The conventional hashes and offset matcher are sensitive to scale changes.
+- **robust** uses a 36-band constant-Q spectrum, normalized triplets and affine verification. It allows tempo and pitch to vary independently. Searching neighboring hash cells and verifying anchors costs more work per query, especially for common geometries. Gabor analysis also buffers input before it emits frames.
+
 ## Processing and diagnostics
 
 ```text
@@ -59,11 +66,9 @@ The invariant key groups two relative frequency displacements and a normalized t
 
 Robust score is a ranking statistic. Conventional strategies use counts. Enable `diagnostic_candidates` only in isolated evaluation runs because it relaxes acceptance filtering. Use homogeneous extraction profiles and scoring versions across REST backends.
 
-## What the development tests showed
+## Measured retrieval
 
-On an 808-recording index the 36-band profile identified and localized 1,488 of 1,560 ten-second variants within 64 ms, compared with 1,480 for the compact 24-band profile. The 120 source clips were tested unchanged and with speed, tempo and pitch changes of ±5% and ±10%. In a separate replay on that index, 36 bands returned 47% fewer occurrences per indexed query while requiring 24% more range searches. CPU time was similar.
-
-In the initial comparison all profiles accepted 11 of 172 withheld queries. Some files shared source material across recording IDs. The 1% false-positive target and performance at larger index sizes remain unverified for this candidate. See the [benchmark guide](../eval/robustness/README.md) for cached digital queries and [physical playback](../eval/robustness/OTA_MAC.md) for microphone recordings.
+On Hebe, the 36-band profile identified and localized 2,398 of 2,700 queries against 5,000 four-minute music references. It accepted 3 of 1,000 withheld queries.
 
 ## Verification
 
