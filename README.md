@@ -10,6 +10,10 @@ Please be aware of the patents US7627477 B2 and US6990453 and perhaps others. Th
 
 > **Upgrading to Olaf 3.4.0** — LMDB 1.0 cannot open older Olaf databases. [Back up and migrate your index](#upgrading-to-olaf-340) before switching binaries or Docker images.
 
+## Olaf 4.0.0-rc.1
+
+The desktop CLI keeps fast FFT matching as the default. To recognize changes in playback speed, tempo or pitch, use `{"preset":"robust"}` with a **fresh database and cache**. This preset uses 36 Gabor bands per octave and reports estimated time and pitch factors. See the [isolated quick start and validation results](docs/olaf-v4.md).
+
 ## Overview
 
 1. [Why Olaf?](#why-olaf)
@@ -527,7 +531,7 @@ GitHub Actions builds the [Olaf API documentation](https://jorensix.github.io/Ol
 * ~~Removing items from the reference database is currently not supported. The underlying database does support deletion of items so it should be relatively easy to add this functionality.~~
 * Performance implications when removing many items from the database are currently unclear. In other words: how balanced does the B+tree remain when removing many leaves.
 * ~~Olaf is single threaded. The main reasons are simplicity and limitations of embedded platforms. The single threaded design keeps the code simple. On embedded platforms with single core CPU's multithreading makes no sense. On traditional computers there might be a performance gain by implementing multi-threading. However, the time spent on decoding audio and storing fingerprints is much larger than analysis/extraction so the gain might be limited. As an work-around multiple processes can be used simultaniously to query the database.~~
-* The limitation of the number of tracks that can be indexed and queried on a single computer is not known. Olaf has been used to index and query the [fma_full dataset](https://github.com/mdeff/fma). This dataset contains 100 000 tracks totaling more than 340 days of audio. The dataset, around 800GB of mp3s, were indexed in a 15GB database and query speed remained at a respectable 80 times realtime: it only takes a single second to query 80 seconds of audio. With the datastructure having logaritmic complexity the limit of the number of songs per pc might be a couple of times higher.
+* For the classic FFT algorithm, the limitation of the number of tracks that can be indexed and queried on a single computer is not known. Olaf has been used to index and query the [fma_full dataset](https://github.com/mdeff/fma). This dataset contains 100 000 tracks totaling more than 340 days of audio. The dataset, around 800GB of mp3s, were indexed in a 15GB database and query speed remained at a respectable 80 times realtime: it only takes a single second to query 80 seconds of audio. With the datastructure having logaritmic complexity the limit of the number of songs per pc might be a couple of times higher.
 
 ## Further Reading
 

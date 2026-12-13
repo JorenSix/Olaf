@@ -2,7 +2,7 @@ name: Build Olaf
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "olaf-v4-release-candidate" ]
   pull_request:
     branches: [ "main" ]
 
