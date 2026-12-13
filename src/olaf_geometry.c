@@ -46,6 +46,9 @@ struct Olaf_Geometry {
     int strategy, bands, n, fanout;
     bool closed;
     Olaf_Geometry_Emit emit;
+#ifdef OLAF_INSPECTOR
+    Olaf_Geometry_Points observe;
+#endif
     void *ctx;
     struct Peak peaks[MAX_PEAKS];
 };
@@ -81,19 +84,36 @@ Olaf_Geometry *olaf_geometry_query_new(int bands, int fanout, Olaf_Geometry_Emit
 
 /* Rank by relative power, favoring stable temporal baselines. Equal ranks
  * retain the deterministic input order. Each key gets a single vote. */
-struct Choice { double rank; uint64_t key; };
-static void offer(struct Choice *top, int limit, uint64_t key, double rank) {
+struct Choice {
+    double rank;
+    uint64_t key;
+#ifdef OLAF_INSPECTOR
+    int middle, end;
+#endif
+};
+
+#ifdef OLAF_INSPECTOR
+#define CHOICE_MEMBERS(middle, end) , middle, end
+
+void olaf_geometry_observe(Olaf_Geometry *g, Olaf_Geometry_Points callback) {
+    g->observe = callback;
+}
+#else
+#define CHOICE_MEMBERS(middle, end)
+#endif
+
+static void offer(struct Choice *top, int limit, struct Choice candidate) {
     for (int i = 0; i < limit; ++i) {
-        if (top[i].key != key) continue;
-        if (top[i].rank >= rank) return;
+        if (top[i].key != candidate.key) continue;
+        if (top[i].rank >= candidate.rank) return;
         memmove(top+i,top+i+1,(limit-i-1)*sizeof(*top));
         top[limit-1] = (struct Choice){0};
         break;
     }
     for (int i = 0; i < limit; ++i) {
-        if (top[i].rank < rank) {
+        if (top[i].rank < candidate.rank) {
             memmove(top+i+1, top+i, (limit-i-1)*sizeof(*top));
-            top[i] = (struct Choice){rank,key};
+            top[i] = candidate;
             return;
         }
     }
@@ -111,7 +131,7 @@ static bool consume_anchor(Olaf_Geometry *g) {
         if (g->strategy == OLAF_GEOMETRY_PAIR) {
             if (ab > 33) break;
             uint64_t key = ((uint64_t)a.bin << 20) | ((uint64_t)(df+512) << 10) | (uint64_t)ab;
-            offer(top,g->fanout,key,b.power);
+            offer(top,g->fanout,(struct Choice){b.power,key CHOICE_MEMBERS(i,0)});
             continue;
         }
         for (int j = i+1; j < g->n; ++j) {
@@ -130,11 +150,18 @@ static bool consume_anchor(Olaf_Geometry *g) {
                     .frequencyBin3=c.bin,.timeIndex2=ab,.timeIndex3=ac};
                 key = olaf_fp_extractor_hash(f);
             }
-            offer(top,g->fanout,key,(double)b.power*c.power*ac);
+            offer(top,g->fanout,(struct Choice){(double)b.power*c.power*ac,key CHOICE_MEMBERS(i,j)});
         }
     }
     for (int i = 0; i < g->fanout && top[i].rank; ++i) {
         if (!g->emit(g->ctx,top[i].key,a.time)) return false;
+#ifdef OLAF_INSPECTOR
+        if (g->observe) {
+            struct Peak b = g->peaks[top[i].middle], c = g->peaks[top[i].end];
+            struct Olaf_Geometry_Point points[] = {{a.time,a.bin},{b.time,b.bin},{c.time,c.bin}};
+            g->observe(g->ctx,top[i].key,points,top[i].end ? 3 : 2);
+        }
+#endif
     }
     --g->n;
     memmove(g->peaks,g->peaks+1,g->n*sizeof(*g->peaks));
@@ -170,10 +197,17 @@ void olaf_geometry_destroy(Olaf_Geometry *g) { free(g); }
 struct Hit {
     uint32_t id,q,r;
     int16_t k[3], qm,rm,qs,rs;
+#ifdef OLAF_INSPECTOR
+    uint32_t query_fingerprint;
+    uint64_t reference_key;
+#endif
 };
 struct Olaf_Alignment {
     Olaf_DB *db;
     int strategy, bands, range;
+#ifdef OLAF_INSPECTOR
+    uint32_t query_fingerprint;
+#endif
     size_t start, size, nanchors;
     uint64_t compact_after;
     enum Olaf_Lookup lookup;
@@ -262,6 +296,10 @@ static bool scan(Olaf_Alignment *a, uint32_t frame, uint64_t lo, uint64_t hi,
     for (size_t i=0; i<n; ++i) {
         struct Olaf_DB_Hit item = a->bucket[i];
         struct Hit h = {.id=(uint32_t)item.value, .q=frame, .r=(uint32_t)(item.value >> 32)};
+#ifdef OLAF_INSPECTOR
+        h.query_fingerprint = a->query_fingerprint;
+        h.reference_key = item.key;
+#endif
         if (q) {
             struct Olaf_Triplet ref;
             if (!olaf_triplet_decode(item.key,&ref)) return false;
@@ -384,6 +422,14 @@ bool olaf_alignment_add(void *ctx,uint64_t key,uint32_t frame) {
     return true;
 }
 
+#ifdef OLAF_INSPECTOR
+bool olaf_alignment_add_traced(Olaf_Alignment *a, uint64_t key, uint32_t frame,
+                               uint32_t query_fingerprint) {
+    a->query_fingerprint = query_fingerprint;
+    return olaf_alignment_add(a,key,frame);
+}
+#endif
+
 static int order_hits(const void *lhs,const void *rhs) {
     const struct Hit *a=lhs,*b=rhs;
     if (a->id != b->id) return a->id < b->id ? -1 : 1;
@@ -393,6 +439,13 @@ static int order_hits(const void *lhs,const void *rhs) {
     if (a->qm != b->qm) return a->qm-b->qm;
     if (a->rm != b->rm) return a->rm-b->rm;
     if (a->qs != b->qs) return a->qs-b->qs;
+#ifdef OLAF_INSPECTOR
+    if (a->rs == b->rs) {
+        if (a->query_fingerprint != b->query_fingerprint)
+            return a->query_fingerprint < b->query_fingerprint ? -1 : 1;
+        return (a->reference_key > b->reference_key) - (a->reference_key < b->reference_key);
+    }
+#endif
     return a->rs-b->rs;
 }
 
@@ -438,6 +491,33 @@ static struct Support verify(const struct Hit *hits,size_t n, struct Model m,
     }
     return s;
 }
+
+#ifdef OLAF_INSPECTOR
+bool olaf_alignment_evidence(const Olaf_Alignment *a, const struct Olaf_Alignment_Result *r,
+                             Olaf_Alignment_Evidence emit, void *ctx) {
+    if (!a->size) return true;
+    struct Hit *hits = malloc(a->size * sizeof(*hits));
+    if (!hits) return false;
+    size_t n = 0;
+    for (size_t i = 0; i < a->size; ++i) {
+        const struct Hit *hit = &a->history[(a->start+i)%MAX_HITS];
+        if (hit->id == r->id) hits[n++] = *hit;
+    }
+    qsort(hits,n,sizeof(*hits),order_hits);
+    /* Pitch hypotheses are differences of integer bins averaged over three
+     * peaks, or the midpoint of two such values. Undo exp2 rounding. */
+    double k = round(6*log2(r->pitch_factor)*a->bands)/6;
+    struct Model model = {r->time_factor,r->offset,k};
+    const struct Hit *chosen[HISTORY];
+    struct Support support = verify(hits,n,model,chosen);
+    for (size_t i = 0; i < support.n; ++i) {
+        const struct Hit *hit = chosen[i];
+        emit(ctx,hit->query_fingerprint,hit->reference_key,hit->r);
+    }
+    free(hits);
+    return true;
+}
+#endif
 
 static int order_double(const void *a,const void *b) {
     double x=*(const double *)a,y=*(const double *)b;
