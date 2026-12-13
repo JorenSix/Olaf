@@ -204,6 +204,20 @@ With [just](https://github.com/casey/just) installed, `just demo`, `just spectro
 
 The spectrogram demo shows what Olaf extracts: its own spectra of the resampled audio, drawn with WebGL, with the event points on the time block and frequency bin they were found in. It plays the microphone, the test query or a local audio file.
 
+### Compare recordings in the fingerprint inspector
+
+```sh
+zig build web-inspector
+python3 -m http.server 8000 --bind 127.0.0.1 --directory zig-out/inspector
+```
+
+Open [the inspector](http://127.0.0.1:8000) in a browser with WebGL2. Drop a reference and one or more excerpts. Change the reference or switch among the five desktop presets from the toolbar. Olaf analyzes the files in WebAssembly in a worker and keeps the audio in the browser.
+
+Drag to pan, scroll to zoom, or use the timeline controls. Click the plot to seek and use Play on a track to hear that source. Cyan points and connections support the displayed match. Hover a point to highlight its counterparts, or click it to pin the highlight. On a focused plot, use the arrow keys to browse visible points, Enter to pin, and Escape to clear.
+
+Matched tracks share reference time. Unaligned tracks show their source times, and the colored bar above a matched spectrum marks the supporting query interval. Robust mode estimates both tempo and pitch factors. The frequency axis always shows the original frequencies, so a pitch shift remains visible. The inspector handles up to eight files, with ten minutes per file and twenty minutes of audio per session.
+
+
 `node wasm/olaf_wasm_test.mjs` runs the module outside the browser; `zig build test` includes it. Note that the web version does not use a key value store but a list of hashes stored in a header-file (`src/olaf_fp_ref_mem.h`). See below for more info.
 
 ## Embedded Olaf
