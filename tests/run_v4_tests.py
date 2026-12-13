@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Build standalone Olaf v4 C tests in a temporary directory, without Zig or audio."""
+import argparse
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sanitize", action="store_true", help="enable address and undefined behavior checks")
+    args = parser.parse_args()
+    flags = shlex.split(os.environ.get("CC", "cc")) + [
+        "-std=gnu11", "-O1", "-g", "-UNDEBUG", "-pthread", "-Isrc",
+    ]
+    if args.sanitize:
+        flags += ["-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"]
+    with tempfile.TemporaryDirectory(prefix="olaf-v4-tests-") as work:
+        tmp = Path(work)
+
+        def check(name, sources, extra=(), argv=()):
+            print(f"Testing {name}", flush=True)
+            out = tmp / name
+            subprocess.run([*flags, *extra, f"tests/olaf_{name}_tests.c", *sources,
+                            "-o", out, "-lm"], cwd=ROOT, timeout=120, check=True)
+            subprocess.run([out, *argv], cwd=tmp, timeout=60, check=True)
+
+        extract = ["src/olaf_fp_extractor.c", "src/olaf_config.c",
+                   "src/olaf_ep_extractor.c", "src/olaf_max_filter_perceptual_van_herk.c"]
+        check("timestamp", extract)
+        check("geometry", [*extract, "src/olaf_geometry.c"])
+        folders = [tmp / "profiled", tmp / "legacy"]
+        for folder in folders:
+            folder.mkdir()
+        check("db_geometry", ["src/olaf_db.c", "src/mdb.c", "src/midl.c"], argv=folders)
+        spectral = ["src/olaf_spectral_frontend.c", "src/olaf_log_peaks.c", "src/pffft.c"]
+        check("spectral", spectral)
+        check("spectral", [*spectral, *sorted((ROOT / "vendor/gbr/src").glob("*.c"))],
+              ["-DOLAF_GABOR", "-Ivendor/gbr/src"])
+
+
+if __name__ == "__main__":
+    main()
