@@ -25,7 +25,8 @@ typedef struct {
     double reference_frequency; /**< Gabor tuning reference in Hz. */
 } Olaf_Spectral_Config;
 
-/** One spectrum in ascending frequency order. */
+/** One spectrum in ascending frequency order. Positions refer to the input
+ * timeline, regardless of analysis delay or when the frame becomes available. */
 typedef struct Olaf_Spectral_Frame {
     const float *power;  /**< Borrowed until the next frame request or destruction. */
     size_t bin_count;    /**< Number of elements in power. */

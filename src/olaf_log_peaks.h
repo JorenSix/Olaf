@@ -11,7 +11,8 @@
 /** Rolling frequency maxima and temporal neighborhood for one stream. */
 typedef struct Olaf_Log_Peaks Olaf_Log_Peaks;
 
-/** Receives peaks in frame and bin order. Return false to close the detector. */
+/** Receives peaks in frame and bin order. The frame is the original hop index
+ * and the bin indexes the ascending frequency axis. Return false to stop. */
 typedef bool (*Olaf_Peak_Callback)(void *ctx, int64_t frame, int bin, float power);
 
 /**

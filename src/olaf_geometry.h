@@ -43,7 +43,7 @@ Olaf_Geometry *olaf_geometry_invariant_new(int bands_per_octave, int fanout,
                                           Olaf_Geometry_Emit emit, void *ctx);
 
 /** Query invariant triplets on the index grid, retaining 1–10 per anchor.
- * The ordinary constructor always retains up to five for indexing. */
+ * Index fanout is set separately by olaf_geometry_invariant_new(). */
 Olaf_Geometry *olaf_geometry_query_new(int bands_per_octave, int fanout,
                                       Olaf_Geometry_Emit emit, void *ctx);
 
@@ -65,7 +65,12 @@ struct Olaf_Triplet {
     int span;   /**< Hops from A to C. */
 };
 
-/** Pack a triplet with 0 < middle < span <= 1023. Returns false on overflow or invalid order. */
+/**
+ * Pack relative frequency differences and quantized middle/span above the
+ * anchor band and span. The high fields can be searched without fixing the
+ * absolute pitch or duration. Requires 0 < middle < span <= 1023.
+ * @return False on overflow or invalid order.
+ */
 bool olaf_triplet_encode(const struct Olaf_Triplet *, uint64_t *key);
 
 /** Reconstruct a triplet. Returns false for reserved bits or impossible geometry. */
@@ -74,7 +79,11 @@ bool olaf_triplet_decode(uint64_t key, struct Olaf_Triplet *);
 /** Bounded candidate history for one query stream. */
 typedef struct Olaf_Alignment Olaf_Alignment;
 
-/** Reference hop = time_factor times query hop plus offset. */
+/**
+ * Reference hop = time_factor times query hop plus offset.
+ * Faster query playback gives a time factor greater than one. The pitch
+ * factor changes independently when the query pitch is shifted.
+ */
 struct Olaf_Alignment_Result {
     uint32_t id;                      /**< Reference identifier. */
     uint32_t count;                   /**< Distinct supporting query anchor frames. */

@@ -71,12 +71,19 @@
 
 	/**
 	 * Read the inclusive key range [lo, hi], including duplicates and zero values.
+	 * out must hold cap entries. Callers may discard an entire truncated range
+	 * to avoid favoring the first occurrences in database order.
 	 * @return Number written to out, cap + 1 on truncation or SIZE_MAX on error.
 	 */
 	size_t olaf_db_range(Olaf_DB *db, uint64_t lo, uint64_t hi, struct Olaf_DB_Hit *out, size_t cap);
 
-	/** Verify the extraction profile in this snapshot. Only an empty writer
-	 * can initialize the profile. Unmarked populated stores require legacy. */
+	/**
+	 * Verify the stored extraction profile in this snapshot.
+	 * @param db Open database handle.
+	 * @param profile Expected extraction digest. Query-only settings are excluded.
+	 * @param legacy Allow opening a populated, unmarked legacy FFT database.
+	 * @return True on compatibility. Only an empty writer can initialize a profile.
+	 */
 	bool olaf_db_profile(Olaf_DB *db, const char *profile, bool legacy);
 
 
