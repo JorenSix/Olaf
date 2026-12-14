@@ -15,22 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * @file olaf_db.h
+ * @file olaf_resource_meta_data.h
  *
- * @brief Olaf fingerprint database.
- *
- * The interface to a data store with fingerprints. 
- * There are two implementations included in Olaf. 
- * A persistent key value store backed by a B-tree (LMDB) or an 
- * in memory store. 
- * 
- * The data store is a list of fingerprint hashes (uint64_t) 
- * pointing to a value (also uint64_t) The value consists of: * 
- * - The 32 least significant bits (uint32_t) are an audio identifier
- * - The next 32 bits (uint32_t) a time stamp
- * 
- * Hash collisions are possible so duplicates should be allowed.
- *
+ * @brief Metadata stored per indexed audio file: duration, fingerprint count and path.
  */
 
 #ifndef OLAF_RESOURCE_META_DATA_H

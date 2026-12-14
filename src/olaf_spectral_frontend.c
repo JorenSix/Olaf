@@ -1,4 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+/**
+ * @file olaf_spectral_frontend.c
+ *
+ * @brief Streams mono PCM into timestamped FFT or Gabor frames.
+ */
+
 #include "olaf_spectral_frontend.h"
 #include <assert.h>
 #include <math.h>
@@ -13,6 +20,7 @@
 
 enum { FFT_SIZE = 1024 };
 
+/** Per-stream FFT or Gabor analysis state and buffers. */
 struct Olaf_Spectral_Frontend {
     Olaf_Frequency_Axis axis;
     double *frequencies;

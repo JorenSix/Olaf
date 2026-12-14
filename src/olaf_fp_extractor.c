@@ -13,6 +13,13 @@
 
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * @file olaf_fp_extractor.c
+ *
+ * @brief Combines event points into fingerprints.
+ */
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdbool.h>

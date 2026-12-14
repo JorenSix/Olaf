@@ -1,3 +1,9 @@
+/**
+ * @file olaf_stream_processor.c
+ *
+ * @brief Runs the extraction and matching pipeline on an audio stream.
+ */
+
 #include <time.h>
 #include <libgen.h>
 #include <inttypes.h>

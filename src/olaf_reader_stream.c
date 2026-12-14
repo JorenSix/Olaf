@@ -14,6 +14,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+
+/**
+ * @file olaf_reader_stream.c
+ *
+ * @brief Reads raw mono float PCM from a stream in fresh or overlapping blocks.
+ */
+
 #include <stdlib.h>
 #include <stdio.h>
 //#include <signal.h> //signal not supported by wasm
@@ -22,6 +29,7 @@
 #include "olaf_config_internal.h"
 #include "olaf_reader.h"
 
+/** Reader state: configuration, input file and read position. */
 struct Olaf_Reader{
 	Olaf_Config* config; /**< The Olaf configuration */
 

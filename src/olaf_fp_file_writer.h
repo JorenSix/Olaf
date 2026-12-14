@@ -17,10 +17,9 @@
 /**
  * @file olaf_fp_file_writer.h
  *
- * @brief Olaf fingerprint extractor: combines event points into fingerprints.
+ * @brief Writes extracted fingerprints and resource metadata to a CSV cache file.
  *
- * The fingerprint extractor is responsible for combining event points into
- * fingerprints and also defines the fingerprint struct.
+ * The cache can later be stored in a database with olaf_fp_db_writer_cache.h.
  */
 
 #ifndef OLAF_FP_FILE_WRITER_H

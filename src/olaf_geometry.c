@@ -1,4 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+/**
+ * @file olaf_geometry.c
+ *
+ * @brief Combines log-frequency peaks into fingerprints and aligns matches.
+ */
+
 #include "olaf_geometry.h"
 #include "olaf_fp_extractor.h"
 #include <math.h>
@@ -41,7 +48,9 @@ bool olaf_triplet_decode(uint64_t key, struct Olaf_Triplet *t) {
     return true;
 }
 
+/** A pending log-frequency peak: hop, band and power. */
 struct Peak { uint32_t time; int bin; float power; };
+/** Per-stream state that combines pending peaks into pair or triplet keys. */
 struct Olaf_Geometry {
     int strategy, bands, n, fanout;
     bool closed;
@@ -82,7 +91,8 @@ Olaf_Geometry *olaf_geometry_query_new(int bands, int fanout, Olaf_Geometry_Emit
     return olaf_geometry_invariant_new(bands,fanout,emit,ctx);
 }
 
-/* Rank by relative power, favoring stable temporal baselines. Equal ranks
+/** A candidate fingerprint key and its rank among an anchor's combinations.
+ * Rank by relative power, favoring stable temporal baselines. Equal ranks
  * retain the deterministic input order. Each key gets a single vote. */
 struct Choice {
     double rank;
@@ -192,8 +202,9 @@ bool olaf_geometry_flush(Olaf_Geometry *g) {
 
 void olaf_geometry_destroy(Olaf_Geometry *g) { free(g); }
 
-/* A bounded history of correspondences. Keep the two non-anchor time
- * differences so verification checks all three points after fitting. */
+/** One query-reference correspondence in the bounded alignment history.
+ * Keep the two non-anchor time differences so verification checks all three
+ * points after fitting. */
 struct Hit {
     uint32_t id,q,r;
     int16_t k[3], qm,rm,qs,rs;
@@ -202,6 +213,7 @@ struct Hit {
     uint64_t reference_key;
 #endif
 };
+/** Bounded candidate history and lookup state for one query stream. */
 struct Olaf_Alignment {
     Olaf_DB *db;
     int strategy, bands, range;
@@ -449,7 +461,9 @@ static int order_hits(const void *lhs,const void *rhs) {
     return a->rs-b->rs;
 }
 
+/** A fitted alignment: time factor a, offset b and pitch shift k. */
 struct Model { double a,b,k; };
+/** Hits that agree with a Model: count, first and last query hop, and error. */
 struct Support {
     size_t n;
     uint32_t first,last;

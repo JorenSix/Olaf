@@ -1,4 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+/**
+ * @file olaf_diagnostics.c
+ *
+ * @brief Print spectra, peaks and fingerprints of a file without opening a database.
+ */
+
 #include "olaf_diagnostics.h"
 #include "olaf_spectral_frontend.h"
 #include "olaf_fp_extractor.h"

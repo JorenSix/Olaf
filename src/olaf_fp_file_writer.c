@@ -13,6 +13,13 @@
 
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * @file olaf_fp_file_writer.c
+ *
+ * @brief Writes extracted fingerprints and resource metadata to a CSV cache file.
+ */
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <inttypes.h>

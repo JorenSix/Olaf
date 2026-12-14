@@ -1,1 +1,1 @@
-../../../src/hash-table.h
+../../../src/vendored/c-algorithms/hash-table.h

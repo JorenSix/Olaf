@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 py-modules = ["olaf"]
 
 [tool.uv]
-cache-keys = [{file = "pyproject.toml"}, {file = "setup.py"}, {file = "build_cffi.py"}, {file = "../../src/*.h"}]
+cache-keys = [{file = "pyproject.toml"}, {file = "setup.py"}, {file = "build_cffi.py"}, {file = "../../src/*.h"}, {file = "../../src/vendored/*/*.h"}]
 
 [project]
 name = "python-wrapper"

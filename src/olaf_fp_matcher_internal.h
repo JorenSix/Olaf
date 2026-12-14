@@ -1,3 +1,9 @@
+/**
+ * @file olaf_fp_matcher_internal.h
+ *
+ * @brief Private matcher state shared with the stream processor; keeps Olaf_FP_Matcher opaque in the public API.
+ */
+
 #ifndef OLAF_FP_MATCHER_INTERNAL_H
 #define OLAF_FP_MATCHER_INTERNAL_H
 #include "olaf_fp_matcher.h"

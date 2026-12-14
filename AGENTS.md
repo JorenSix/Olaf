@@ -13,7 +13,9 @@ and the README in the target you are changing. Run commands from the repository 
   `olaf_cli_session.zig` checks extraction profiles and dispatches to the C pipelines.
 - Preserve the default FFT triplets and legacy pair hashes. The FFT path uses
   `olaf_stream_processor.c`. Gabor presets use `olaf_gabor.c` and `olaf_geometry.c`.
-  Preserve the pinned files and attribution in `src/gbr/`. Both paths share PFFFT.
+  Both paths share PFFFT. Third-party code lives in `src/vendored/`
+  (LMDB, PFFFT, c-algorithms, gbr): keep pinned files and attribution, and add new
+  include dirs to every build listed in its README.
 - Check database and cache compatibility before changing extraction or packing.
   Update defaults, CLI mapping, JSON schema, example and parity tests together.
   Desktop uses LMDB. Embedded and classic browser matching use in-memory fingerprints.

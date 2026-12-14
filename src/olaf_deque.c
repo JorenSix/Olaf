@@ -13,6 +13,13 @@
 
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.s
+
+/**
+ * @file olaf_deque.c
+ *
+ * @brief Double ended queue on top of the vendored c-algorithms queue.
+ */
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>

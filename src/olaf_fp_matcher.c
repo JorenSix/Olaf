@@ -13,6 +13,13 @@
 
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * @file olaf_fp_matcher.c
+ *
+ * @brief Matches query fingerprints against the database and reports aligned matches.
+ */
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdbool.h>

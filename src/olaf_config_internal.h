@@ -1,3 +1,9 @@
+/**
+ * @file olaf_config_internal.h
+ *
+ * @brief Private constructor checks that validate the configuration fields each component uses.
+ */
+
 #ifndef OLAF_CONFIG_INTERNAL_H
 #define OLAF_CONFIG_INTERNAL_H
 

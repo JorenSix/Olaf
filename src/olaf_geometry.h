@@ -95,6 +95,8 @@ bool olaf_triplet_decode(uint64_t key, struct Olaf_Triplet *);
 typedef struct Olaf_Alignment Olaf_Alignment;
 
 /**
+ * Best alignment of a query with one reference recording.
+ *
  * Reference hop = time_factor times query hop plus offset.
  * Faster query playback gives a time factor greater than one. The pitch
  * factor changes independently when the query pitch is shifted.

@@ -7,7 +7,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = [
-    "hash-table", "pffft", "queue", "olaf_deque",
+    "vendored/c-algorithms/hash-table", "vendored/pffft/pffft", "vendored/c-algorithms/queue", "olaf_deque",
     "olaf_max_filter_perceptual_van_herk", "olaf_config", "olaf_db_id",
     "olaf_ep_extractor", "olaf_fp_db_writer_cache", "olaf_fp_file_writer",
     "olaf_fp_extractor", "olaf_fp_matcher", "olaf_reader_stream",
@@ -22,7 +22,7 @@ def run(argv):
 
 def main():
     flags = [os.environ.get("CC", "clang"), "-std=gnu11", "-O1", "-g",
-             "-DNDEBUG", "-Isrc", "-fno-omit-frame-pointer",
+             "-DNDEBUG", "-Isrc", "-Isrc/vendored/lmdb", "-Isrc/vendored/pffft", "-Isrc/vendored/c-algorithms", "-fno-omit-frame-pointer",
              "-fno-sanitize-recover=all", "-fsanitize=address,undefined"]
     with tempfile.TemporaryDirectory(prefix="olaf-config-sanitizers-") as folder:
         tmp = Path(folder)
@@ -30,7 +30,7 @@ def main():
             variant = flags + (["-DPFFFT_SIMD_DISABLE", "-U__ARM_NEON"] if scalar else [])
             objects = []
             for name in SOURCES:
-                obj = tmp / f"{name}.o"
+                obj = tmp / f"{Path(name).name}.o"
                 run(variant + ["-include", "support/test/olaf_config_alloc.h", "-c", f"src/{name}.c", "-o", str(obj)])
                 objects.append(str(obj))
             exe = tmp / "config-tests"

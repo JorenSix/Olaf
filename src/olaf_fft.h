@@ -1,4 +1,8 @@
-
+/**
+ * @file olaf_fft.h
+ *
+ * @brief Windowed forward FFT on audio blocks, backed by PFFFT.
+ */
 
 #ifndef OLAF_FFT_H
 #define OLAF_FFT_H

@@ -14,6 +14,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+
+/**
+ * @file olaf_wasm.c
+ *
+ * @brief WebAssembly entry points for the browser matcher with an in-memory database.
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>

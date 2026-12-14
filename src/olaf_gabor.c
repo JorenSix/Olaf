@@ -1,4 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+/**
+ * @file olaf_gabor.c
+ *
+ * @brief Desktop Gabor pipeline for files and live PCM streams.
+ */
+
 #include "olaf_gabor.h"
 #ifdef OLAF_GABOR
 #include <inttypes.h>

@@ -13,6 +13,13 @@
 
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * @file olaf_config.c
+ *
+ * @brief Default configurations, runtime settings and configuration lifetime.
+ */
+
 #include <stdbool.h>
 #include <stdlib.h>
 #include <stdio.h>

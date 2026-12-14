@@ -15,7 +15,7 @@ def main():
     parser.add_argument("--sanitize", action="store_true", help="enable address and undefined behavior checks")
     args = parser.parse_args()
     flags = shlex.split(os.environ.get("CC", "cc")) + [
-        "-std=gnu11", "-O1", "-g", "-UNDEBUG", "-pthread", "-Isrc",
+        "-std=gnu11", "-O1", "-g", "-UNDEBUG", "-pthread", "-Isrc", "-Isrc/vendored/lmdb", "-Isrc/vendored/pffft", "-Isrc/vendored/c-algorithms",
     ]
     if args.sanitize:
         flags += ["-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"]
@@ -36,11 +36,11 @@ def main():
         folders = [tmp / "profiled", tmp / "legacy"]
         for folder in folders:
             folder.mkdir()
-        check("db_geometry", ["src/olaf_db.c", "src/mdb.c", "src/midl.c"], argv=folders)
-        spectral = ["src/olaf_spectral_frontend.c", "src/olaf_log_peaks.c", "src/pffft.c"]
+        check("db_geometry", ["src/olaf_db.c", "src/vendored/lmdb/mdb.c", "src/vendored/lmdb/midl.c"], argv=folders)
+        spectral = ["src/olaf_spectral_frontend.c", "src/olaf_log_peaks.c", "src/vendored/pffft/pffft.c"]
         check("spectral", spectral)
-        check("spectral", [*spectral, *sorted((ROOT / "src/gbr/src").glob("*.c"))],
-              ["-DOLAF_GABOR", "-Isrc/gbr/src"])
+        check("spectral", [*spectral, *sorted((ROOT / "src/vendored/gbr/src").glob("*.c"))],
+              ["-DOLAF_GABOR", "-Isrc/vendored/gbr/src"])
 
 
 if __name__ == "__main__":

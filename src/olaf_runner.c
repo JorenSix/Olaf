@@ -1,3 +1,9 @@
+/**
+ * @file olaf_runner.c
+ *
+ * @brief Shared setup and teardown for the query, store, delete and print commands.
+ */
+
 #include "olaf_config.h"
 #include "olaf_config_internal.h"
 #include "olaf_runner.h"

@@ -13,6 +13,13 @@
 
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * @file olaf_db.c
+ *
+ * @brief Persistent LMDB-backed fingerprint database for desktop builds; implements olaf_db.h.
+ */
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
@@ -36,6 +43,7 @@
 #endif
 #include <errno.h>
 
+/** File system identity of a database folder, used to share one environment. */
 struct Olaf_DB_Identity{
 #ifdef _WIN32
 	DWORD volume;
@@ -47,6 +55,7 @@ struct Olaf_DB_Identity{
 #endif
 };
 
+/** Reference-counted LMDB environment shared by all handles on the same folder. */
 struct Olaf_DB_Environment{
 	struct Olaf_DB_Identity identity;
 	char *path;

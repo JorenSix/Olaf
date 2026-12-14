@@ -76,7 +76,7 @@ pub fn build(b: *std.Build) void {
         .name = "olaf_writer_safety",
         .root_module = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true }),
     });
-    writer_test.root_module.addIncludePath(b.path("src"));
+    addSrcIncludes(writer_test.root_module, b);
     writer_test.root_module.addCSourceFiles(.{
         .files = &.{ "support/test/olaf_fp_db_writer_tests.c", "src/olaf_fp_db_writer.c" },
         .flags = &.{ "-std=gnu11", "-UNDEBUG" },
@@ -88,9 +88,9 @@ pub fn build(b: *std.Build) void {
         .name = "olaf_db_concurrency",
         .root_module = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true }),
     });
-    db_helper.root_module.addIncludePath(b.path("src"));
+    addSrcIncludes(db_helper.root_module, b);
     db_helper.root_module.addCSourceFiles(.{
-        .files = &.{ "support/test/olaf_db_concurrency_tests.c", "src/olaf_db.c", "src/mdb.c", "src/midl.c" },
+        .files = &.{ "support/test/olaf_db_concurrency_tests.c", "src/olaf_db.c", "src/vendored/lmdb/mdb.c", "src/vendored/lmdb/midl.c" },
         .flags = &.{ "-std=gnu11", "-DOLAF_DB_TESTING", "-UNDEBUG" },
     });
     if (target.result.os.tag != .windows) db_helper.root_module.linkSystemLibrary("pthread", .{});
@@ -112,7 +112,7 @@ pub fn build(b: *std.Build) void {
         .name = "olaf_config_safety",
         .root_module = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true }),
     });
-    config_test.root_module.addIncludePath(b.path("src"));
+    addSrcIncludes(config_test.root_module, b);
     config_test.root_module.addCSourceFile(.{ .file = b.path("support/test/olaf_config_tests.c"), .flags = &.{ "-std=gnu11", "-DNDEBUG" } });
     const config_flags = &.{ "-std=gnu11", "-DNDEBUG", "-include", "support/test/olaf_config_alloc.h" };
     addCoreSources(config_test, b, config_flags, false, false);
@@ -127,7 +127,7 @@ pub fn build(b: *std.Build) void {
     if (gabor) {
         const spectral = b.addExecutable(.{ .name = "spectral_tests", .root_module = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true }) });
         addGabor(spectral, b, &cflags);
-        spectral.root_module.addCSourceFiles(.{ .files = &.{ "support/test/olaf_spectral_tests.c", "src/olaf_spectral_frontend.c", "src/pffft.c" }, .flags = &(cflags ++ .{"-UNDEBUG"}) });
+        spectral.root_module.addCSourceFiles(.{ .files = &.{ "support/test/olaf_spectral_tests.c", "src/olaf_spectral_frontend.c", "src/vendored/pffft/pffft.c" }, .flags = &(cflags ++ .{"-UNDEBUG"}) });
         const run_spectral = b.addRunArtifact(spectral);
         b.step("test-spectral", "Test FFT and gbr streaming").dependOn(&run_spectral.step);
         test_step.dependOn(&run_spectral.step);
@@ -174,7 +174,7 @@ pub fn build(b: *std.Build) void {
 
             tests.root_module.addImport("olaf_c", test_c);
             tests.root_module.addIncludePath(b.path("targets/cli"));
-            tests.root_module.addIncludePath(b.path("src"));
+            addSrcIncludes(tests.root_module, b);
             tests.root_module.addIncludePath(b.path("support/test"));
             tests.root_module.addImport("olaf_rest", restModule(b, target, optimize));
             tests.root_module.addOptions("functional_options", test_options);
@@ -229,12 +229,13 @@ fn webModule(b: *std.Build) *std.Build.Step.Compile {
     web.entry = .disabled;
     web.wasi_exec_model = .reactor;
     web.root_module.export_symbol_names = &.{ "malloc", "free" };
+    addSrcIncludes(web.root_module, b);
     web.root_module.addCSourceFiles(.{
         .files = &.{
             "src/olaf_wasm.c",
-            "src/pffft.c",
-            "src/hash-table.c",
-            "src/queue.c",
+            "src/vendored/pffft/pffft.c",
+            "src/vendored/c-algorithms/hash-table.c",
+            "src/vendored/c-algorithms/queue.c",
             "src/olaf_deque.c",
             "src/olaf_max_filter_perceptual_van_herk.c",
             "src/olaf_ep_extractor.c",
@@ -272,9 +273,9 @@ fn inspectorModule(b: *std.Build) *std.Build.Step.Compile {
             "src/olaf_wasm_inspector.c",
             "src/olaf_spectral_frontend.c",
             "src/olaf_geometry.c",
-            "src/pffft.c",
-            "src/hash-table.c",
-            "src/queue.c",
+            "src/vendored/pffft/pffft.c",
+            "src/vendored/c-algorithms/hash-table.c",
+            "src/vendored/c-algorithms/queue.c",
             "src/olaf_deque.c",
             "src/olaf_max_filter_perceptual_van_herk.c",
             "src/olaf_ep_extractor.c",
@@ -287,17 +288,30 @@ fn inspectorModule(b: *std.Build) *std.Build.Step.Compile {
     return inspector;
 }
 
+/// Olaf's own headers plus the vendored ones they include by name
+/// (`pffft.h`, `hash-table.h`, `queue.h`, `lmdb.h`). See src/vendored/README.md.
+const src_include_dirs = [_][]const u8{
+    "src",
+    "src/vendored/lmdb",
+    "src/vendored/pffft",
+    "src/vendored/c-algorithms",
+};
+
+fn addSrcIncludes(module: *std.Build.Module, b: *std.Build) void {
+    for (src_include_dirs) |dir| module.addIncludePath(b.path(dir));
+}
+
 const gabor_sources = [_][]const u8{
-    "src/gbr/src/gbr_analyze.c",
-    "src/gbr/src/gbr_analyzer.c",
-    "src/gbr/src/gbr_fft.c",
-    "src/gbr/src/gbr_grid.c",
-    "src/gbr/src/gbr_kernel.c",
-    "src/gbr/src/gbr_math.c",
-    "src/gbr/src/gbr_olaf_fft.c",
-    "src/gbr/src/gbr_resample.c",
-    "src/gbr/src/gbr_scale.c",
-    "src/gbr/src/gbr_vector.c",
+    "src/vendored/gbr/src/gbr_analyze.c",
+    "src/vendored/gbr/src/gbr_analyzer.c",
+    "src/vendored/gbr/src/gbr_fft.c",
+    "src/vendored/gbr/src/gbr_grid.c",
+    "src/vendored/gbr/src/gbr_kernel.c",
+    "src/vendored/gbr/src/gbr_math.c",
+    "src/vendored/gbr/src/gbr_olaf_fft.c",
+    "src/vendored/gbr/src/gbr_resample.c",
+    "src/vendored/gbr/src/gbr_scale.c",
+    "src/vendored/gbr/src/gbr_vector.c",
 
     "src/olaf_log_peaks.c",
 };
@@ -307,16 +321,16 @@ fn withGabor(flags: []const []const u8) bool {
 }
 
 fn addGabor(exe: *std.Build.Step.Compile, b: *std.Build, flags: []const []const u8) void {
-    exe.root_module.addIncludePath(b.path("src"));
-    exe.root_module.addIncludePath(b.path("src/gbr/src"));
+    addSrcIncludes(exe.root_module, b);
+    exe.root_module.addIncludePath(b.path("src/vendored/gbr/src"));
     exe.root_module.addCSourceFiles(.{ .files = &gabor_sources, .flags = flags });
 }
 
 // Common sources used by all builds
 const common_sources = [_][]const u8{
-    "src/hash-table.c",
-    "src/pffft.c",
-    "src/queue.c",
+    "src/vendored/c-algorithms/hash-table.c",
+    "src/vendored/pffft/pffft.c",
+    "src/vendored/c-algorithms/queue.c",
     "src/olaf_deque.c",
     "src/olaf_max_filter_perceptual_van_herk.c",
     "src/olaf_config.c",
@@ -333,8 +347,8 @@ const common_sources = [_][]const u8{
 
 // LMDB sources (only for native builds)
 const lmdb_sources = [_][]const u8{
-    "src/mdb.c",
-    "src/midl.c",
+    "src/vendored/lmdb/mdb.c",
+    "src/vendored/lmdb/midl.c",
 };
 
 const desktop_sources = common_sources ++ lmdb_sources ++ .{ "src/olaf_gabor.c", "src/olaf_diagnostics.c", "src/olaf_spectral_frontend.c", "src/olaf_db.c", "src/olaf_fp_db_writer.c" };
@@ -370,7 +384,7 @@ fn bindings(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.built
         .optimize = optimize,
         .link_libc = true,
     });
-    translator.addIncludePath(b.path("src"));
+    for (src_include_dirs) |dir| translator.addIncludePath(b.path(dir));
     if (testing) {
         translator.addIncludePath(b.path("support/test"));
         translator.defineCMacro("OLAF_TEST_BINDINGS", "1");
@@ -388,7 +402,7 @@ fn cliExecutable(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.
         }),
     });
     exe.root_module.addIncludePath(b.path("targets/cli"));
-    exe.root_module.addIncludePath(b.path("src"));
+    addSrcIncludes(exe.root_module, b);
     exe.root_module.addImport("olaf_c", bindings(b, target, optimize, false));
     const zigzag = b.dependency("zigzag", .{ .target = target, .optimize = optimize });
     exe.root_module.addImport("zigzag", zigzag.module("zigzag"));

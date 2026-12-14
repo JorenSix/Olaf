@@ -13,6 +13,13 @@
 
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * @file olaf_db_mem.c
+ *
+ * @brief In-memory fingerprint database for embedded and browser builds; implements olaf_db.h.
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>

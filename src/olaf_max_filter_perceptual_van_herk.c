@@ -13,6 +13,13 @@
 
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * @file olaf_max_filter_perceptual_van_herk.c
+ *
+ * @brief Perceptual max filter with the van Herk/Gil-Werman algorithm, the default implementation.
+ */
+
 #include <assert.h>
 
 #include "olaf_max_filter.h"

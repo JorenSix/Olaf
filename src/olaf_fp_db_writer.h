@@ -30,7 +30,7 @@
 	
 	/**
      * @struct Olaf_FP_DB_Writer
-     * @brief An opaque struct with state information related to the stream processor.
+     * @brief An opaque struct with state information related to the database writer.
      * 
      */
 	/** @typedef Olaf_FP_DB_Writer

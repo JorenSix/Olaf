@@ -9,7 +9,8 @@ ffibuilder = FFI()
 headers = sorted((root / "src").glob("*.h"))
 includes = [f'#include "{header.name}"' for header in headers]
 ffibuilder.set_source("olaf_cffi", "\n".join(includes),
-    include_dirs=[str(root / "src")],
+    # Olaf headers include vendored ones by name; see src/vendored/README.md.
+    include_dirs=[str(root / "src")] + [str(root / "src/vendored" / d) for d in ("lmdb", "pffft", "c-algorithms")],
     libraries=["c", "m", "olaf"],
     library_dirs=[bin_dir],
     runtime_library_dirs=[bin_dir])

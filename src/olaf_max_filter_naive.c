@@ -13,6 +13,13 @@
 
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * @file olaf_max_filter_naive.c
+ *
+ * @brief Naive reference max filter, used in tests.
+ */
+
 #include <stdbool.h>
 
 #include "olaf_max_filter.h"

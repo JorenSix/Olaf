@@ -1,10 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+
+/**
+ * @file olaf_log_peaks.c
+ *
+ * @brief Detects local power maxima on a logarithmic frequency axis.
+ */
+
 #include "olaf_log_peaks.h"
 #include <limits.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
+/** Per-stream peak detector state on a logarithmic frequency axis. */
 struct Olaf_Log_Peaks {
     size_t bins, radius, length, before, after;
     int64_t *indices;

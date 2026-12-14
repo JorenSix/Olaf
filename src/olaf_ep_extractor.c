@@ -13,6 +13,13 @@
 
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * @file olaf_ep_extractor.c
+ *
+ * @brief Event point extraction: spectral peaks on the linear FFT grid.
+ */
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
@@ -23,7 +30,7 @@
 #include "olaf_config_internal.h"
 #include "olaf_max_filter.h"
 
-//state information
+/** Per-stream peak detector state and spectral history. */
 struct Olaf_EP_Extractor{
 	Olaf_Config * config; /**< The Olaf configuration */
 

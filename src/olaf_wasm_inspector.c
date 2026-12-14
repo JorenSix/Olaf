@@ -37,6 +37,7 @@ void olaf_inspect_evidence(uint32_t query_fingerprint, uint32_t reference_finger
 enum Strategy { FFT_TRIPLET, FFT_PAIR, GABOR_PAIR, GABOR_TRIPLET, ROBUST };
 enum { GABOR_WINDOW = 3750, GABOR_BANDS = 24, ROBUST_BANDS = 36 };
 
+/** Analysis state of one inspected file for the selected strategy. */
 struct Olaf_Inspector {
     Olaf_Config *config;
     Olaf_Spectral_Frontend *frontend;
@@ -210,7 +211,8 @@ int olaf_inspect_finish(struct Olaf_Inspector *inspector) {
     return 1;
 }
 
-/* The worker passes four u32s per fingerprint. Only this reactor links the
+/** One reference fingerprint: key halves, frame and recording identifier.
+ * The worker passes four u32s per fingerprint. Only this reactor links the
  * temporary in-memory reference table. Its values match the desktop packing. */
 struct Record { uint32_t low, high, frame, id; };
 struct Olaf_DB { struct Record *records; size_t length; };
@@ -270,6 +272,7 @@ void olaf_db_find_meta_data(Olaf_DB *db, uint32_t *key, Olaf_Resource_Meta_data 
     *meta = (Olaf_Resource_Meta_data){0};
 }
 
+/** Best fixed-offset match of the classic FFT strategies. */
 struct Classic_Result { int count; double offset, start, stop; };
 static struct Classic_Result *classic_result;
 
@@ -312,7 +315,9 @@ static int match_classic(Olaf_Config *c, Olaf_DB *db, const struct Record *query
     return 1;
 }
 
+/** A matched pair of query and reference fingerprint indices. */
 struct Link { uint32_t query, reference; };
+/** Best Gabor alignment with the fingerprint links that support it. */
 struct Gabor_Result {
     Olaf_DB *db;
     struct Olaf_Alignment_Result fit;

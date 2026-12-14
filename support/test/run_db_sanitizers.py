@@ -20,13 +20,13 @@ def main():
     sanitizers = "address,undefined" if args.sanitizer == "address" else "thread"
     flags = [os.environ.get("CC", "clang"), "-std=gnu11", "-g", "-O1", "-UNDEBUG",
              "-fno-omit-frame-pointer", "-fno-sanitize-recover=all",
-             f"-fsanitize={sanitizers}", "-pthread", "-Isrc"]
+             f"-fsanitize={sanitizers}", "-pthread", "-Isrc", "-Isrc/vendored/lmdb", "-Isrc/vendored/pffft", "-Isrc/vendored/c-algorithms"]
     with tempfile.TemporaryDirectory(prefix="olaf-db-sanitizers-") as folder:
         tmp = Path(folder)
         writer, helper = tmp / "writer", tmp / "db"
         run(flags + ["support/test/olaf_fp_db_writer_tests.c", "src/olaf_fp_db_writer.c", "-o", str(writer)], cwd=ROOT)
         run(flags + ["-DOLAF_DB_TESTING", "support/test/olaf_db_concurrency_tests.c", "src/olaf_db.c",
-                     "src/mdb.c", "src/midl.c", "-o", str(helper)], cwd=ROOT)
+                     "src/vendored/lmdb/mdb.c", "src/vendored/lmdb/midl.c", "-o", str(helper)], cwd=ROOT)
         run([str(writer)])
         a, b, separate, missing = [tmp / name for name in ("a", "b", "separate", "missing")]
         for path in (a, b, separate, missing):

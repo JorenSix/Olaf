@@ -13,6 +13,13 @@
 
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * @file olaf_fft.c
+ *
+ * @brief Windowed forward FFT on audio blocks, backed by PFFFT.
+ */
+
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>

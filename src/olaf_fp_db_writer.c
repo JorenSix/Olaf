@@ -13,6 +13,13 @@
 
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * @file olaf_fp_db_writer.c
+ *
+ * @brief Buffers extracted fingerprints and writes them to the LMDB database.
+ */
+
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>

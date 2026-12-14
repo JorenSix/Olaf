@@ -50,8 +50,8 @@ LABEL org.opencontainers.image.title="Olaf" \
 COPY --from=ffmpeg /rootfs/ /
 COPY --from=builder /src/zig-out/bin/olaf /usr/local/bin/olaf
 COPY LICENSE /usr/share/licenses/olaf/LICENSE
-COPY src/gbr/LICENSE src/gbr/NOTICE /usr/share/licenses/olaf/gbr/
-COPY src/LMDB-LICENSE src/LMDB-COPYRIGHT /usr/share/licenses/olaf/
+COPY src/vendored/gbr/LICENSE src/vendored/gbr/NOTICE /usr/share/licenses/olaf/gbr/
+COPY src/vendored/lmdb/LMDB-LICENSE src/vendored/lmdb/LMDB-COPYRIGHT /usr/share/licenses/olaf/
 COPY targets/docker/olaf_config.json /usr/local/bin/olaf_config.json
 ENV HOME=/data PATH=/usr/local/bin SSL_CERT_FILE=/etc/ssl/cert.pem
 USER 65532:65532

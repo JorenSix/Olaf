@@ -1,1 +1,1 @@
-../../../src/pffft.c
+../../../src/vendored/pffft/pffft.c

@@ -1,27 +1,28 @@
 #!/usr/bin/env python3
 
 # small helper script to link to source files in a way expected
-# by the arduino IDE
+# by the arduino IDE. Paths are relative to src/; the links are flat because
+# Arduino only compiles files in the sketch folder.
 
 import os
 import sys
 
 SOURCE_FILES = [
-    "hash-table.c",
+    "vendored/c-algorithms/hash-table.c",
     "olaf_config.c",
     "olaf_db_mem.c",
     "olaf_ep_extractor.c",
     "olaf_fp_extractor.c",
     "olaf_fp_matcher.c",
     "olaf_max_filter_perceptual_van_herk.c",
-    "pffft.c",
+    "vendored/pffft/pffft.c",
 ]
 
 HEADER_FILES = [
     "olaf_config_internal.h",
     "olaf_resource_meta_data.h",
     "olaf_fp_matcher_internal.h",
-    "hash-table.h",
+    "vendored/c-algorithms/hash-table.h",
     "olaf_config.h",
     "olaf_db.h",
     "olaf_db_mem_pack.h",
@@ -31,11 +32,14 @@ HEADER_FILES = [
     "olaf_fp_ref_mem.h",
     "olaf_max_filter.h",
     "olaf_window.h",
-    "pffft.h",
+    "vendored/pffft/pffft.h",
 ]
 
 
 def link(target, link_path):
+    if os.path.islink(link_path) and os.readlink(link_path) != target:
+        # a source moved (e.g. into src/vendored/): repoint the stale link
+        os.remove(link_path)
     if os.path.islink(link_path) or os.path.exists(link_path):
         # idempotent: a re-run should not fail on links it already made
         return
@@ -58,12 +62,13 @@ def main():
         open(os.path.join(folder, "%s.ino" % folder), "a").close()
 
     for header_file in HEADER_FILES:
-        link(os.path.join("../../../src", header_file), os.path.join(folder, header_file))
+        link(os.path.join("../../../src", header_file),
+             os.path.join(folder, os.path.basename(header_file)))
 
     for source_file in SOURCE_FILES:
         link(
             os.path.join("../../../src", source_file),
-            os.path.join(folder, "%spp" % source_file),
+            os.path.join(folder, "%spp" % os.path.basename(source_file)),
         )
 
 
