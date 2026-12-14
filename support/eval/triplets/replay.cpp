@@ -40,13 +40,38 @@ U key(Peak a, Peak b, Peak c, int mode) {
     prefix |= U(3 * left / t) << 3;
   if (mode == 4)
     prefix |= U(left / 5) << 3;
+  // Three unused bits immediately above the order flags. The default
+  // adjacent gaps are 2..33 hops, so each code fits without truncation.
+  if (mode == 11 || mode == 12)
+    prefix |= U((left - 2) / (mode == 11 ? 8 : 4)) << 3;
+  if (mode == 13 || mode == 14)
+    prefix |= U((mode == 13 ? 4 : 8) * left / t) << 3;
+  if (mode == 15)
+    prefix |= U(abs(2 * left - t) / 4) << 3;
+  if (mode == 16)
+    prefix |= U(min(left, t - left) / 5) << 3;
+  // Replace the sign flag so that nearly equal gaps share one code.
+  if (mode >= 17 && mode <= 22) {
+    prefix &= ~(U(1) << 6);
+    int diff = 2 * left - t;
+    int margin = mode == 17   ? 2
+                 : mode == 18 ? 4
+                 : mode == 19 ? 8
+                 : mode == 20 ? t / 3
+                 : mode == 21 ? t / 5
+                              : t / 2;
+    prefix |= U((diff > margin) - (diff < -margin) + 1) << 3;
+  }
+  // A single extra bit distinguishes strongly asymmetric triplets.
+  if (mode >= 23 && mode <= 25)
+    prefix |= U(abs(2 * left - t) >= (mode - 19) * 4) << 3;
   int scale = (mode == 6 || mode == 8) ? 4 : 2;
   auto bin = [&](Peak p) { return int(round((p.k + p.x) * scale)); };
   int f = mode >= 5 && mode <= 8 ? bin(a) : mode == 1 ? a.k : a.k / 2;
   int step = mode == 2 ? 2 : mode == 3 ? 1 : 4;
   int d = mode >= 7 && mode <= 8 ? abs(bin(b) - bin(a)) : x / step;
   int e = mode >= 7 && mode <= 8 ? abs(bin(c) - bin(b)) : y / step;
-  if (mode == 0 || mode == 4 || mode == 9 || mode == 10)
+  if (mode == 0 || mode == 4 || mode == 9 || mode >= 10)
     prefix |= (U(f) << 8) | (U(d) << 16) | (U(e) << 22);
   else
     prefix |= (U(f) << 8) | (U(d) << 19) | (U(e) << 29);
@@ -238,11 +263,13 @@ int main(int argc, char **argv) {
     for (auto [k, t] : extract(file, p.store, p, stats))
       index.emplace_back(k, ((t / 512) << 32) | id);
   }
-  U bytes = argc > 10 ? lmdb(index, argv[10]) : 0;
+  const bool pressure = argc == 11 && string(argv[10]) == "--pressure";
+  const bool persist = argc > 10 && !pressure;
+  U bytes = persist ? lmdb(index, argv[10]) : 0;
   sort(index.begin(), index.end());
   index.erase(unique(index.begin(), index.end()), index.end());
   double seconds = chrono::duration<double>(Clock::now() - start).count();
-  U packed = argc > 10 ? compact(index, string(argv[10]) + "/packed") : 0;
+  U packed = persist ? compact(index, string(argv[10]) + "/packed") : 0;
   U keys = 0, largest = 0, pairs = 0;
   double entropy = 0;
   for (size_t i = 0, j; i < index.size(); i = j) {
@@ -273,6 +300,7 @@ int main(int argc, char **argv) {
       int first = -1, latest = -1, lastWeight = 0;
     };
     unordered_map<U, Vote> votes;
+    U unrelated = 0;
     int visits = 0, full = 0;
     // Group repeated batches by (frame, bin) for exact anchor counting.
     const bool independent = p.search == 4 || p.search == 5 || p.search == 7;
@@ -288,6 +316,11 @@ int main(int argc, char **argv) {
         hi = min(hi, k | mask);
       }
       auto it = lower_bound(index.begin(), index.end(), Entry{lo, 0});
+      // Diagnostic only. Account for the entire range before the result
+      // buffer truncates it. Exclude all offsets of the source recording.
+      if (pressure)
+        for (auto hit = it; hit != index.end() && hit->first <= hi; ++hit)
+          unrelated += uint32_t(hit->second) != uint32_t(expected);
       if (index.end() - it > 2000 && it[2000].first <= hi) {
         full++;
         if (p.search == 2)
@@ -337,6 +370,8 @@ int main(int argc, char **argv) {
         winner = uint32_t(code);
         delta = v.delta;
       }
+    if (pressure)
+      cout << unrelated << " ";
     cout << file << " " << expected << " " << offset << " " << winner << " "
          << delta << " " << top << " " << fps.size() << " " << visits << " "
          << full << " "

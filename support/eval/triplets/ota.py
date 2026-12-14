@@ -7,10 +7,10 @@ from pathlib import Path
 import tempfile
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
-from sweep import BASE, metrics
+from sweep import BASE, metrics, classify
 
 
-def session(root, source, voting=False):
+def session(root, source, voting=False, timing=False):
     captures = [q for q in json.loads(source.read_text()) if q["effect"] == "original"]
     refs = [
         r
@@ -38,6 +38,10 @@ def session(root, source, voting=False):
             for policy in variants()
             if policy[-1] in (0, 9, 10)
         ]
+    if timing:
+        from timing import variants
+
+        policies = list(variants())
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         out = Path(tmp)
 
@@ -95,6 +99,10 @@ def session(root, source, voting=False):
                     ota=metrics(rows[len(captures) :], votes),
                 )
             )
+            if timing:
+                result[-1]["decisions"] = [
+                    classify(row, votes) for row in rows[len(captures) :]
+                ]
         return dict(references=len(refs), captures=len(captures), results=result)
 
 
@@ -102,12 +110,14 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("root", type=Path)
     p.add_argument("captures", nargs="+", type=Path)
-    p.add_argument("--voting", action="store_true")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--voting", action="store_true")
+    group.add_argument("--timing", action="store_true")
     args = p.parse_args()
     print(
         json.dumps(
             [
-                session(args.root.resolve(), f.resolve(), args.voting)
+                session(args.root.resolve(), f.resolve(), args.voting, args.timing)
                 for f in args.captures
             ],
             indent=2,

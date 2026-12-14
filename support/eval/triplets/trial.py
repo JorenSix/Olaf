@@ -6,7 +6,8 @@ from pathlib import Path
 import subprocess
 
 
-def build(root, adaptive, compact=False):
+def build(root, adaptive, compact=False, tail24=False):
+    compact = compact or tail24
     adaptive = adaptive or compact
     root.mkdir(exist_ok=False)
     archive = subprocess.check_output(["git", "archive", "HEAD"])
@@ -47,6 +48,13 @@ def build(root, adaptive, compact=False):
             "x < 0.5f*y || y < 0.5f*x",
             "x < 0.6f*y || y < 0.6f*x",
         )
+    if tail24:
+        edit(
+            "src/olaf_fp_extractor.c",
+            "return hash;",
+            """if (abs((t2 - t1) - (t3 - t2)) >= 24) hash |= UINT64_C(1) << 9;
+    return hash;""",
+        )
     config = "targets/cli/olaf_cli_config.zig"
     if compact:
         edit(config, "min_match_time_diff: f32 = 0", "min_match_time_diff: f32 = 1")
@@ -70,5 +78,6 @@ if __name__ == "__main__":
     p.add_argument("root", type=Path)
     p.add_argument("--adaptive", action="store_true")
     p.add_argument("--compact", action="store_true")
+    p.add_argument("--tail24", action="store_true")
     args = p.parse_args()
-    build(args.root, args.adaptive, args.compact)
+    build(args.root, args.adaptive, args.compact, args.tail24)

@@ -208,3 +208,57 @@ Use the same CLI with fft_baseline.py --evaluate-only as above. For the
 500-work checkpoint take the first 400 accepted distractors from the
 seed-5042 run. Pass --compact-only to voting.py for just the control and
 compact policy. Read threshold 6 for the control and 4 for compact.
+
+## Timing precision and collision pressure
+
+[Timing results](timing_results.json) include 17 alternative timing codes
+and two controls on 100 and 500 references, plus five 5k replays on hebe.
+All comparisons use the same 9747.143 seconds of query audio. The diagnostic
+counts occurrences from other recording IDs across the entire lookup range
+before truncation. All hits count for held-out queries. Recognition still
+uses the configured default 2000-result limit. The additional diagnostic
+scan is offline only. Counts include repeated music across recordings.
+
+| 5k replay | Unrelated hits/s | Truncated ranges | Identified /800 | Localized /800 | FP /200 | Physical TP /38 |
+|---|---:|---:|---:|---:|---:|---:|
+| Default | 9983 | 10110 | 746 | 698 | 38 | 29 |
+| Compact | 5206 | 4241 | 745 | 698 | 29 | 30 |
+| Compact + tail24 | 4413 | 3081 | 742 | 696 | 25 | 29 |
+| Compact + thirds | 3241 | 1573 | 738 | 694 | 20 | 28 |
+| Compact + imbalance4 | 954 | 83 | 700 | 664 | 5 | 24 |
+
+Physical TP comes from separate paired playback sessions with small indexes.
+All five had one false positive among 11 held-out captures. Default and
+tail24 decisions agreed on every capture. Compact recovered one more.
+The physical sample was used for screening and cannot establish equivalence.
+
+The timing variants keep the compact selector and frequency fields. Modes
+11–12 bucket the first gap in 8 or 4 hops starting at two. Modes 10, 13
+and 14 quantize its share of total duration into thirds, quarters or
+eighths. Modes 15–16 encode the absolute gap difference in four-hop
+steps or the shorter gap in five-hop steps. Modes 17–22 replace gap
+ordering with three categories centered on equal gaps. Modes 23–25
+keep the order flag and set one spare bit when the absolute difference
+reaches 16, 20 or 24 hops. At 8 ms per hop, tail24 tests 192 ms.
+This needs only integer arithmetic and no additional storage fields.
+Experimental keys require rebuilding indexes. Do not mix trial binaries
+with production indexes or fingerprint caches.
+
+To reproduce, rebuild the helpers and use the same fixture as above.
+The optional --modes filter selects hash IDs including 0 for both controls.
+The fixture file can be reduced to the fixture digest and each case's
+file, kind, start and samples when moving between machines.
+
+```sh
+python3 -B "$lab/timing.py" "$work/replay" "$fixture/manifest.json" "$work/100" "$work/500"
+python3 -B "$lab/timing.py" "$work/replay" "$fixture/manifest.json" "$work/5000" --modes 0 10 15 25
+python3 -B "$lab/ota.py" --timing "$work" /path/to/session/captures.json
+python3 -B "$lab/trial.py" "$work/tail-cli" --tail24
+REPLAY="$work/replay" python3 -B "$lab/test_timing.py"
+```
+
+The isolated tail24 CLI on 100 references measured .1193 MB/minute
+(23281664 bytes), 696 localized, 742 correctly identified, 69/80 simulated
+acoustic hits and zero held-out accepts. The one-point recording recall
+allowance is exhausted. At 5k, 25 of 200 negatives still matched. Keep
+the default pending further validation.
