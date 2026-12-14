@@ -139,3 +139,72 @@ thresholds. Six votes costs adaptive 11 recording identifications relative
 to the control, beyond the eight allowed. Inspect potential duplicate
 material among new hits before drawing population-level conclusions.
 These are screening counts and do not establish 300k capacity.
+
+## Voting and memory-constrained selection
+
+[CLI and physical results](compact.json) and [28 replay variants per cohort](voting.jsonl)
+use the same cached inputs as the preceding experiments. Both replay cohorts
+ran locally in this comparison. Unordered vote ties can change across hosts.
+
+The compact trial keeps the existing two best reference triplets and drops
+the weaker if its target magnitude product is below 60% of the stronger.
+The query retains four probes. Keep coarse frequency fields, clamp the
+search to ±3 frames and require four votes spanning one second of reference
+time. This uses the existing first and last timestamps. The extra score
+comparison runs only when indexing. No additional persistent fields,
+buffers, hash tables or query probes are required. The experimental CLI
+changes only a disposable build. ESP32 uses pairs with a different hop
+and already has the four-vote and one-second settings. The physical tests
+use desktop triplet replay, not device measurements.
+
+| Measurement | Default | Compact |
+|---|---:|---:|
+| CLI MB/min, one writer | .1687 | .1209 |
+| Stored fingerprints generated | 305589 | 223748 |
+| Query fingerprints | 406468 | 406468 |
+| CLI localized /800 | 699 | 700 |
+| CLI correct recording /800 | 750 | 746 |
+| CLI held-out accepts /200 | 1 | 0 |
+| Simulated acoustic /80 | 68 | 69 |
+| Tempo /80 | 53 | 49 |
+| Physical replay /38 | 29 | 30 |
+| Physical held-out accepts /11 | 1 | 1 |
+| Local 500 replay localized /800 | 699 | 699 |
+| Local 500 replay correct recording /800 | 749 | 746 |
+| Local 500 replay held-out accepts /200 | 6 | 6 |
+| Local 500 replay visits | 8994118 | 4694163 |
+
+The one-second threshold precludes matches spanning less than one second.
+The shortest clean tests were 3 seconds. Keep the candidate experimental
+pending larger cohorts and independent validation. Reduced visits measure
+candidate pressure, not RAM or CPU savings on hardware.
+
+Replay-only search modes 4 and 5 group query anchors by frame and frequency
+bin and count each once per recording and offset. Mode 5 additionally
+requires a 32-hop span. Mode 6 skips ranges over 32 postings. Mode 8 weights
+each hit by 4, 3, 2 or 1 for ranges of at most 4, 16, 64 or more postings.
+Mode 7 takes the strongest such weight per anchor. Modes 9 and 10 use
+ordinary votes with minimum reference spans of 32 and 125 hops. Hash 10
+adds the middle point's relative time in thirds. These screening modes
+use desktop scratch. They do not enter the embedded build.
+
+On 500 works with the earlier adaptive 1–2/6 selector, five distinct
+anchors removed all six control false positives but lost ten recording
+identifications. Skipping frequent ranges at five votes lost 25.
+Weighted anchor support at ten quarter votes identified 757 with six
+false positives but adds bookkeeping and requires more query probes.
+The compact trial prioritizes the simpler existing time check.
+
+After preparing the cohorts above, reproduce from the repository root.
+
+```sh
+python3 -B "$lab/voting.py" "$work" 100 500 > "$work/voting.jsonl"
+python3 -B "$lab/ota.py" --voting "$work" /path/to/session/captures.json
+python3 -B "$lab/trial.py" "$work/compact-cli" --compact
+python3 -B "$lab/measure_store.py" "$work/compact-cli/zig-out/bin/olaf" "$fixture"
+```
+
+Use the same CLI with fft_baseline.py --evaluate-only as above. For the
+500-work checkpoint take the first 400 accepted distractors from the
+seed-5042 run. Pass --compact-only to voting.py for just the control and
+compact policy. Read threshold 6 for the control and 4 for compact.

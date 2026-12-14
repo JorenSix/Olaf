@@ -1,0 +1,905 @@
+{
+  "binary": "a231bf67fc32173e5740c4b3e21b7e5bce464b35c48b458d7d11370eb84b4815",
+  "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1",
+  "bytes": 23609344,
+  "mb_min": 0.12094058312348438,
+  "summary": {
+    "false_positive_rate": 0.0,
+    "fn": 100,
+    "fp": 0,
+    "no_hit": 54,
+    "queries": 1000,
+    "query_fingerprints": 406468,
+    "recall": 0.875,
+    "recording_recall": 0.9325,
+    "tn": 200,
+    "tp": 700,
+    "wrong_offset": 46,
+    "wrong_work": 0
+  },
+  "conditions": {
+    "acoustic": {
+      "false_positive_rate": 0.0,
+      "fn": 11,
+      "fp": 0,
+      "no_hit": 11,
+      "queries": 100,
+      "query_fingerprints": 35072,
+      "recall": 0.8625,
+      "recording_recall": 0.8625,
+      "tn": 20,
+      "tp": 69,
+      "wrong_offset": 0,
+      "wrong_work": 0
+    },
+    "clean": {
+      "false_positive_rate": 0.0,
+      "fn": 1,
+      "fp": 0,
+      "no_hit": 0,
+      "queries": 100,
+      "query_fingerprints": 42545,
+      "recall": 0.9875,
+      "recording_recall": 1.0,
+      "tn": 20,
+      "tp": 79,
+      "wrong_offset": 1,
+      "wrong_work": 0
+    },
+    "highpass": {
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "no_hit": 0,
+      "queries": 100,
+      "query_fingerprints": 35890,
+      "recall": 1.0,
+      "recording_recall": 1.0,
+      "tn": 20,
+      "tp": 80,
+      "wrong_offset": 0,
+      "wrong_work": 0
+    },
+    "lowpass": {
+      "false_positive_rate": 0.0,
+      "fn": 1,
+      "fp": 0,
+      "no_hit": 0,
+      "queries": 100,
+      "query_fingerprints": 29487,
+      "recall": 0.9875,
+      "recording_recall": 1.0,
+      "tn": 20,
+      "tp": 79,
+      "wrong_offset": 1,
+      "wrong_work": 0
+    },
+    "mp3": {
+      "false_positive_rate": 0.0,
+      "fn": 1,
+      "fp": 0,
+      "no_hit": 1,
+      "queries": 100,
+      "query_fingerprints": 40901,
+      "recall": 0.9875,
+      "recording_recall": 0.9875,
+      "tn": 20,
+      "tp": 79,
+      "wrong_offset": 0,
+      "wrong_work": 0
+    },
+    "noise": {
+      "false_positive_rate": 0.0,
+      "fn": 5,
+      "fp": 0,
+      "no_hit": 5,
+      "queries": 100,
+      "query_fingerprints": 80270,
+      "recall": 0.9375,
+      "recording_recall": 0.9375,
+      "tn": 20,
+      "tp": 75,
+      "wrong_offset": 0,
+      "wrong_work": 0
+    },
+    "pitch": {
+      "false_positive_rate": 0.0,
+      "fn": 8,
+      "fp": 0,
+      "no_hit": 7,
+      "queries": 100,
+      "query_fingerprints": 41114,
+      "recall": 0.9,
+      "recording_recall": 0.9125,
+      "tn": 20,
+      "tp": 72,
+      "wrong_offset": 1,
+      "wrong_work": 0
+    },
+    "short": {
+      "false_positive_rate": 0.0,
+      "fn": 4,
+      "fp": 0,
+      "no_hit": 4,
+      "queries": 100,
+      "query_fingerprints": 14688,
+      "recall": 0.95,
+      "recording_recall": 0.95,
+      "tn": 20,
+      "tp": 76,
+      "wrong_offset": 0,
+      "wrong_work": 0
+    },
+    "speed": {
+      "false_positive_rate": 0.0,
+      "fn": 38,
+      "fp": 0,
+      "no_hit": 22,
+      "queries": 100,
+      "query_fingerprints": 41589,
+      "recall": 0.525,
+      "recording_recall": 0.725,
+      "tn": 20,
+      "tp": 42,
+      "wrong_offset": 16,
+      "wrong_work": 0
+    },
+    "tempo": {
+      "false_positive_rate": 0.0,
+      "fn": 31,
+      "fp": 0,
+      "no_hit": 4,
+      "queries": 100,
+      "query_fingerprints": 44912,
+      "recall": 0.6125,
+      "recording_recall": 0.95,
+      "tn": 20,
+      "tp": 49,
+      "wrong_offset": 27,
+      "wrong_work": 0
+    }
+  },
+  "indexed_fingerprints": 223748,
+  "indexed_seconds": 11712.9,
+  "seed": 42,
+  "physical_sessions": [
+    {
+      "references": 25,
+      "captures": 30,
+      "results": [
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            0,
+            0,
+            5,
+            33,
+            128,
+            0
+          ],
+          "minimum": 6,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 19,
+            "tn": 6,
+            "fp": 1,
+            "fn": 4,
+            "identified": 19,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            7,
+            0,
+            3,
+            33,
+            128,
+            9
+          ],
+          "minimum": 5,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 19,
+            "tn": 6,
+            "fp": 1,
+            "fn": 4,
+            "identified": 19,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            7,
+            0,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 19,
+            "tn": 6,
+            "fp": 1,
+            "fn": 4,
+            "identified": 19,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            0,
+            3,
+            33,
+            128,
+            9
+          ],
+          "minimum": 5,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 19,
+            "tn": 6,
+            "fp": 1,
+            "fn": 4,
+            "identified": 19,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            0,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 19,
+            "tn": 6,
+            "fp": 1,
+            "fn": 4,
+            "identified": 19,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            9,
+            0,
+            3,
+            33,
+            128,
+            9
+          ],
+          "minimum": 5,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 19,
+            "tn": 6,
+            "fp": 1,
+            "fn": 4,
+            "identified": 19,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            9,
+            0,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 19,
+            "tn": 6,
+            "fp": 1,
+            "fn": 4,
+            "identified": 19,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            6,
+            0,
+            7,
+            0,
+            3,
+            33,
+            128,
+            9
+          ],
+          "minimum": 5,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 19,
+            "tn": 6,
+            "fp": 1,
+            "fn": 4,
+            "identified": 19,
+            "wrong": 0
+          }
+        }
+      ]
+    },
+    {
+      "references": 7,
+      "captures": 9,
+      "results": [
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            0,
+            0,
+            5,
+            33,
+            128,
+            0
+          ],
+          "minimum": 6,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 2,
+            "tn": 2,
+            "fp": 0,
+            "fn": 5,
+            "identified": 2,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            7,
+            0,
+            3,
+            33,
+            128,
+            9
+          ],
+          "minimum": 5,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 1,
+            "tn": 2,
+            "fp": 0,
+            "fn": 6,
+            "identified": 1,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            7,
+            0,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 3,
+            "tn": 2,
+            "fp": 0,
+            "fn": 4,
+            "identified": 3,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            0,
+            3,
+            33,
+            128,
+            9
+          ],
+          "minimum": 5,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 1,
+            "tn": 2,
+            "fp": 0,
+            "fn": 6,
+            "identified": 1,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            0,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 3,
+            "tn": 2,
+            "fp": 0,
+            "fn": 4,
+            "identified": 3,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            9,
+            0,
+            3,
+            33,
+            128,
+            9
+          ],
+          "minimum": 5,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 1,
+            "tn": 2,
+            "fp": 0,
+            "fn": 6,
+            "identified": 1,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            9,
+            0,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 3,
+            "tn": 2,
+            "fp": 0,
+            "fn": 4,
+            "identified": 3,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            6,
+            0,
+            7,
+            0,
+            3,
+            33,
+            128,
+            9
+          ],
+          "minimum": 5,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 2,
+            "tn": 2,
+            "fp": 0,
+            "fn": 5,
+            "identified": 2,
+            "wrong": 0
+          }
+        }
+      ]
+    },
+    {
+      "references": 8,
+      "captures": 10,
+      "results": [
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            0,
+            0,
+            5,
+            33,
+            128,
+            0
+          ],
+          "minimum": 6,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            7,
+            0,
+            3,
+            33,
+            128,
+            9
+          ],
+          "minimum": 5,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            7,
+            0,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            0,
+            3,
+            33,
+            128,
+            9
+          ],
+          "minimum": 5,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            0,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            9,
+            0,
+            3,
+            33,
+            128,
+            9
+          ],
+          "minimum": 5,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            9,
+            0,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          }
+        },
+        {
+          "policy": [
+            2,
+            6,
+            0,
+            7,
+            0,
+            3,
+            33,
+            128,
+            9
+          ],
+          "minimum": 5,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          }
+        }
+      ]
+    }
+  ]
+}

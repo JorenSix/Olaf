@@ -6,7 +6,8 @@ from pathlib import Path
 import subprocess
 
 
-def build(root, adaptive):
+def build(root, adaptive, compact=False):
+    adaptive = adaptive or compact
     root.mkdir(exist_ok=False)
     archive = subprocess.check_output(["git", "archive", "HEAD"])
     subprocess.run(["tar", "-xf", "-", "-C", root], input=archive, check=True)
@@ -39,9 +40,22 @@ def build(root, adaptive):
         }
         if (fp->verbose)""",
         )
+    if compact:
+        edit("src/olaf_features.c", "reader->query ? 6 : 2", "reader->query ? 4 : 2")
+        edit(
+            "src/olaf_fp_extractor.c",
+            "x < 0.5f*y || y < 0.5f*x",
+            "x < 0.6f*y || y < 0.6f*x",
+        )
     config = "targets/cli/olaf_cli_config.zig"
+    if compact:
+        edit(config, "min_match_time_diff: f32 = 0", "min_match_time_diff: f32 = 1")
     edit(config, "search_range: u32 = 5", f"search_range: u32 = {radius}")
-    edit(config, " min_match_count: u32 = 6", f" min_match_count: u32 = {radius + 2}")
+    edit(
+        config,
+        " min_match_count: u32 = 6",
+        f" min_match_count: u32 = {4 if compact else radius + 2}",
+    )
     edit(
         "src/olaf_fp_matcher.c",
         "queryFingerprintHash-range,queryFingerprintHash+range",
@@ -55,5 +69,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("root", type=Path)
     p.add_argument("--adaptive", action="store_true")
+    p.add_argument("--compact", action="store_true")
     args = p.parse_args()
-    build(args.root, args.adaptive)
+    build(args.root, args.adaptive, args.compact)

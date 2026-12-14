@@ -36,6 +36,8 @@ U key(Peak a, Peak b, Peak c, int mode) {
   int x = abs(a.k - b.k), y = abs(c.k - b.k);
   U prefix = (a.k > b.k) | ((b.k > c.k) << 1) | ((c.k > a.k) << 2) |
              ((left > t - left) << 6) | ((x > y) << 7);
+  if (mode == 10)
+    prefix |= U(3 * left / t) << 3;
   if (mode == 4)
     prefix |= U(left / 5) << 3;
   int scale = (mode == 6 || mode == 8) ? 4 : 2;
@@ -44,7 +46,7 @@ U key(Peak a, Peak b, Peak c, int mode) {
   int step = mode == 2 ? 2 : mode == 3 ? 1 : 4;
   int d = mode >= 7 && mode <= 8 ? abs(bin(b) - bin(a)) : x / step;
   int e = mode >= 7 && mode <= 8 ? abs(bin(c) - bin(b)) : y / step;
-  if (mode == 0 || mode == 4 || mode == 9)
+  if (mode == 0 || mode == 4 || mode == 9 || mode == 10)
     prefix |= (U(f) << 8) | (U(d) << 16) | (U(e) << 22);
   else
     prefix |= (U(f) << 8) | (U(d) << 19) | (U(e) << 29);
@@ -113,7 +115,7 @@ vector<Entry> extract(string file, int limit, Policy p, Stats &stats) {
         for (int k : {b, c})
           stats.maxReuse = max(stats.maxReuse, U(++uses[id(k)]));
         stats.wrapped += v[c].t - v[i].t >= 64;
-        out.emplace_back(key(v[i], v[b], v[c], p.hash), v[i].t);
+        out.emplace_back(key(v[i], v[b], v[c], p.hash), id(i));
         selected++;
       }
     }
@@ -234,7 +236,7 @@ int main(int argc, char **argv) {
     total += samples;
     id++;
     for (auto [k, t] : extract(file, p.store, p, stats))
-      index.emplace_back(k, (t << 32) | id);
+      index.emplace_back(k, ((t / 512) << 32) | id);
   }
   U bytes = argc > 10 ? lmdb(index, argv[10]) : 0;
   sort(index.begin(), index.end());
@@ -268,10 +270,17 @@ int main(int argc, char **argv) {
     auto fps = extract(file, p.query, query, temp);
     struct Vote {
       int count = 0, last = -1, delta = 0;
+      int first = -1, latest = -1, lastWeight = 0;
     };
     unordered_map<U, Vote> votes;
     int visits = 0, full = 0;
-    for (auto [k, t] : fps) {
+    // Group repeated batches by (frame, bin) for exact anchor counting.
+    const bool independent = p.search == 4 || p.search == 5 || p.search == 7;
+    if (independent)
+      stable_sort(fps.begin(), fps.end(),
+                  [](auto a, auto b) { return a.second < b.second; });
+    for (auto [k, anchor] : fps) {
+      int t = anchor / 512;
       U mask = p.hash == 9 ? 127 : 63;
       U lo = k - p.radius, hi = k + p.radius;
       if (p.search) {
@@ -284,6 +293,17 @@ int main(int argc, char **argv) {
         if (p.search == 2)
           continue;
       }
+      // Skip frequent ranges using a single bounded look-ahead.
+      if (p.search == 6 && index.end() - it > 32 && it[32].first <= hi)
+        continue;
+      int weight = 1;
+      if (p.search == 7 || p.search == 8) {
+        // Integer inverse-frequency approximation, in quarter votes.
+        weight = 4;
+        for (int cutoff : {4, 16, 64})
+          if (index.end() - it > cutoff && it[cutoff].first <= hi)
+            --weight;
+      }
       for (int j = 0; j < 2000 && it != index.end() && it->first <= hi;
            j++, it++) {
         visits++;
@@ -292,14 +312,27 @@ int main(int argc, char **argv) {
         auto &v = votes[code];
         if (p.search == 3 && v.last == int(t))
           continue;
-        v.last = t;
-        v.count++;
+        if (independent && v.last == int(anchor)) {
+          if (weight > v.lastWeight) {
+            v.count += weight - v.lastWeight;
+            v.lastWeight = weight;
+          }
+          continue;
+        }
+        v.last = independent ? int(anchor) : t;
+        int ref = int(it->second >> 32);
+        v.first = v.first < 0 ? ref : min(ref, v.first);
+        v.latest = max(ref, v.latest);
+        v.lastWeight = weight;
+        v.count += weight;
         v.delta = delta;
       }
     }
+    // Match the existing first/last reference time check in olaf_fp_matcher.
+    int span = p.search == 10 ? 125 : (p.search == 9 || p.search == 5 ? 32 : 0);
     int top = 0, winner = 0, delta = 0;
     for (auto &[code, v] : votes)
-      if (v.count > top) {
+      if (v.count > top && v.latest - v.first >= span) {
         top = v.count;
         winner = uint32_t(code);
         delta = v.delta;

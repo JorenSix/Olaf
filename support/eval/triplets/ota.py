@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from sweep import BASE, metrics
 
 
-def session(root, source):
+def session(root, source, voting=False):
     captures = [q for q in json.loads(source.read_text()) if q["effect"] == "original"]
     refs = [
         r
@@ -30,6 +30,14 @@ def session(root, source):
         ((1, 4, 0, 0, 0, 2, 33, 128, 1), 4),
         ((2, 6, 0, 7, 0, 3, 33, 128, 1), 5),
     ]
+    if voting:
+        from voting import variants
+
+        policies = [
+            (policy, 6 if policy == BASE else 4 if policy[-1] == 10 else 5)
+            for policy in variants()
+            if policy[-1] in (0, 9, 10)
+        ]
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         out = Path(tmp)
 
@@ -94,9 +102,14 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("root", type=Path)
     p.add_argument("captures", nargs="+", type=Path)
+    p.add_argument("--voting", action="store_true")
     args = p.parse_args()
     print(
         json.dumps(
-            [session(args.root.resolve(), f.resolve()) for f in args.captures], indent=2
+            [
+                session(args.root.resolve(), f.resolve(), args.voting)
+                for f in args.captures
+            ],
+            indent=2,
         )
     )

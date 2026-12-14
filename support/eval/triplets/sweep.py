@@ -68,9 +68,9 @@ def metrics(rows, minimum):
     )
 
 
-def run(root, policy, measure):
+def run(root, policy, measure, minima=range(3, 10), binary=None):
     with tempfile.TemporaryDirectory(dir=root) as tmp:
-        cmd = [root.parent / "replay", *map(str, policy)]
+        cmd = [binary or root.parent / "replay", *map(str, policy)]
         if measure:
             cmd.append(Path(tmp) / "db")
         lines = subprocess.check_output(cmd, cwd=root, text=True).splitlines()
@@ -93,7 +93,7 @@ def run(root, policy, measure):
         visits=sum(r[-3] for r in rows),
         truncated=sum(r[-2] for r in rows),
         probes=sum(r[-4] for r in rows),
-        thresholds={n: metrics(rows, n) for n in range(3, 10)},
+        thresholds={n: metrics(rows, n) for n in minima},
         outcomes=[classify(row, 6) for row in rows],
     )
 
