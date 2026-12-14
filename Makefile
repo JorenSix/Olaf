@@ -34,7 +34,7 @@ INC = -Isrc -Isrc/vendored/lmdb -Isrc/vendored/pffft -Isrc/vendored/c-algorithms
 # test targets share a working directory but use different database backends.
 COMMON_OBJECTS = pffft.o hash-table.o olaf_max_filter_perceptual_van_herk.o \
     olaf.o olaf_fp_file_writer.o olaf_db_id.o olaf_fp_db_writer_cache.o olaf_runner.o \
-    olaf_stream_processor.o olaf_ep_extractor.o olaf_fp_extractor.o olaf_reader_stream.o \
+    olaf_stream_processor.o olaf_features.o olaf_ep_extractor.o olaf_fp_extractor.o olaf_reader_stream.o \
     olaf_fp_matcher.o olaf_config.o
 DESKTOP_OBJECTS = $(COMMON_OBJECTS) midl.o mdb.o olaf_db.o olaf_fp_db_writer.o
 MEM_OBJECTS = $(COMMON_OBJECTS) olaf_db_mem.o olaf_fp_db_writer_mem.o
@@ -61,6 +61,7 @@ compile_core:
 	gcc -c $(INC) src/olaf_db_id.c 			-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_db_writer.c 		-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_db_writer_cache.c -W -Wall -std=c11 -D_POSIX_C_SOURCE=200809L -pedantic -O2
+	gcc -c $(INC) src/olaf_features.c 		-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_ep_extractor.c 		-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_extractor.c 		-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_reader_stream.c 	-W -Wall -std=c11 -pedantic -O2
@@ -90,6 +91,7 @@ lib:
 	gcc -c $(INC) src/olaf_db_id.c 			-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_db_writer.c 		-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_db_writer_cache.c -W -Wall -fPIC -std=c11 -D_POSIX_C_SOURCE=200809L -pedantic -O2
+	gcc -c $(INC) src/olaf_features.c 		-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_ep_extractor.c 		-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_extractor.c 		-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_reader_stream.c 	-W -Wall -fPIC -std=c11 -pedantic -O2
@@ -114,6 +116,7 @@ compile_gprof:
 	gcc -c $(INC) src/olaf_db_id.c 			-pg -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_db_writer.c 		-pg -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_db_writer_cache.c -pg -W -Wall -std=c11 -D_POSIX_C_SOURCE=200809L -pedantic -O2
+	gcc -c $(INC) src/olaf_features.c 		-pg -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_ep_extractor.c 		-pg -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_extractor.c 		-pg -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_reader_stream.c 	-pg -W -Wall -std=c11 -pedantic -O2
@@ -138,6 +141,7 @@ mem:
 	gcc -c $(INC) src/olaf_fp_db_writer_cache.c -Dmem -W -Wall -std=c11 -D_POSIX_C_SOURCE=200809L -pedantic -O2
 	gcc -c $(INC) src/olaf_runner.c 			 -Dmem -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_stream_processor.c 	 -Dmem -W -Wall -std=c11 -pedantic -O2
+	gcc -c $(INC) src/olaf_features.c 		 -Dmem -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_ep_extractor.c 		 -Dmem -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_extractor.c 		 -Dmem -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_reader_stream.c		 -Dmem -W -Wall -std=c11 -pedantic -O2

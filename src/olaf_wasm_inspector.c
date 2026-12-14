@@ -4,8 +4,7 @@
  */
 #include "olaf_config.h"
 #include "olaf_db.h"
-#include "olaf_ep_extractor.h"
-#include "olaf_fp_extractor.h"
+#include "olaf_features.h"
 #include "olaf_fp_matcher_internal.h"
 #include "olaf_geometry.h"
 #include "olaf_log_peaks.h"
@@ -41,12 +40,12 @@ enum { GABOR_WINDOW = 3750, GABOR_BANDS = 24, ROBUST_BANDS = 36 };
 struct Olaf_Inspector {
     Olaf_Config *config;
     Olaf_Spectral_Frontend *frontend;
-    Olaf_EP_Extractor *fft_peaks;
-    Olaf_FP_Extractor *fft_fingerprints;
-    struct extracted_event_points *fft_points;
+    Olaf_Feature_Reader input;
+    Olaf_Features *features;
+    void *workspace;
     Olaf_Log_Peaks *log_peaks;
     Olaf_Geometry *geometry;
-    int strategy, retained, next_frame;
+    int strategy;
     bool closed;
 };
 
@@ -101,18 +100,27 @@ static bool log_peak(void *ctx, int64_t frame, int bin, float power) {
     return olaf_geometry_peak(inspector->geometry,frame,bin,power);
 }
 
-static void classic_fingerprints(struct Olaf_Inspector *inspector, int frame) {
-    struct extracted_fingerprints *fps = olaf_fp_extractor_extract(
-        inspector->fft_fingerprints,inspector->fft_points,frame);
+static bool classic_features(struct Olaf_Inspector *inspector, const float *power) {
+    inspector->input.frames = power;
+    inspector->input.count = power != NULL;
+    inspector->input.closed = !power;
+    Olaf_Feature_Batch batch;
+    Olaf_Status status;
     const bool triple = inspector->strategy == FFT_TRIPLET;
-    for (size_t i = 0; i < fps->fingerprintIndex; ++i) {
-        struct fingerprint f = fps->fingerprints[i];
-        uint64_t key = olaf_fp_extractor_hash(f);
-        olaf_inspect_fingerprint((uint32_t)key,(uint32_t)(key >> 32),
-            f.timeIndex1,f.frequencyBin1,f.timeIndex2,f.frequencyBin2,
-            triple ? f.timeIndex3 : -1,triple ? f.frequencyBin3 : -1);
+    while ((status = olaf_features_next(inspector->features, &batch)) == OLAF_READY) {
+        for (size_t i = 0; i < batch.peak_count; ++i) {
+            struct eventpoint p = batch.peaks[i];
+            olaf_inspect_peak((uint32_t)p.timeIndex,p.frequencyBin,p.magnitude);
+        }
+        for (size_t i = 0; i < batch.fingerprint_count; ++i) {
+            struct fingerprint f = batch.fingerprints[i];
+            uint64_t key = olaf_fp_extractor_hash(f);
+            olaf_inspect_fingerprint((uint32_t)key,(uint32_t)(key >> 32),
+                f.timeIndex1,f.frequencyBin1,f.timeIndex2,f.frequencyBin2,
+                triple ? f.timeIndex3 : -1,triple ? f.frequencyBin3 : -1);
+        }
     }
-    fps->fingerprintIndex = 0;
+    return status == (power ? OLAF_NEED_INPUT : OLAF_EOF);
 }
 
 static bool drain(struct Olaf_Inspector *inspector) {
@@ -125,17 +133,7 @@ static bool drain(struct Olaf_Inspector *inspector) {
             if (!olaf_log_peaks_feed(inspector->log_peaks,&f,log_peak,inspector)) return false;
             continue;
         }
-        struct extracted_event_points *points = olaf_ep_extractor_extract_power(
-            inspector->fft_peaks,f.power,frame);
-        for (int i = inspector->retained; i < points->eventPointIndex; ++i) {
-            struct eventpoint p = points->eventPoints[i];
-            olaf_inspect_peak((uint32_t)p.timeIndex,p.frequencyBin,p.magnitude);
-        }
-        inspector->fft_points = points;
-        if (points->eventPointIndex > inspector->config->eventPointThreshold)
-            classic_fingerprints(inspector,frame);
-        inspector->retained = points->eventPointIndex;
-        inspector->next_frame = frame+1;
+        if (!classic_features(inspector, f.power)) return false;
     }
     return !olaf_spectral_frontend_failed(inspector->frontend);
 }
@@ -145,8 +143,7 @@ void olaf_inspect_destroy(struct Olaf_Inspector *inspector) {
     if (!inspector) return;
     olaf_geometry_destroy(inspector->geometry);
     olaf_log_peaks_destroy(inspector->log_peaks);
-    olaf_fp_extractor_destroy(inspector->fft_fingerprints);
-    olaf_ep_extractor_destroy(inspector->fft_peaks);
+    free(inspector->workspace);
     olaf_spectral_frontend_destroy(inspector->frontend);
     olaf_config_destroy(inspector->config);
     free(inspector);
@@ -178,9 +175,11 @@ struct Olaf_Inspector *olaf_inspect_create(int strategy, int role) {
         if (!inspector->log_peaks || !inspector->geometry) goto fail;
         olaf_geometry_observe(inspector->geometry,fingerprint_points);
     } else {
-        inspector->fft_peaks = olaf_ep_extractor_new(c);
-        inspector->fft_fingerprints = role ? olaf_fp_extractor_query_new(c) : olaf_fp_extractor_new(c);
-        if (!inspector->fft_peaks || !inspector->fft_fingerprints) goto fail;
+        size_t bytes = olaf_features_bytes(c);
+        inspector->input = (Olaf_Feature_Reader){.power = true, .query = role != 0};
+        inspector->workspace = malloc(bytes);
+        inspector->features = olaf_features_bind(inspector->workspace, bytes, c, &inspector->input);
+        if (!inspector->features) goto fail;
     }
     olaf_inspect_axis(axis->frequency_hz,axis->bin_count,sc.sample_rate,sc.hop,10);
     return inspector;
@@ -206,9 +205,7 @@ int olaf_inspect_finish(struct Olaf_Inspector *inspector) {
         return olaf_log_peaks_flush(inspector->log_peaks,log_peak,inspector) &&
             olaf_geometry_flush(inspector->geometry);
     }
-    if (inspector->fft_points && inspector->fft_points->eventPointIndex)
-        classic_fingerprints(inspector,inspector->next_frame);
-    return 1;
+    return classic_features(inspector, NULL);
 }
 
 /** One reference fingerprint: key halves, frame and recording identifier.

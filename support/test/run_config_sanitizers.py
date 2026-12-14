@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCES = [
     "vendored/c-algorithms/hash-table", "vendored/pffft/pffft",
     "olaf_max_filter_perceptual_van_herk", "olaf_config", "olaf_db_id",
-    "olaf_ep_extractor", "olaf_fp_db_writer_cache", "olaf_fp_file_writer",
+    "olaf_features", "olaf_ep_extractor", "olaf_fp_db_writer_cache", "olaf_fp_file_writer",
     "olaf_fp_extractor", "olaf_fp_matcher", "olaf_reader_stream",
     "olaf_runner", "olaf_stream_processor", "olaf_db_mem",
     "olaf_fp_db_writer_mem", "olaf_fft",

@@ -48,6 +48,8 @@
      */
     size_t olaf_reader_read_samples(Olaf_Reader *reader, float *samples);
 
+    /** Whether the last read encountered an I/O error. */
+    bool olaf_reader_failed(Olaf_Reader *reader);
     /** @return Total input samples read across both read methods. */
     size_t olaf_reader_total_samples_read(Olaf_Reader * olaf_reader);
 

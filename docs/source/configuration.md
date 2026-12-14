@@ -54,7 +54,40 @@ For implementation details, see [preset resolution](../../targets/cli/olaf_cli_c
 
 The `olaf` preset keeps the two strongest triplets per anchor for indexing, caching, deletion and `print`. Queries try up to four. Both paths use the existing fingerprint buffer and respect `max_fingerprints`. The reuse setting `max_event_point_usages` applies to FFT pairs only.
 
-C callers use `olaf_fp_extractor_new` to build an index and `olaf_fp_extractor_query_new` to generate query fingerprints. Both use `olaf_fp_extractor_destroy`. The CLI, Python wrapper and browser inspector select the role automatically.
+The CLI, Python wrapper and browser inspector select the role automatically. C callers set the frame reader's `query` flag before initializing the stream. The original `olaf_fp_extractor_new` and `olaf_fp_extractor_query_new` entry points remain available.
+
+## Pull FFT features in C
+
+The reader borrows contiguous frames. Each frame contains 1,024 ordered PFFFT floats, or 512 power values when `power` is true. In amplitude mode supply amplitudes instead of power. The stream computes the conversion itself for packed input.
+
+```c
+#include "olaf_features_storage.h"
+
+// One static workspace per stream. Use the ESP32 capacities here.
+static Olaf_Feature_Stream storage;
+
+bool extract(const Olaf_Config *config, const float *power, size_t frames) {
+    Olaf_Feature_Reader reader = {
+        .frames = power, .count = frames, .power = true, .closed = true
+    };
+    Olaf_Features *stream = olaf_features_init(&storage, config, &reader);
+    if (!stream) return false;
+
+    Olaf_Status status;
+    Olaf_Feature_Batch batch;
+    while ((status = olaf_features_next(stream, &batch)) == OLAF_READY) {
+        // Read batch.peaks and batch.fingerprints before the next pull.
+        // Either span may be empty. Stop early by returning here.
+    }
+    return status == OLAF_EOF;
+}
+```
+
+For live input, leave `closed` false. On `OLAF_NEED_INPUT`, refill `frames` and `count` and pull again. A silent frame counts as audio. Mark the final span closed, or set `failed` to report an input error. The stream makes the last combination pass exactly once. EOF and errors persist until `olaf_features_reset` starts another recording with a fresh reader. Reset discards pending peaks. Keep the configuration unchanged and the input span alive until consumed.
+
+The static type fits 512 bins, 24 frames, 50 event points and 30 fingerprints. For larger desktop presets, check `olaf_features_bytes(config)` for a nonzero result, allocate that many bytes once and call `olaf_features_bind(memory, bytes, config, &reader)`. Free the allocation after use. Both initialization paths reject insufficient capacity. The stream owns its counters, history and output spans. `olaf_features_totals` reports accepted peaks, emitted fingerprints and separate overflow counts. A fingerprint overflow records a capacity hit during combination, so it does not estimate how many distinct hashes were lost.
+
+The input clock controls when an anchor can be combined. The newest peak controls expiry. Even temporal windows retain the original one-hop difference between the hash timestamp and the displayed center. The frequency filter, pair and triplet distances, hash layout and index profile are unchanged. Gabor uses its own peak detector.
 
 ## FFT frequency limits
 

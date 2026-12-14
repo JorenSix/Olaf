@@ -39,7 +39,7 @@ class Olaf:
 
 	# Initializing
 	def __init__(self,command,path):
-		for name in ("config", "fft", "ep_extractor", "fp_extractor", "fp_db", "fp_matcher", "fp_db_writer"):
+		for name in ("config", "fft", "fp_db", "fp_matcher", "fp_db_writer"):
 			setattr(self, name, ffi.NULL)
 		#Initialize the OLAF objects
 		# Same identifier as the olaf CLI: the canonical absolute path of an
@@ -55,10 +55,6 @@ class Olaf:
 			#for visualization
 			self.config.sqrtMagnitude = True
 		self.fft = self._require(lib.olaf_fft_new(self.config))
-		self.ep_extractor = self._require(lib.olaf_ep_extractor_new(self.config))
-		new_fp = lib.olaf_fp_extractor_query_new if command == OlafCommand.QUERY else lib.olaf_fp_extractor_new
-		self.fp_extractor = self._require(new_fp(self.config))
-
 		if self.command == OlafCommand.QUERY:
 			self.fp_db = self._require(lib.olaf_db_new(self.config.dbFolder,True))
 			Olaf.results.clear()
@@ -91,8 +87,6 @@ class Olaf:
 			("fp_matcher", lib.olaf_fp_matcher_destroy),
 			("fp_db_writer", lambda p: lib.olaf_fp_db_writer_destroy(p, True)),
 			("fp_db", lib.olaf_db_destroy),
-			("ep_extractor", lib.olaf_ep_extractor_destroy),
-			("fp_extractor", lib.olaf_fp_extractor_destroy),
 			("fft", lib.olaf_fft_destroy),
 			("config", lib.olaf_config_destroy),
 		):
@@ -111,90 +105,70 @@ class Olaf:
 		if y is None :
 			y, sr = librosa.load(self.path, mono=True, sr=self.config.audioSampleRate,duration=duration)
 
-		blocks = np.lib.stride_tricks.sliding_window_view(y, self.config.audioBlockSize)[::self.config.audioStepSize, :]
+		blocks = (np.lib.stride_tricks.sliding_window_view(y, self.config.audioBlockSize)[::self.config.audioStepSize]
+		          if len(y) >= self.config.audioBlockSize else ())
+		reader = ffi.new("Olaf_Feature_Reader *")
+		reader.query = self.command == OlafCommand.QUERY
+		size = lib.olaf_features_bytes(self.config)
+		if not size:
+			raise ValueError("Invalid FFT configuration")
+		workspace = ffi.new("char[]", size)
+		stream = self._require(lib.olaf_features_bind(workspace, size, self.config, reader))
+		batch = ffi.new("Olaf_Feature_Batch *")
+		view = ffi.new("struct extracted_fingerprints *")
+		event_points, fingerprints, magnitudes = [], [], []
+		reader.closed = not len(blocks)
+		index = 0
+		while True:
+			status = lib.olaf_features_next(stream, batch)
+			if self.command == OlafCommand.EXTRACT_MAGNITUDES and len(magnitudes) < index:
+				mags = lib.olaf_features_magnitudes(stream)
+				magnitudes.append(list(np.frombuffer(ffi.buffer(mags, 512 * 4), dtype=np.float32)))
+			if status == lib.OLAF_EOF:
+				break
+			if status == lib.OLAF_ERROR:
+				raise RuntimeError("FFT feature extraction failed")
+			if status == lib.OLAF_NEED_INPUT:
+				# The reader borrows this in-place FFT until it requests another.
+				audio = np.array(blocks[index], dtype=np.float32, copy=True)
+				samples = ffi.cast("float *", audio.ctypes.data)
+				lib.olaf_fft_forward(self.fft, samples)
+				reader.frames = samples
+				reader.count = 1
+				index += 1
+				reader.closed = index == len(blocks)
+				continue
 
-		event_points = []
-		fingerprints = []
-		magnitudes = []
-		audio_block_index = 0;
-		fps = None
-		eps = None
-
-		for block in blocks:
-			
-			#Copy the block, the FFT modifies the data
-			audio_block_copy = np.copy(block)
-
-			#prepare the audio samples to be used by the c library
-			fft_samples = ffi.cast("float *", audio_block_copy.ctypes.data)
-			
-			#Forward FFT transform the audio samples, the result is stored in place!
-			lib.olaf_fft_forward(self.fft,fft_samples)
-
-			#Extract the event points
-			eps = lib.olaf_ep_extractor_extract(self.ep_extractor,fft_samples,audio_block_index)
-			
-			if self.command == OlafCommand.EXTRACT_MAGNITUDES:
-				#For visualization purposes, copy the magnitudes
-				mags = lib.olaf_ep_extractor_mags(self.ep_extractor)
-				#Conver to python float, four bytes per float
-				mags = np.frombuffer(ffi.buffer(mags, 512*4), dtype=np.float32)
-				magnitudes.append(list(mags))
-
-			#Copy the event points and combine them into fingerprints
-			if(eps.eventPointIndex > self.config.eventPointThreshold):
-
-				if self.command == OlafCommand.EXTRACT_EVENT_POINTS:
-					for i in range(eps.eventPointIndex):
-						event_points.append([eps.eventPoints[i].timeIndex,eps.eventPoints[i].frequencyBin])
-
-				#Combine event points into fingerprints
-				fps = lib.olaf_fp_extractor_extract(self.fp_extractor,eps,audio_block_index)
-				
+			if self.command == OlafCommand.EXTRACT_EVENT_POINTS:
+				# Preserve the legacy list including reused points at each pass.
+				for i in range(batch.combination_count):
+					p = batch.combination[i]
+					event_points.append([p.timeIndex, p.frequencyBin])
+			elif self.command == OlafCommand.EXTRACT_FINGERPRINTS:
+				for i in range(batch.fingerprint_count):
+					f = batch.fingerprints[i]
+					fingerprints.append([
+						lib.olaf_fp_extractor_hash(f),
+						f.timeIndex1, f.frequencyBin1, f.magnitude1,
+						f.timeIndex2, f.frequencyBin2, f.magnitude2,
+						f.timeIndex3, f.frequencyBin3, f.magnitude3
+					])
+			elif batch.fingerprint_count:
+				view[0] = lib.olaf_features_view(batch)
 				if self.command == OlafCommand.STORE:
-					lib.olaf_fp_db_writer_store(self.fp_db_writer,fps);
+					lib.olaf_fp_db_writer_store(self.fp_db_writer, view)
+				elif self.command == OlafCommand.QUERY:
+					lib.olaf_fp_matcher_match(self.fp_matcher, view)
 
-				if self.command == OlafCommand.QUERY:
-					lib.olaf_fp_matcher_match(self.fp_matcher,fps);
-
-				
-				if self.command == OlafCommand.EXTRACT_FINGERPRINTS:
-					for i in range(fps.fingerprintIndex):
-						f = fps.fingerprints[i]
-						fp_hash = lib.olaf_fp_extractor_hash(f)
-						fingerprints.append([
-							fp_hash,
-							f.timeIndex1,f.frequencyBin1,f.magnitude1,
-							f.timeIndex2,f.frequencyBin2,f.magnitude2,
-							f.timeIndex3,f.frequencyBin3,f.magnitude3
-							])
-
-				#Mark the fingerpint index to zero, important!
-				fps.fingerprintIndex=0
-
-			#Increase the audio block counter
-			audio_block_index = audio_block_index + 1
-
-		#Extract last fingerprints from remaining event points. Skip the
-		#trailing extract entirely if the audio was shorter than one block
-		#(loop never executed → eps is still None). Mirrors the guard in
-		#src/olaf_stream_processor.c:178-180.
-		if eps is not None and eps.eventPointIndex > 0:
-			fps = lib.olaf_fp_extractor_extract(self.fp_extractor,eps,audio_block_index);
-
-		#return the requested info based on command:
 		if self.command == OlafCommand.STORE:
-			if fps is not None:
-				lib.olaf_fp_db_writer_store(self.fp_db_writer,fps);
-
 			#also store meta-data for the file. Duration in seconds is
 			#blocks * step / sample_rate (each iteration of the main loop
 			#advances by audioStepSize samples, not audioBlockSize).
 			meta_data = ffi.new("Olaf_Resource_Meta_data *")
-			meta_data.duration = audio_block_index * self.config.audioStepSize / self.config.audioSampleRate;
+			meta_data.duration = index * self.config.audioStepSize / self.config.audioSampleRate;
 
 			meta_data.path = ffi.new("char [512]", str.encode(self.path))
-			meta_data.fingerprints = lib.olaf_fp_extractor_total(self.fp_extractor);
+			meta_data.fingerprints = lib.olaf_features_totals(stream).fingerprints;
 
 			#A bit of cluncky syntax to get a uint32_t * type
 			audio_id = ffi.new("uint32_t [1]",[self.audio_identifier])
@@ -205,9 +179,6 @@ class Olaf:
 
 			return True
 		if self.command == OlafCommand.QUERY:
-			if fps is not None:
-				lib.olaf_fp_matcher_match(self.fp_matcher,fps);
-			#lib.olaf_fp_matcher_callback_print_header();
 			lib.olaf_fp_matcher_print_results(self.fp_matcher);
 			if len(Olaf.results) == 0 :
 				return None
@@ -218,18 +189,6 @@ class Olaf:
 		if self.command == OlafCommand.EXTRACT_MAGNITUDES:
 			return magnitudes
 		if self.command == OlafCommand.EXTRACT_FINGERPRINTS:
-			if fps is None:
-				return fingerprints
-			for i in range(fps.fingerprintIndex):
-				f = fps.fingerprints[i]
-				fp_hash = lib.olaf_fp_extractor_hash(f)
-				fingerprints.append([
-					fp_hash,
-					f.timeIndex1,f.frequencyBin1,f.magnitude1,
-					f.timeIndex2,f.frequencyBin2,f.magnitude2,
-					f.timeIndex3,f.frequencyBin3,f.magnitude3
-					])
-
 			return fingerprints
 
 

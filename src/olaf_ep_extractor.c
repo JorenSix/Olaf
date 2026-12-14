@@ -30,84 +30,37 @@
 #include "olaf_config_internal.h"
 #include "olaf_max_filter.h"
 
-/** Per-stream peak detector state and spectral history. */
-struct Olaf_EP_Extractor{
-	Olaf_Config * config; /**< The Olaf configuration */
+#include "olaf_features_storage.h"
 
-	float** mags; /**< The magnitudes calculated from the FFT */
-
-	int allocated_rows;
-	float * time_slice;
-	float** maxes; /**< The vertical max-filtered magnitudes */
-
-	int filterIndex; /**< Current index into the max filter */
-
-	int audioBlockIndex; /**< Index of the current audio block being processed */
-
-	struct eventpoint * currentEventPoints; /**< Temporary storage for event points in the current block */
-
-	struct extracted_event_points eventPoints; /**< The collection of extracted event points */
-};
-
-Olaf_EP_Extractor * olaf_ep_extractor_new(Olaf_Config * config){
-
-	if(!olaf_config_check(olaf_config_ep_error(config))) return NULL;
-	Olaf_EP_Extractor *ep_extractor = (Olaf_EP_Extractor *) calloc(1, sizeof(Olaf_EP_Extractor));
-	if(ep_extractor == NULL){ errno = ENOMEM; return NULL; }
-
-	ep_extractor->config = config;
-
-	int halfAudioBlockSize = config->audioBlockSize / 2;
-
-	ep_extractor->eventPoints.eventPoints = (struct eventpoint *) calloc(config->maxEventPoints , sizeof(struct eventpoint));
-	ep_extractor->eventPoints.eventPointIndex = 0;
-	if(ep_extractor->eventPoints.eventPoints == NULL) goto allocation_failed;
-
-	// Unused slots sort after all real event points, regardless of timestamp.
-	for(int i = 0 ; i < config->maxEventPoints; i++){
-		ep_extractor->eventPoints.eventPoints[i].usages = -1;
-	}
-	
-	ep_extractor->mags  =(float **) calloc(config->filterSizeTime , sizeof(float *));
-	if(ep_extractor->mags == NULL) goto allocation_failed;
-	ep_extractor->maxes = (float **) calloc(config->filterSizeTime , sizeof(float *));
-	if(ep_extractor->maxes == NULL) goto allocation_failed;
-
-	for(int i = 0; i < config->filterSizeTime ;i++){
-		ep_extractor->allocated_rows = i + 1;
-		ep_extractor->maxes[i]= (float *) calloc(halfAudioBlockSize , sizeof(float));
-		if(ep_extractor->maxes[i] == NULL) goto allocation_failed;
-
-		ep_extractor->mags[i] = (float *) calloc(halfAudioBlockSize , sizeof(float));
-		if(ep_extractor->mags[i] == NULL) goto allocation_failed;
-	}
-
-	ep_extractor->time_slice = (float *) calloc(config->filterSizeTime, sizeof(float));
-	if(ep_extractor->time_slice == NULL) goto allocation_failed;
-	ep_extractor->filterIndex = 0;
-	return ep_extractor;
-
-allocation_failed:
-	olaf_ep_extractor_destroy(ep_extractor);
-	errno = ENOMEM;
-	return NULL;
+// Compatibility adapter for callers that supply their own frame clock.
+Olaf_EP_Extractor *olaf_ep_extractor_new(Olaf_Config *config){
+    if (!olaf_config_check(olaf_config_ep_error(config))) return NULL;
+    Olaf_EP_Extractor *ep = (Olaf_EP_Extractor *)calloc(1, sizeof(*ep));
+    if (!ep) { errno = ENOMEM; return NULL; }
+    ep->config = config;
+    ep->eventPoints.eventPoints = (struct eventpoint *)calloc(config->maxEventPoints, sizeof(struct eventpoint));
+    if (!ep->eventPoints.eventPoints) goto failed;
+    ep->time_slice = (float *)calloc(config->filterSizeTime, sizeof(float));
+    if (!ep->time_slice) goto failed;
+    ep->maxes = (float *)calloc(config->filterSizeTime, OLAF_BINS * sizeof(float));
+    if (!ep->maxes) goto failed;
+    ep->masks = (unsigned char *)calloc(config->filterSizeTime, OLAF_MASK_BYTES);
+    if (!ep->masks) goto failed;
+    return ep;
+failed:
+    olaf_ep_extractor_destroy(ep);
+    errno = ENOMEM;
+    return NULL;
 }
 
-void olaf_ep_extractor_destroy(Olaf_EP_Extractor * ep_extractor){
-	if(ep_extractor == NULL) return;
-	free(ep_extractor->time_slice);
-	free(ep_extractor->eventPoints.eventPoints);
-
-	for(int i = 0; i < ep_extractor->allocated_rows ;i++){
-	  if(ep_extractor->maxes) free(ep_extractor->maxes[i]);
-	  if(ep_extractor->mags) free(ep_extractor->mags[i]);
-	}
-
-	free(ep_extractor->maxes);
-	free(ep_extractor->mags);
-	free(ep_extractor);
+void olaf_ep_extractor_destroy(Olaf_EP_Extractor *ep){
+    if (!ep) return;
+    free(ep->eventPoints.eventPoints);
+    free(ep->time_slice);
+    free(ep->maxes);
+    free(ep->masks);
+    free(ep);
 }
-
 
 #if defined(__ARM_NEON)
 
@@ -148,129 +101,70 @@ void olaf_ep_extractor_print_ep(struct eventpoint e){
 	fprintf(stderr,"t:%d, f:%d, u:%d, mag:%.4f\n",e.timeIndex,e.frequencyBin,e.usages,e.magnitude);
 }
 
-void extract_internal(Olaf_EP_Extractor * ep_extractor){
+float *olaf_ep_extractor_mags(Olaf_EP_Extractor *ep){
+    return ep->latest;
+}
 
-	size_t filterSizeTime = (size_t) ep_extractor->config->filterSizeTime;
-	size_t halfFilterSizeTime = ep_extractor->config->halfFilterSizeTime;
-	size_t last = ep_extractor->config->maxFrequencyBin;
-	struct eventpoint * eventPoints = ep_extractor->eventPoints.eventPoints;
-	int eventPointIndex = ep_extractor->eventPoints.eventPointIndex;
-	size_t first = ep_extractor->config->minFrequencyBin;
-	if (first < 9) first = 9;
-
-	//do not start at zero 
-	for(size_t j = first ; j <= last ; j++){
-
-		float currentVal = ep_extractor->mags[halfFilterSizeTime][j];
-    //the vertically filtered max value
-    float maxVal = ep_extractor->maxes[halfFilterSizeTime][j];
-
-    //if the current value is too low (below abs threshold) or not equal to the
-    //vertical max value, then this is not an event point and can be skipped.
-    //This also skips calculating the horizontal max value and wasting resources
-    if(currentVal < ep_extractor->config->minEventPointMagnitude || currentVal != maxVal){
-      continue;
+static struct extracted_event_points *process_magnitudes(Olaf_EP_Extractor *ep, int frame){
+    const Olaf_Config *c = ep->config;
+    const int first = c->minFrequencyBin < 9 ? 9 : c->minFrequencyBin;
+    const int rows = c->filterSizeTime;
+    float *row = ep->maxes + (size_t)ep->head * OLAF_BINS;
+    unsigned char *mask = ep->masks + (size_t)ep->head * OLAF_MASK_BYTES;
+    memset(mask, 0, OLAF_MASK_BYTES);
+    memset(row, 0, 9 * sizeof(float));
+    memset(row + c->maxFrequencyBin + 1, 0, (OLAF_BINS - c->maxFrequencyBin - 1) * sizeof(float));
+    olaf_max_filter(ep->latest, c->maxFrequencyBin + 1, row);
+    for (int j = first; j <= c->maxFrequencyBin; ++j) {
+        float value = ep->latest[j];
+        if (value >= c->minEventPointMagnitude && value == row[j]) {
+            mask[j / 8] |= 1u << (j % 8);
+            row[j] = value; // Preserve the input sign for tied zeros.
+        }
     }
 
-    //Only now execute the horizontal max filter
-    float * timeslice = ep_extractor->time_slice;
-    for(size_t t = 0 ; t < filterSizeTime; t++){
-      timeslice[t] = ep_extractor->maxes[t][j];
+    if (++ep->head == rows) ep->head = 0;
+    if (ep->filled < rows) ++ep->filled;
+    if (ep->filled < rows) return &ep->eventPoints;
+
+    // head now points to the oldest row. With an even window the legacy
+    // timestamp precedes the physical center by one hop.
+    size_t center = ((size_t)ep->head + c->halfFilterSizeTime) % rows;
+    mask = ep->masks + center * OLAF_MASK_BYTES;
+    row = ep->maxes + center * OLAF_BINS;
+    for (int byte = first / 8; byte <= c->maxFrequencyBin / 8; ++byte) {
+        unsigned bits = mask[byte];
+        if (!bits) continue;
+        for (int j = byte * 8; bits; ++j, bits >>= 1) {
+            if (!(bits & 1)) continue;
+            // Keep chronological reduction order, including NEON NaN behavior.
+            int slot = ep->head;
+            for (int t = 0; t < rows; ++t) {
+                ep->time_slice[t] = ep->maxes[(size_t)slot * OLAF_BINS + j];
+                if (++slot == rows) slot = 0;
+            }
+            if (row[j] != olaf_ep_extractor_max_filter_time(ep->time_slice, rows)) continue;
+            if (ep->eventPoints.eventPointIndex == c->maxEventPoints) {
+                ++ep->overflows;
+                continue;
+            }
+            ep->eventPoints.eventPoints[ep->eventPoints.eventPointIndex++] =
+                (struct eventpoint){j, frame - c->halfFilterSizeTime, row[j], 0};
+        }
     }
-	maxVal = olaf_ep_extractor_max_filter_time(timeslice,ep_extractor->config->filterSizeTime);
-		
-		if(currentVal == maxVal){
-			int timeIndex = ep_extractor->audioBlockIndex - halfFilterSizeTime;
-			int frequencyBin = j;
-			float magnitude = ep_extractor->mags[halfFilterSizeTime][frequencyBin];
-
-			if(eventPointIndex == ep_extractor->config->maxEventPoints ){
-				fprintf(stderr,"Warning: Eventpoint maximum index %d reached, event points are ignored, consider increasing config->maxEventPoints if you see this often. \n",ep_extractor->config->maxEventPoints);
-			}else{
-				eventPoints[eventPointIndex].timeIndex = timeIndex;
-				eventPoints[eventPointIndex].frequencyBin = frequencyBin;
-				eventPoints[eventPointIndex].magnitude = magnitude;
-				eventPoints[eventPointIndex].usages = 0;
-
-				//fprintf(stderr,"New EP found ");
-				//olaf_ep_extractor_print_ep(eventPoints[eventPointIndex]);
-				
-				eventPointIndex++;
-			}
-			assert(eventPointIndex <= ep_extractor->config->maxEventPoints);
-			
-		}
-	}
-	
-	// do not forget to set the event point index for the next run
-	ep_extractor->eventPoints.eventPointIndex = eventPointIndex;
+    return &ep->eventPoints;
 }
 
-void rotate(Olaf_EP_Extractor * ep_extractor){
-	//shift the magnitudes to the right
-	//temporarily keep a reference to the first buffer
-	float* tempMax = ep_extractor->maxes[0];
-	float* tempMag = ep_extractor->mags[0];
-
-	//shift buffers by one
-	for(int i = 1 ; i < ep_extractor->config->filterSizeTime ; i++){
-		ep_extractor->maxes[i-1]=ep_extractor->maxes[i];
-		ep_extractor->mags[i-1]=ep_extractor->mags[i];
-	}
-	
-	//
-	assert(ep_extractor->filterIndex == ep_extractor->config->filterSizeTime-1);
-
-	//store the first at the last place
-	ep_extractor->maxes[ep_extractor->config->filterSizeTime-1] = tempMax;
-	ep_extractor->mags[ep_extractor->config->filterSizeTime-1] = tempMag;
+struct extracted_event_points *olaf_ep_extractor_extract_power(Olaf_EP_Extractor *ep, const float *power, int frame){
+    memcpy(ep->latest, power, sizeof(ep->latest));
+    return process_magnitudes(ep, frame);
 }
 
-float * olaf_ep_extractor_mags(Olaf_EP_Extractor * olaf_ep_extractor){
-	//this needs to be called after rotate() above 
-	//and the index is incremented
-	if(olaf_ep_extractor->filterIndex==olaf_ep_extractor->config->filterSizeTime-1){
-		return olaf_ep_extractor->mags[olaf_ep_extractor->config->filterSizeTime-2];
-	}else{
-		return olaf_ep_extractor->mags[olaf_ep_extractor->filterIndex-1];
-	}
-}
-
-static struct extracted_event_points *process_magnitudes(Olaf_EP_Extractor *ep_extractor, int audioBlockIndex){
-	int filterIndex = ep_extractor->filterIndex;
-	ep_extractor->audioBlockIndex = audioBlockIndex;
-
-	//process the fft frame in frequency (vertically)
-	olaf_max_filter(ep_extractor->mags[filterIndex], ep_extractor->config->maxFrequencyBin + 1,
-	                ep_extractor->maxes[filterIndex]);
-	
-	if(filterIndex==ep_extractor->config->filterSizeTime-1){
-		//enough history to extract event points
-		extract_internal(ep_extractor);
-
-		//shift the magnitudes so that there is room for a new audio block 
-		rotate(ep_extractor);
-	}else{
-		//not enough history to extract event points
-		ep_extractor->filterIndex++;
-	}
-
-	//fprintf(stderr,"Extract event_points for audio block %d \n", audioBlockIndex );
-	return &ep_extractor->eventPoints;
-}
-
-
-struct extracted_event_points *olaf_ep_extractor_extract_power(Olaf_EP_Extractor *ep_extractor, const float *power, int audioBlockIndex){
-	float *mags = ep_extractor->mags[ep_extractor->filterIndex];
-	memcpy(mags, power, ep_extractor->config->audioBlockSize / 2 * sizeof(float));
-	return process_magnitudes(ep_extractor, audioBlockIndex);
-}
-
-struct extracted_event_points *olaf_ep_extractor_extract(Olaf_EP_Extractor *ep_extractor, float *fft_out, int audioBlockIndex){
-	float *mags = ep_extractor->mags[ep_extractor->filterIndex];
-	for(int j = 0; j < ep_extractor->config->audioBlockSize; j += 2){
-		float power = fft_out[j] * fft_out[j] + fft_out[j+1] * fft_out[j+1];
-		mags[j/2] = ep_extractor->config->sqrtMagnitude ? (float)sqrt(power) : power;
-	}
-	return process_magnitudes(ep_extractor, audioBlockIndex);
+struct extracted_event_points *olaf_ep_extractor_extract(Olaf_EP_Extractor *ep, float *fft, int frame){
+    for (int j = 0; j < OLAF_BINS; ++j) {
+        float re = fft[2*j], im = fft[2*j+1];
+        float power = re * re + im * im;
+        ep->latest[j] = ep->config->sqrtMagnitude ? (float)sqrt(power) : power;
+    }
+    return process_magnitudes(ep, frame);
 }

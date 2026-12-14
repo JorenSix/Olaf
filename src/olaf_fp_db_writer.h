@@ -72,5 +72,8 @@
 	 */
 	void olaf_fp_db_writer_destroy(Olaf_FP_DB_Writer * olaf_fp_db_writer, bool store);
 
+	/** Release the writer without publishing its pending batch. */
+	void olaf_fp_db_writer_discard(Olaf_FP_DB_Writer *writer);
+
 #endif //OLAF_FP_DB_WRITER_H
 	

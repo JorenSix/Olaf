@@ -79,7 +79,11 @@ void olaf_fp_db_writer_delete(Olaf_FP_DB_Writer * db_writer,struct extracted_fin
 	olaf_fp_db_writer_append(db_writer,fingerprints,false);
 }
 
+void olaf_fp_db_writer_discard(Olaf_FP_DB_Writer *writer){
+	free(writer);
+}
+
 void olaf_fp_db_writer_destroy(Olaf_FP_DB_Writer * db_writer,bool store){
 	olaf_fp_db_writer_flush(db_writer,store);
-	free(db_writer);
+	olaf_fp_db_writer_discard(db_writer);
 }

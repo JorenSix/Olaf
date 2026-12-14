@@ -24,6 +24,12 @@ The recipe looks for `arduino-cli` on PATH. Set `ARDUINO_TOOLCHAIN_DIR` to the d
 ARDUINO_TOOLCHAIN_DIR="$HOME/tools/arduino/bin" just esp32
 ```
 
+## FFT memory and timing
+
+The microphone matcher keeps its FFT feature workspace in static storage, off the task stack. It includes a ring of 24 maximum rows, a candidate bit per bin, the latest spectrum and the peak and fingerprint buffers. The build checks a 56 KiB ceiling. The ESP32 3.1.1 toolchain reports 55,608 bytes for this object. FFT setup, microphone buffers, matching and database storage have separate costs.
+
+Define `OLAF_PROFILE` when compiling the matcher to print the workspace size, minimum free heap and task stack, peak and fingerprint overflow counts and worst block processing time every 1,000 frames. Compare the worst time with the 16,000 µs hop. Timing includes windowing, FFT, extraction and matching, excluding the microphone read and the profiling print.
+
 ## Hardware
 
 Olaf is designed with embedded devices in mind. It has a low memory use and computational requirements which are compatible with e.g. the ESP32 line of microcontrollers devices. Some compatible devices include the [SparkFun ESP32 Thing](https://www.sparkfun.com/products/13907), the [ESP32 based M5 stick C](https://shop.m5stack.com/products/stick-c) or [Arduino Nano RP2040 Connect](https://docs.arduino.cc/hardware/nano-rp2040-connect).

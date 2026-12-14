@@ -21,6 +21,7 @@ supported_headers = [
     "./src/olaf_resource_meta_data.h",
     "./src/olaf_ep_extractor.h",
     "./src/olaf_fp_extractor.h",
+    "./src/olaf_features.h",
     "./src/olaf_db.h",
     "./src/olaf_fp_matcher.h",
     "./src/olaf_fp_db_writer.h",

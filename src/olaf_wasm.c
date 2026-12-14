@@ -32,8 +32,7 @@
 
 #include "olaf_window.h"
 #include "olaf_config.h"
-#include "olaf_ep_extractor.h"
-#include "olaf_fp_extractor.h"
+#include "olaf_features_storage.h"
 #include "olaf_fp_matcher.h"
 
 /** @struct Olaf_State
@@ -52,12 +51,10 @@ struct Olaf_State{
 
 	Olaf_Config *config; /**< Reference to the Olaf configuration */
 	Olaf_DB* db; /**< Reference to the fingerprint database */
-	Olaf_EP_Extractor *ep_extractor; /**< Event point extractor instance */
-	Olaf_FP_Extractor *fp_extractor; /**< Fingerprint extractor instance */
-	Olaf_FP_Matcher *fp_matcher; /**< Fingerprint matcher instance */
-
-	struct extracted_event_points * eventPoints; /**< Pointer to the current extracted event points */
-	struct extracted_fingerprints * fingerprints; /**< Pointer to the current extracted fingerprints */
+	Olaf_Feature_Stream storage;
+	Olaf_Feature_Reader input;
+	Olaf_Features *features;
+	Olaf_FP_Matcher *fp_matcher;
 };
 
 //the static keyword ensures that
@@ -91,8 +88,7 @@ static void olaf_wasm_init(void){
 
 	state.audio = calloc(sizeof(float),state.config->audioBlockSize);
 	state.db = olaf_db_new(NULL,true);
-	state.ep_extractor = olaf_ep_extractor_new(state.config);
-	state.fp_extractor = olaf_fp_extractor_new(state.config);
+	state.features = olaf_features_init(&state.storage, state.config, &state.input);
 	state.fp_matcher = olaf_fp_matcher_new(state.config,state.db,olaf_fp_matcher_callback);
 
 	state.audio_sample_index = state.config->audioBlockSize - state.config->audioStepSize;
@@ -136,7 +132,7 @@ int olaf_fingerprint_match(float * audio_buffer, size_t audio_buffer_size){
 		olaf_wasm_init();
 	}
 
-	//Expect a step size of 128
+	if (!state.features) return -1;
 	size_t step_size = state.config->audioStepSize;
 	size_t block_size = state.config->audioBlockSize;
 	size_t overlap_size = block_size - step_size;
@@ -159,35 +155,23 @@ int olaf_fingerprint_match(float * audio_buffer, size_t audio_buffer_size){
 			//do the transform
 			pffft_transform_ordered(state.fftSetup, state.fft_in, state.fft_out, 0, PFFFT_FORWARD);
 
-			//extract event points: new event points are appended after the
-			//ones kept from the previous block
-			int previousEventPointIndex = state.eventPoints == NULL ? 0 : state.eventPoints->eventPointIndex;
-			state.eventPoints = olaf_ep_extractor_extract(state.ep_extractor,state.fft_out,state.audio_block_index);
-
-			if(visualize){
-				olaf_spectrum_callback(state.audio_block_index, olaf_ep_extractor_mags(state.ep_extractor), block_size/2);
-
-				//The time filter window holds the last filterSizeTime blocks and event points are
-				//taken from its index halfFilterSizeTime, but labelled audioBlockIndex - halfFilterSizeTime:
-				//for an even filterSizeTime that label is one block early. Report the block the
-				//event point comes from. The core (and thus fingerprints and matches) keeps the label.
-				int time_correction = 2 * state.config->halfFilterSizeTime + 1 - state.config->filterSizeTime;
-				for(int j = previousEventPointIndex ; j < state.eventPoints->eventPointIndex ; j++){
-					struct eventpoint ep = state.eventPoints->eventPoints[j];
-					olaf_event_point_callback(ep.timeIndex + time_correction, ep.frequencyBin, ep.magnitude);
+			state.input.frames = state.fft_out;
+			state.input.count = 1;
+			Olaf_Feature_Batch batch;
+			Olaf_Status status = olaf_features_next(state.features, &batch);
+			if (visualize) {
+				olaf_spectrum_callback(state.audio_block_index, olaf_features_magnitudes(state.features), block_size/2);
+				// Display the physical center. Hashes retain the legacy time label.
+				int correction = 2 * state.config->halfFilterSizeTime + 1 - state.config->filterSizeTime;
+				for (size_t j = 0; j < batch.peak_count; ++j) {
+					struct eventpoint ep = batch.peaks[j];
+					olaf_event_point_callback(ep.timeIndex + correction, ep.frequencyBin, ep.magnitude);
 				}
 			}
-
-			//if there are enough event points
-			if(state.eventPoints->eventPointIndex > state.config->eventPointThreshold){
-
-				//combine the event points into fingerprints
-				state.fingerprints = olaf_fp_extractor_extract(state.fp_extractor,state.eventPoints,state.audio_block_index);
-
-				if(state.fingerprints->fingerprintIndex > 0){
-					//results are returned via a callback
-					olaf_fp_matcher_match(state.fp_matcher,state.fingerprints);
-				}
+			if (status == OLAF_ERROR) return -1;
+			if (batch.fingerprint_count) {
+				struct extracted_fingerprints view = olaf_features_view(&batch);
+				olaf_fp_matcher_match(state.fp_matcher, &view);
 			}
 
 			//Prepare for the next audio samples

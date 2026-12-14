@@ -96,6 +96,10 @@ size_t olaf_reader_read(Olaf_Reader *reader, float *audio_block){
 	return n;
 }
 
+bool olaf_reader_failed(Olaf_Reader *reader){
+	return ferror(reader->audio_file) != 0;
+}
+
 size_t olaf_reader_total_samples_read(Olaf_Reader * reader){
 	return reader->total_samples_read;
 }

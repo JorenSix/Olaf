@@ -53,6 +53,10 @@
      * or an audio open failure (the underlying errno). Borrows runner. */
     Olaf_Stream_Processor * olaf_stream_processor_new(Olaf_Runner * runner,const char* raw_path,const char* orig_path);
 
+    /** Process one recording. On failure discard the database transaction
+     * and any partial cache files before reusing the underlying store. */
+    bool olaf_stream_processor_run(Olaf_Stream_Processor *processor);
+
     /**
      * @brief      Process a file from the first to last audio sample.
      *
