@@ -1,21 +1,23 @@
 # Python wrapper
 
-Run these commands from the repository root in a virtual environment with a C compiler and FFmpeg available.
+From the repository root, build the shared C library and use [uv](https://docs.astral.sh/uv/) to install the locked dependencies and compile the CFFI extension. You need Make and a C compiler.
 
 ```sh
 make lib
-python -m pip install ./targets/python-wrapper
-python targets/python-wrapper/setup.py
-export PYTHONPATH="$PWD:$PWD/targets/python-wrapper"
-export LD_LIBRARY_PATH="$PWD/bin"
-python targets/python-wrapper/spectrogram_example.py
+cd targets/python-wrapper
+uv sync --locked
+uv run --locked python ../../support/test/python_wrapper_smoke.py
 ```
 
-On macOS set `DYLD_LIBRARY_PATH` to the same directory. The wrapper uses FFT fingerprints. Supply a filename or a mono NumPy array sampled at 16 kHz.
+The smoke test uses generated audio and a temporary database. It checks indexing, localization, silence rejection and all three extraction commands. Run it again after changing the C library. If you move the checkout, rebuild the library and run `uv sync --locked --reinstall-package python-wrapper` to refresh the extension's library path.
+
+To plot the spectrum and event points, run `uv run --locked python spectrogram_example.py` from the wrapper directory. The first run downloads a librosa example recording.
 
 ![Spectrum and event points](../olaf-power-spectrum.webp)
 
 ## Index and query
+
+The wrapper uses FFT fingerprints. Run `uv run --locked python` in the wrapper directory. Replace the filenames below with your own recordings. Create `~/.olaf/db` if needed. Use a separate home for experiments to avoid writing to your regular database.
 
 ```python
 from olaf import Olaf, OlafCommand
@@ -24,4 +26,4 @@ Olaf(OlafCommand.STORE, "reference.wav").do()
 print(Olaf(OlafCommand.QUERY, "excerpt.wav").do())
 ```
 
-Use `EXTRACT_EVENT_POINTS` for frame and bin coordinates, `EXTRACT_FINGERPRINTS` for hashes and `EXTRACT_MAGNITUDES` for spectra.
+You can also pass a mono NumPy array of 16 kHz `float32` samples to `.do(y=samples)`. Use `EXTRACT_EVENT_POINTS` for frame and bin coordinates, `EXTRACT_FINGERPRINTS` for hashes and `EXTRACT_MAGNITUDES` for spectra.

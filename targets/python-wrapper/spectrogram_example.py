@@ -1,7 +1,3 @@
-#make sure it can find olaf_cffi module
-import sys
-sys.path.insert(0, '.')
-
 from olaf_cffi import ffi, lib
 from olaf import Olaf, OlafCommand
 import librosa

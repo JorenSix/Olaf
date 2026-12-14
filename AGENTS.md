@@ -33,7 +33,7 @@ Prefer Zig 0.17.1 for build changes. Keep Make targets working and update
 | C pipeline | `make test`, `make mem`, `zig build -Dgabor=false`, `python3 support/test/run_v4_tests.py` |
 | Browser | `zig build web web-inspector test-web-inspector`, `node targets/wasm/olaf_wasm_test.mjs` |
 | Embedded | `just esp32` compiles all sketches. See [toolchain settings](targets/ESP32/README.md). |
-| Python | `make lib`, then follow the [wrapper guide](docs/source/python-wrapper.md) |
+| Python | `make lib`, then use `uv sync --locked` and the smoke test in the [wrapper guide](docs/source/python-wrapper.md) |
 | Documentation | `just docs` builds the Pages artifact in `zig-out/site/` with Pandoc, Doxygen and Zig |
 
 Use an isolated HOME for manual store and query tests. The Zig suite downloads

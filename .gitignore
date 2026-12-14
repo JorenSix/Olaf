@@ -44,3 +44,6 @@ docs/index.html
 docs/html/
 docs/doxygen/
 docs/demos/
+
+targets/python-wrapper/*.egg-info/
+targets/python-wrapper/build/

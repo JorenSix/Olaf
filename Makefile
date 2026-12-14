@@ -73,6 +73,9 @@ compile_core:
 
 	
 
+ifeq ($(shell uname -s),Darwin)
+LIBOLAF_INSTALL_NAME = -Wl,-install_name,@rpath/libolaf.so
+endif
 lib:
 	$(GABOR_BUILD)
 	gcc -c src/pffft.c 					-W -Wall -fPIC -std=gnu11 -pedantic -O2 #pfft needs M_PI and other constants not in the ANSI c standard
@@ -97,7 +100,7 @@ lib:
 	gcc -c src/olaf_config.c 			-W -Wall -fPIC -std=c11 -D_POSIX_C_SOURCE=200809L -pedantic -O2
 	gcc -c src/olaf_fft.c 				-W -Wall -fPIC -std=c11 -pedantic -O2
 	mkdir -p bin
-	gcc -o bin/libolaf.so $(DESKTOP_OBJECTS) $(GABOR_OBJECTS) 			-lc -lm -fPIC -ffast-math -pthread -shared
+	gcc -o bin/libolaf.so $(DESKTOP_OBJECTS) olaf_fft.o $(GABOR_OBJECTS) $(LIBOLAF_INSTALL_NAME) -lc -lm -fPIC -ffast-math -pthread -shared
 
 #A compilation with support for profiling
 compile_gprof:

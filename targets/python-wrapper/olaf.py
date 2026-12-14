@@ -1,9 +1,5 @@
 import os
 import errno
-#make sure it can find olaf_cffi module
-import sys
-sys.path.insert(0, '.')
-
 import librosa
 from olaf_cffi import ffi, lib
 from enum import Enum
