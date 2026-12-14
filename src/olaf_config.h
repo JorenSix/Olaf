@@ -97,7 +97,7 @@
 		/** Inclusive FFT upper bin for both peak selection and neighborhood maxima. */
 		int maxFrequencyBin;
 
-		/**the amount each event point is reused*/
+		/**Reuse limit for FFT pair extraction*/
 		int maxEventPointUsages;
 
 

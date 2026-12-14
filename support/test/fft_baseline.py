@@ -23,5 +23,5 @@ with tempfile.TemporaryDirectory() as home:
         cache.unlink()
         assert digest == {
             2: '44cc241138f52b69f21e39735e3120d6a09e0cdcf41ebb8bd448a8862a905d2a',
-            3: '91e654e3c48f0ba7d782ef2f395f6620984d27d096394b69e43e3aa3b0aae95d',
+            3: 'a7c228c24ec2d237fcff3ee518cff781e36483e9f7cf8c81a782950614c16c84',
         }[n]

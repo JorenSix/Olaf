@@ -34,7 +34,7 @@ Explicit settings override the preset. Start with the one-line file above becaus
 
 ## Choose a preset
 
-- **olaf** is the default for large indexes and queries at their original speed and pitch. Three peaks provide more information per fingerprint than a pair. The matcher votes for a fixed time offset, so a tempo change can spread votes across offsets.
+- **olaf** is the default for large indexes and queries at their original speed and pitch. For each anchor Olaf ranks valid triplets by the product of the two target magnitudes. It stores up to two and probes up to four when querying. This gives queries more chances to find a stored combination without doubling the index. The matcher votes for a fixed time offset, so a tempo change can spread votes across offsets.
 - **olaf-lite** uses the classic FFT pair hash. Two peaks give each key less geometric context, which can increase the number of candidate occurrences for common patterns.
 - **gabor-pair** and **gabor-triplet** run fixed-offset matching on a constant-Q spectrum with 24 bands per octave. They help isolate the effect of using logarithmic frequency bands. The conventional hashes and offset matcher are sensitive to scale changes.
 - **robust** uses a 36-band constant-Q spectrum, normalized triplets and affine verification. It allows tempo and pitch to vary independently. Searching neighboring hash cells and verifying anchors costs more work per query, especially for common geometries. Gabor analysis also buffers input before it emits frames.

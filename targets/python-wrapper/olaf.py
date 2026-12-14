@@ -56,7 +56,8 @@ class Olaf:
 			self.config.sqrtMagnitude = True
 		self.fft = self._require(lib.olaf_fft_new(self.config))
 		self.ep_extractor = self._require(lib.olaf_ep_extractor_new(self.config))
-		self.fp_extractor = self._require(lib.olaf_fp_extractor_new(self.config))
+		new_fp = lib.olaf_fp_extractor_query_new if command == OlafCommand.QUERY else lib.olaf_fp_extractor_new
+		self.fp_extractor = self._require(new_fp(self.config))
 
 		if self.command == OlafCommand.QUERY:
 			self.fp_db = self._require(lib.olaf_db_new(self.config.dbFolder,True))

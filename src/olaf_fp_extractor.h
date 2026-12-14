@@ -77,10 +77,17 @@
 	typedef struct Olaf_FP_Extractor Olaf_FP_Extractor;
 
 	/**
-	 * Create a new fingerprint extractor based on the current config.
+	 * Create an index extractor. FFT triplets retain up to two combinations per anchor.
 	 * @param config The current configuration.
 	 */ 
 	Olaf_FP_Extractor * olaf_fp_extractor_new(Olaf_Config * config);
+
+    /** Create a query extractor with up to four FFT triplets per anchor.
+     * Pair extraction is unchanged. Release with olaf_fp_extractor_destroy().
+     * @param config Configuration that must outlive the extractor.
+     * @return The extractor or NULL on failure.
+     */
+    Olaf_FP_Extractor *olaf_fp_extractor_query_new(Olaf_Config *config);
 
 	/**
 	 * Free up memory and release resources.

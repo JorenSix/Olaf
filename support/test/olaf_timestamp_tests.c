@@ -23,7 +23,37 @@ static void check_peak(int bin, int limit) {
     olaf_config_destroy(config);
 }
 
+// One mature anchor, two possible second points and three possible thirds.
+// The largest products arrive late in the enumeration.
+static void check_ranked_triplets(bool query, size_t capacity) {
+    Olaf_Config c = {.maxEventPoints=6, .maxFingerprints=capacity, .numberOfEPsPerFP=3,
+                     .minTimeDistance=2, .maxTimeDistance=33, .maxFreqDistance=128,
+                     .maxEventPointUsages=10};
+    struct eventpoint events[6] = {
+        {10,1,1,0}, {20,3,1,0}, {21,3,4,0}, {30,5,1,0}, {31,5,2,0}, {32,5,3,0}
+    };
+    struct extracted_event_points points = {events,6};
+    Olaf_FP_Extractor *fp = query ? olaf_fp_extractor_query_new(&c) : olaf_fp_extractor_new(&c);
+    assert(fp);
+    struct extracted_fingerprints *out = olaf_fp_extractor_extract(fp, &points, 34);
+    assert(out->fingerprintIndex == (capacity == 1 ? 1 : query ? 4 : 2));
+    unsigned scores = 0;
+    for (size_t i = 0; i < out->fingerprintIndex; ++i) {
+        struct fingerprint f = out->fingerprints[i];
+        assert(f.frequencyBin1 == 10);
+        scores |= 1U << (unsigned)(f.magnitude2 * f.magnitude3);
+    }
+    unsigned expected = 1U << 12;
+    if (capacity > 1) expected |= 1U << 8;
+    if (capacity > 1 && query) expected |= (1U << 4) | (1U << 3);
+    assert(scores == expected);
+    olaf_fp_extractor_destroy(fp);
+}
+
 int main(void) {
+    check_ranked_triplets(false, 10);
+    check_ranked_triplets(true, 10);
+    check_ranked_triplets(true, 1);
     const int bins[] = {8,9,81,82,100,132,133,460,461,470,471,510,511};
     for (size_t i = 0; i < sizeof bins / sizeof bins[0]; ++i) {
         check_peak(bins[i], 470);

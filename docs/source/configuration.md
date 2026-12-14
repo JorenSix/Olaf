@@ -50,6 +50,12 @@ The extraction profile hashes the settings used to build the index. Changing the
 
 For implementation details, see [preset resolution](../../targets/cli/olaf_cli_config.zig) and [session dispatch](../../targets/cli/olaf_cli_session.zig).
 
+## FFT triplet selection
+
+The `olaf` preset keeps the two strongest triplets per anchor for indexing, caching, deletion and `print`. Queries try up to four. Both paths use the existing fingerprint buffer and respect `max_fingerprints`. The reuse setting `max_event_point_usages` applies to FFT pairs only.
+
+C callers use `olaf_fp_extractor_new` to build an index and `olaf_fp_extractor_query_new` to generate query fingerprints. Both use `olaf_fp_extractor_destroy`. The CLI, Python wrapper and browser inspector select the role automatically.
+
 ## FFT frequency limits
 
 For `olaf` and `olaf-lite`, `min_frequency_bin` selects the lowest candidate bin (default 9). The perceptual filter starts at bin 9 even if the configured minimum is lower. The inclusive `max_frequency_bin` defaults to 470. It accepts 9 through 511 and must be at least the configured minimum. Bins above this limit cannot produce event points or suppress lower peaks. Gabor presets use `minimum_frequency` and `maximum_frequency` in Hz instead.
