@@ -568,6 +568,8 @@ The programming style of Olaf attempts to use an OOP inspired way to organize co
 
 ## Credits
 
+Olaf vendors [gbr](vendor/gbr/UPSTREAM.md), Joren Six’s ANSI C port of the original C++ Gaborator library by Andreas Gustafsson. [Gaborator](https://gaborator.com/) · [Vendored license and attribution](vendor/gbr/NOTICE)
+
 * [PFFFT](https://github.com/bungee-audio-stretch/pffft/tree/67a4a6a113179ab4ac398298f46fce8dd60498dc), a BSD-licensed FFT library by [Julien Pommier](https://github.com/julienpommier) and contributors. Olaf vendors revision `67a4a6a` from [Bungee Audio](https://github.com/bungee-audio-stretch)'s mirror and retains two allocation checks in `pffft_new_setup`.
 * [LMDB](https://symas.com/lmdb/) [Lightning Memory-Mapped Database](https://en.wikipedia.org/wiki/Lightning_Memory-Mapped_Database), a fast key value store with a permissive software license (the OpenLDAP Public License) by Howard Chu.
 * [Hash table](https://github.com/fragglet/c-algorithms) and dequeue by Simon Howard, ISC lisence
