@@ -31,6 +31,28 @@ struct Policy {
 struct Stats {
   U generated = 0, wrapped = 0, repeated = 0, shared = 0, maxReuse = 0;
 };
+// Only used by the refinement experiment. The low 34 bits retain the
+// classic hash, including the duration field used for ordered range lookup.
+U refinement(Peak a, Peak b, Peak c, int mode) {
+  const int magnitude = mode & 15, width = (mode >> 4) & 3;
+  U extra = 0;
+  if (magnitude) {
+    // Power ratios 2, 4, 8, 16 are approximately 3, 6, 9 and 12 dB.
+    const float ratio = float(1 << (1 + (magnitude - 1) % 4));
+    const int distance = mode & 512 ? 8 : mode & 256 ? 16 : 32;
+    if (magnitude <= 4 || abs(b.k - c.k) <= distance)
+      extra = b.m > ratio * c.m ? 1 : c.m > ratio * b.m ? 2 : 0;
+  }
+  if (width) {
+    int span = max({a.k, b.k, c.k}) - min({a.k, b.k, c.k});
+    // 8, 16 or 32 bins. Even 256 / 8 fits in six bits.
+    extra |= U(span >> (width + 2)) << 2;
+  }
+  if (mode & 64)
+    extra |= U(abs((b.t - a.t) - (c.t - b.t)) >= 24) << 8;
+  return extra << 34;
+}
+
 U key(Peak a, Peak b, Peak c, int mode) {
   int t = c.t - a.t, left = b.t - a.t;
   int x = abs(a.k - b.k), y = abs(c.k - b.k);
@@ -75,6 +97,8 @@ U key(Peak a, Peak b, Peak c, int mode) {
     prefix |= (U(f) << 8) | (U(d) << 16) | (U(e) << 22);
   else
     prefix |= (U(f) << 8) | (U(d) << 19) | (U(e) << 29);
+  if (mode >= 128)
+    return refinement(a, b, c, mode) | (prefix << 6) | U(t & 63);
   return mode == 9 ? (prefix << 7) + t : (prefix << 6) + (t & 63);
 }
 vector<Entry> extract(string file, int limit, Policy p, Stats &stats) {
@@ -267,7 +291,11 @@ int main(int argc, char **argv) {
   const bool coverage = argc >= 11 && string(argv[10]) == "--coverage";
   // A positive bound skips the range. A negative bound allows updates
   // to existing candidates but prevents creating new ones from that range.
-  const int bound = coverage && argc == 12 ? stoi(argv[11]) : 0;
+  // Search 11 reproduces the merged FFT temporal coverage policy.
+  const bool temporal = p.search == 11;
+  const int bound = coverage && argc == 12 ? stoi(argv[11])
+                    : temporal             ? -1024
+                                           : 0;
   if (bound < -2000 || bound > 2000)
     return 1;
   const bool persist = argc > 10 && !pressure && !coverage;
@@ -320,7 +348,7 @@ int main(int argc, char **argv) {
       int t = anchor / 512;
       U mask = p.hash == 9 ? 127 : 63;
       U lo = k - p.radius, hi = k + p.radius;
-      if (p.search) {
+      if (p.search && !temporal) {
         lo = max(lo, k & ~mask);
         hi = min(hi, k | mask);
       }
@@ -374,11 +402,12 @@ int main(int argc, char **argv) {
         if (coverage) {
           v.regions |= 1u << ((t >> 6) & 15);
           v.fine |= 1u << ((t >> 5) & 15);
-          v.frameVotes += v.last != t;
           v.rare += rangeClass == 0;
           v.medium += rangeClass <= 1;
           v.cool += rangeClass <= 2;
         }
+        if (coverage || temporal)
+          v.frameVotes += v.last != t;
         v.last = independent ? int(anchor) : t;
         int ref = int(it->second >> 32);
         v.first = v.first < 0 ? ref : min(ref, v.first);
@@ -406,7 +435,8 @@ int main(int argc, char **argv) {
     int span = p.search == 10 ? 125 : (p.search == 9 || p.search == 5 ? 32 : 0);
     int top = 0, winner = 0, delta = 0;
     for (auto &[code, v] : votes)
-      if (v.count > top && v.latest - v.first >= span) {
+      if (v.count > top && v.latest - v.first >= span &&
+          (!temporal || v.frameVotes >= 3)) {
         top = v.count;
         winner = uint32_t(code);
         delta = v.delta;

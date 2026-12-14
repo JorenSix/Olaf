@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from sweep import BASE, metrics, classify
 
 
-def session(root, source, voting=False, timing=False, coverage=False):
+def session(root, source, voting=False, timing=False, coverage=False, refinement=False):
     captures = [q for q in json.loads(source.read_text()) if q["effect"] == "original"]
     refs = [
         r
@@ -42,6 +42,10 @@ def session(root, source, voting=False, timing=False, coverage=False):
         from timing import variants
 
         policies = list(variants())
+    if refinement:
+        from refinement import variants
+
+        policies = [(policy, 6) for _, policy in variants()]
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         out = Path(tmp)
 
@@ -106,7 +110,7 @@ def session(root, source, voting=False, timing=False, coverage=False):
                     ota=metrics(rows[len(captures) :], votes),
                 )
             )
-            if timing:
+            if timing or refinement:
                 result[-1]["decisions"] = [
                     classify(row, votes) for row in rows[len(captures) :]
                 ]
@@ -121,6 +125,7 @@ if __name__ == "__main__":
     group.add_argument("--voting", action="store_true")
     group.add_argument("--timing", action="store_true")
     group.add_argument("--coverage", action="store_true")
+    group.add_argument("--refinement", action="store_true")
     args = p.parse_args()
     print(
         json.dumps(
@@ -131,6 +136,7 @@ if __name__ == "__main__":
                     args.voting,
                     args.timing,
                     args.coverage,
+                    args.refinement,
                 )
                 for f in args.captures
             ],
