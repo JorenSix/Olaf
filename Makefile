@@ -178,9 +178,9 @@ test:
 	- rm support/test/olaf_test_db/*
 	./bin/olaf_tests
 
-#Generate doxygen API documentation
+.PHONY: docs
 docs:
-	doxygen
+	python3 docs/update_docs.py
 
 zig_linux:
 	zig build -Dtarget=x86_64-linux-gnu -Doptimize=fast

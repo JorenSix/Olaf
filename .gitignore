@@ -40,3 +40,7 @@ zig-cache/
 .claude/settings.local.json
 
 support/test/test_home_*/
+docs/index.html
+docs/html/
+docs/doxygen/
+docs/demos/

@@ -1,0 +1,36 @@
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 5% 5rem;max-width:1280px;background:#f8faf6;color:#102e36;font:17px/1.6 system-ui,sans-serif}
+header,.brand{display:flex;align-items:center;gap:1.6rem}
+header{height:84px;border-bottom:1px solid #ccd9d6}
+a{color:#006e62;text-underline-offset:.2em}
+a:hover{color:#944009}
+header a,.button,.grid a,.art{text-decoration:none;font-weight:600}
+.brand{font-size:1.65rem;letter-spacing:-.05em;gap:.45rem;margin-right:auto;color:inherit}
+.hero,.grid,nav{display:grid;gap:1.3rem}
+.hero{grid-template-columns:1.14fr 1fr;align-items:center;padding:4.5rem 0 2rem}
+small{font:700 .8rem monospace;text-transform:uppercase;letter-spacing:.09em;color:#006e62}
+h1,h2,h3{line-height:1.12;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(2rem,4vw,3.35rem)}
+.hero h1{font-size:clamp(2rem,4.4vw,3.8rem);margin:.4em 0;letter-spacing:-.055em}
+h2{margin:2em 0 .45em;font-size:1.8rem}
+p{max-width:65ch}
+.hero p{max-width:46ch}
+.button,.art{display:inline-block;background:#102e36;color:white;border-radius:12px;padding:.85rem 1.3rem}
+.button{background:#006e62;margin-top:.65em}
+.art{padding:1.4rem;color:#fcdc8d}
+.art span{float:right}
+.art:hover,.button:hover{color:white;background:#18505a}
+.art svg{display:block;width:100%;margin-bottom:1rem}
+.grid{grid-template-columns:repeat(3,1fr)}
+.grid a{border:1px solid #ccd9d6;background:white;padding:1.4rem;border-radius:14px;font-weight:400;color:#334c51}
+.grid a:hover{border-color:#008779;background:#effaf4}
+.grid b{display:block;font-size:1.14rem;margin-bottom:.6em;color:#006e62}
+nav{grid-template-columns:1fr 1fr}
+.article{max-width:840px;margin:4rem auto;overflow-wrap:anywhere}
+img{max-width:100%;height:auto}
+pre,code{font: .92em/1.6 ui-monospace,monospace}
+pre{background:#122d38;color:#dbfff5;padding:1rem;border-radius:10px;overflow:auto}
+table{display:block;overflow:auto;border-collapse:collapse;font-size:.95em}
+td,th{padding:.55rem;border-bottom:1px solid #ccd9d6}
+hr{margin:3em 0 1em;border:0;border-top:1px solid #ccd9d6}
+@media(max-width:800px){.hero,.grid,nav{grid-template-columns:1fr}.hero{padding:2rem 0 0}.hero h1{font-size:9vw}header{font-size:.85rem;gap:.8rem}.brand img{display:none}.article{margin:2rem auto}}
