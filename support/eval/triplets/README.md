@@ -262,3 +262,71 @@ The isolated tail24 CLI on 100 references measured .1193 MB/minute
 acoustic hits and zero held-out accepts. The one-point recording recall
 allowance is exhausted. At 5k, 25 of 200 negatives still matched. Keep
 the default pending further validation.
+
+## Temporal coverage and crowded lookup ranges
+
+The [coverage experiment](coverage_results.json) replays the tail24 selector
+with four votes spanning at least 125 reference hops (one second). It keeps
+all candidate offset buckets with at least three votes so a lower-ranked
+qualifying result can win after filtering. Ties follow replay iteration order.
+
+Rebuild the helpers and run the following against prepared cohorts.
+
+```sh
+python3 -B "$lab/coverage_eval.py" --binary "$work/replay" "$work/100" "$work/500" "$work/5000" > "$work/coverage.json"
+python3 -B "$lab/ota.py" --coverage "$work" /path/to/session/captures.json
+REPLAY="$work/replay" python3 -B -m unittest discover -s "$lab"
+```
+
+Each cohort uses five range policies. Zero retains the existing replay limit
+of 2000 hits. Positive values skip a complete lookup range above that size.
+Negative values allow crowded ranges to update only existing candidates.
+Candidate counts are distinct recording and offset buckets, summed over
+queries or reported as the maximum for one query. Visits count postings
+examined during voting. LMDB would also need to detect crowded ranges.
+The offline sorted array can do this with a single look-ahead.
+
+The additional rules use these quantities.
+
+- span measures the distance in hops from the earliest to the latest
+  reference timestamp. One hop is 8 ms.
+- regions and fine count occupied bits in a 16-bit mask with 64-hop and
+  32-hop query intervals respectively. The mask wraps after 16 intervals.
+- frames counts successive changes of query frame, including the first
+  frame. It is not a set of unique frames when repeated batches overlap.
+- rare, medium and cool count votes from ranges containing at most
+  64, 256 and 1024 postings respectively. The suffix specifies the minimum.
+  These checks retain other votes for ranking.
+- votes changes only the minimum total. In all cases a rejected candidate
+  leaves the next eligible one available.
+
+The diagnostic counters live only in desktop replay. The current matcher
+already stores both span endpoints. Its six 32-bit fields and one 64-bit key
+leave no spare alignment gap on the usual layouts. A new mask could therefore
+increase the candidate allocation by more than its two-byte payload.
+
+### 5000-recording replay
+
+| Rule | Identified /800 | Localized /800 | FP /200 | Physical TP /38 | Peak candidates |
+|---|---:|---:|---:|---:|---:|
+| tail24 control | 742 | 696 | 25 | 29 | 191798 |
+| Two-second span | 714 | 686 | 21 | 28 | 191798 |
+| Three 512 ms regions | 735 | 691 | 19 | 28 | 191798 |
+| Skip ranges above 256 | 713 | 675 | 4 | 29 | 39568 |
+| Skip ranges above 1024 | 734 | 693 | 13 | 29 | 106791 |
+| Update only above 1024 | 740 | 695 | 19 | 29 | 106791 |
+| Update only above 1024 plus frames3 | 740 | 695 | 15 | 29 | 106791 |
+
+Physical playback used separate small indexes with one false positive among
+11 negatives for the control and last rule. The 1024 threshold has little
+opportunity to fire there. This does not measure large-index OTA or ESP32 RAM.
+
+Of 25 control false accepts, 22 had four or five votes. Twenty-one had no
+support from a range of at most 64 postings. Three recording IDs each won
+twice for the same held-out source, with inconsistent relative offsets across
+those excerpts. These counts do not exclude duplicate musical material.
+
+The last rule reduces total candidate entries from 38236663 to 24856997
+but still visits 39792637 postings. Peak entries fall 44.3%. These are
+candidate counts, not actual heap measurements. False positives remain
+7.5% and the rule is experimental. Keep production defaults unchanged.

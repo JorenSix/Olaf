@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from sweep import BASE, metrics, classify
 
 
-def session(root, source, voting=False, timing=False):
+def session(root, source, voting=False, timing=False, coverage=False):
     captures = [q for q in json.loads(source.read_text()) if q["effect"] == "original"]
     refs = [
         r
@@ -83,6 +83,13 @@ def session(root, source, voting=False, timing=False):
                 for i, q in enumerate(captures * 2, len(refs))
             )
         )
+        if coverage:
+            from coverage_eval import replay, evaluate, BOUNDS
+
+            return {
+                bound: evaluate(replay(root / "replay", out, bound), len(captures))
+                for bound in BOUNDS
+            }
         result = []
         for policy, votes in policies:
             lines = subprocess.check_output(
@@ -113,11 +120,18 @@ if __name__ == "__main__":
     group = p.add_mutually_exclusive_group()
     group.add_argument("--voting", action="store_true")
     group.add_argument("--timing", action="store_true")
+    group.add_argument("--coverage", action="store_true")
     args = p.parse_args()
     print(
         json.dumps(
             [
-                session(args.root.resolve(), f.resolve(), args.voting, args.timing)
+                session(
+                    args.root.resolve(),
+                    f.resolve(),
+                    args.voting,
+                    args.timing,
+                    args.coverage,
+                )
                 for f in args.captures
             ],
             indent=2,

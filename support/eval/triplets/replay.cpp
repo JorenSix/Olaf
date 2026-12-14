@@ -264,7 +264,13 @@ int main(int argc, char **argv) {
       index.emplace_back(k, ((t / 512) << 32) | id);
   }
   const bool pressure = argc == 11 && string(argv[10]) == "--pressure";
-  const bool persist = argc > 10 && !pressure;
+  const bool coverage = argc >= 11 && string(argv[10]) == "--coverage";
+  // A positive bound skips the range. A negative bound allows updates
+  // to existing candidates but prevents creating new ones from that range.
+  const int bound = coverage && argc == 12 ? stoi(argv[11]) : 0;
+  if (bound < -2000 || bound > 2000)
+    return 1;
+  const bool persist = argc > 10 && !pressure && !coverage;
   U bytes = persist ? lmdb(index, argv[10]) : 0;
   sort(index.begin(), index.end());
   index.erase(unique(index.begin(), index.end()), index.end());
@@ -298,6 +304,9 @@ int main(int argc, char **argv) {
     struct Vote {
       int count = 0, last = -1, delta = 0;
       int first = -1, latest = -1, lastWeight = 0;
+      // Offline diagnostic fields only. Production keeps first/last timestamps.
+      uint16_t regions = 0, fine = 0;
+      int frameVotes = 0, rare = 0, medium = 0, cool = 0;
     };
     unordered_map<U, Vote> votes;
     U unrelated = 0;
@@ -329,6 +338,14 @@ int main(int argc, char **argv) {
       // Skip frequent ranges using a single bounded look-ahead.
       if (p.search == 6 && index.end() - it > 32 && it[32].first <= hi)
         continue;
+      bool crowded =
+          bound && index.end() - it > abs(bound) && it[abs(bound)].first <= hi;
+      if (crowded && bound > 0)
+        continue;
+      int rangeClass = 0;
+      if (coverage)
+        for (int cap : {64, 256, 1024})
+          rangeClass += index.end() - it > cap && it[cap].first <= hi;
       int weight = 1;
       if (p.search == 7 || p.search == 8) {
         // Integer inverse-frequency approximation, in quarter votes.
@@ -342,6 +359,8 @@ int main(int argc, char **argv) {
         visits++;
         int delta = int(it->second >> 32) - int(t);
         U code = (U((-delta) >> 2) << 32) | uint32_t(it->second);
+        if (crowded && votes.find(code) == votes.end())
+          continue;
         auto &v = votes[code];
         if (p.search == 3 && v.last == int(t))
           continue;
@@ -352,6 +371,14 @@ int main(int argc, char **argv) {
           }
           continue;
         }
+        if (coverage) {
+          v.regions |= 1u << ((t >> 6) & 15);
+          v.fine |= 1u << ((t >> 5) & 15);
+          v.frameVotes += v.last != t;
+          v.rare += rangeClass == 0;
+          v.medium += rangeClass <= 1;
+          v.cool += rangeClass <= 2;
+        }
         v.last = independent ? int(anchor) : t;
         int ref = int(it->second >> 32);
         v.first = v.first < 0 ? ref : min(ref, v.first);
@@ -360,6 +387,20 @@ int main(int argc, char **argv) {
         v.count += weight;
         v.delta = delta;
       }
+    }
+    if (coverage) {
+      cout << file << " " << expected << " " << offset << " " << visits << " "
+           << votes.size();
+      for (auto &[code, v] : votes) {
+        if (v.count < 3)
+          continue;
+        cout << " " << uint32_t(code) << "," << v.delta << "," << v.count << ","
+             << v.latest - v.first << "," << __builtin_popcount(v.regions)
+             << "," << __builtin_popcount(v.fine) << "," << v.frameVotes << ","
+             << v.rare << "," << v.medium << "," << v.cool;
+      }
+      cout << "\n";
+      continue;
     }
     // Match the existing first/last reference time check in olaf_fp_matcher.
     int span = p.search == 10 ? 125 : (p.search == 9 || p.search == 5 ? 32 : 0);
