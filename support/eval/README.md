@@ -2,6 +2,8 @@
 
 The tests check **whether Olaf works**. The evaluation verifies **how well** Olaf works. The benchmark checks **how fast** Olaf works and how it deals with scalability and resources. There are a few evaluation and benchmarking scripts available for Olaf. This text describes each script.
 
+See the [FFT triplet experiments](triplets/README.md) for peak caching, parameter sweeps, physical playback and scaling.
+
 ## Seeded FFT regression baseline
 
 Use [fft_baseline.py](fft_baseline.py) to compare hash, peak detector or matcher changes against the same queries. It requires Python 3.10+, FFmpeg with the libmp3lame encoder and the standalone `rubberband` command. Use a release build for the evaluation. The input folder is read-only. Keep the local cache and JSON report outside it.

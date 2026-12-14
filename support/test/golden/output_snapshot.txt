@@ -1192,15 +1192,6 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "match_identifier": 3824301295,
       "reference_start": 6.112,
       "reference_stop": 13.992
-    },
-    {
-      "match_count": 6,
-      "query_start": 9.560,
-      "query_stop": 9.600,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 97.624,
-      "reference_stop": 97.664
     }
   ]
 }

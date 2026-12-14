@@ -124,6 +124,19 @@ pub fn build(b: *std.Build) void {
 
     // Test step
     const test_step = b.step("test", "Run Olaf tests");
+    const matcher = b.addExecutable(.{
+        .name = "olaf_matcher_tests",
+        .root_module = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true }),
+    });
+    addSrcIncludes(matcher.root_module, b);
+    matcher.root_module.addCSourceFiles(.{
+        .files = &.{ "support/test/olaf_matcher_tests.c", "src/olaf_fp_matcher.c", "src/vendored/c-algorithms/hash-table.c" },
+        .flags = &.{ "-std=gnu11", "-UNDEBUG" },
+    });
+    const run_matcher = b.addRunArtifact(matcher);
+    b.step("test-matcher", "Test FFT temporal coverage and crowded ranges").dependOn(&run_matcher.step);
+    test_step.dependOn(&run_matcher.step);
+
     if (gabor) {
         const spectral = b.addExecutable(.{ .name = "spectral_tests", .root_module = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true }) });
         addGabor(spectral, b, &cflags);

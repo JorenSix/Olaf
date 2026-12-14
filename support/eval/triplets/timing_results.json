@@ -1,0 +1,6083 @@
+{
+  "cli_tail24": {
+    "binary": "d20860d88a61dbf040769d71b74937ade31f1d5d4ad51ae1d1507d3bf656df38",
+    "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1",
+    "bytes": 23281664,
+    "mb_min": 0.11926201847222158,
+    "summary": {
+      "false_positive_rate": 0.0,
+      "fn": 104,
+      "fp": 0,
+      "no_hit": 58,
+      "queries": 1000,
+      "query_fingerprints": 406468,
+      "recall": 0.87,
+      "recording_recall": 0.9275,
+      "tn": 200,
+      "tp": 696,
+      "wrong_offset": 46,
+      "wrong_work": 0
+    },
+    "conditions": {
+      "acoustic": {
+        "false_positive_rate": 0.0,
+        "fn": 11,
+        "fp": 0,
+        "no_hit": 11,
+        "queries": 100,
+        "query_fingerprints": 35072,
+        "recall": 0.8625,
+        "recording_recall": 0.8625,
+        "tn": 20,
+        "tp": 69,
+        "wrong_offset": 0,
+        "wrong_work": 0
+      },
+      "clean": {
+        "false_positive_rate": 0.0,
+        "fn": 1,
+        "fp": 0,
+        "no_hit": 0,
+        "queries": 100,
+        "query_fingerprints": 42545,
+        "recall": 0.9875,
+        "recording_recall": 1.0,
+        "tn": 20,
+        "tp": 79,
+        "wrong_offset": 1,
+        "wrong_work": 0
+      },
+      "highpass": {
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "no_hit": 0,
+        "queries": 100,
+        "query_fingerprints": 35890,
+        "recall": 1.0,
+        "recording_recall": 1.0,
+        "tn": 20,
+        "tp": 80,
+        "wrong_offset": 0,
+        "wrong_work": 0
+      },
+      "lowpass": {
+        "false_positive_rate": 0.0,
+        "fn": 1,
+        "fp": 0,
+        "no_hit": 0,
+        "queries": 100,
+        "query_fingerprints": 29487,
+        "recall": 0.9875,
+        "recording_recall": 1.0,
+        "tn": 20,
+        "tp": 79,
+        "wrong_offset": 1,
+        "wrong_work": 0
+      },
+      "mp3": {
+        "false_positive_rate": 0.0,
+        "fn": 1,
+        "fp": 0,
+        "no_hit": 1,
+        "queries": 100,
+        "query_fingerprints": 40901,
+        "recall": 0.9875,
+        "recording_recall": 0.9875,
+        "tn": 20,
+        "tp": 79,
+        "wrong_offset": 0,
+        "wrong_work": 0
+      },
+      "noise": {
+        "false_positive_rate": 0.0,
+        "fn": 5,
+        "fp": 0,
+        "no_hit": 5,
+        "queries": 100,
+        "query_fingerprints": 80270,
+        "recall": 0.9375,
+        "recording_recall": 0.9375,
+        "tn": 20,
+        "tp": 75,
+        "wrong_offset": 0,
+        "wrong_work": 0
+      },
+      "pitch": {
+        "false_positive_rate": 0.0,
+        "fn": 9,
+        "fp": 0,
+        "no_hit": 8,
+        "queries": 100,
+        "query_fingerprints": 41114,
+        "recall": 0.8875,
+        "recording_recall": 0.9,
+        "tn": 20,
+        "tp": 71,
+        "wrong_offset": 1,
+        "wrong_work": 0
+      },
+      "short": {
+        "false_positive_rate": 0.0,
+        "fn": 5,
+        "fp": 0,
+        "no_hit": 4,
+        "queries": 100,
+        "query_fingerprints": 14688,
+        "recall": 0.9375,
+        "recording_recall": 0.95,
+        "tn": 20,
+        "tp": 75,
+        "wrong_offset": 1,
+        "wrong_work": 0
+      },
+      "speed": {
+        "false_positive_rate": 0.0,
+        "fn": 39,
+        "fp": 0,
+        "no_hit": 25,
+        "queries": 100,
+        "query_fingerprints": 41589,
+        "recall": 0.5125,
+        "recording_recall": 0.6875,
+        "tn": 20,
+        "tp": 41,
+        "wrong_offset": 14,
+        "wrong_work": 0
+      },
+      "tempo": {
+        "false_positive_rate": 0.0,
+        "fn": 32,
+        "fp": 0,
+        "no_hit": 4,
+        "queries": 100,
+        "query_fingerprints": 44912,
+        "recall": 0.6,
+        "recording_recall": 0.95,
+        "tn": 20,
+        "tp": 48,
+        "wrong_offset": 28,
+        "wrong_work": 0
+      }
+    },
+    "indexed_fingerprints": 223748,
+    "indexed_seconds": 11712.9,
+    "seed": 42
+  },
+  "replay": [
+    {
+      "references": 100,
+      "name": "default",
+      "policy": [
+        2,
+        4,
+        0,
+        0,
+        0,
+        5,
+        33,
+        128,
+        0
+      ],
+      "minimum": 6,
+      "seconds": 9747.143,
+      "generated": 305589,
+      "occurrences": 300022,
+      "unrelated": 876560,
+      "unrelated_per_second": 89.93,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 700,
+        "tn": 199,
+        "fp": 1,
+        "fn": 100,
+        "identified": 750,
+        "wrong": 1
+      },
+      "acoustic": {
+        "tp": 68,
+        "tn": 20,
+        "fp": 0,
+        "fn": 12,
+        "identified": 68,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 721,
+          "tn": 91,
+          "fp": 109,
+          "fn": 79,
+          "identified": 784,
+          "wrong": 7
+        },
+        "4": {
+          "tp": 719,
+          "tn": 169,
+          "fp": 31,
+          "fn": 81,
+          "identified": 779,
+          "wrong": 3
+        },
+        "5": {
+          "tp": 713,
+          "tn": 196,
+          "fp": 4,
+          "fn": 87,
+          "identified": 766,
+          "wrong": 2
+        },
+        "6": {
+          "tp": 700,
+          "tn": 199,
+          "fp": 1,
+          "fn": 100,
+          "identified": 750,
+          "wrong": 1
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "compact",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        0,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219730,
+      "unrelated": 448033,
+      "unrelated_per_second": 45.97,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 699,
+        "tn": 200,
+        "fp": 0,
+        "fn": 101,
+        "identified": 746,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 69,
+        "tn": 20,
+        "fp": 0,
+        "fn": 11,
+        "identified": 69,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 708,
+          "tn": 191,
+          "fp": 9,
+          "fn": 92,
+          "identified": 759,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 699,
+          "tn": 200,
+          "fp": 0,
+          "fn": 101,
+          "identified": 746,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 691,
+          "tn": 200,
+          "fp": 0,
+          "fn": 109,
+          "identified": 731,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 679,
+          "tn": 200,
+          "fp": 0,
+          "fn": 121,
+          "identified": 717,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "thirds",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        10,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219767,
+      "unrelated": 277184,
+      "unrelated_per_second": 28.44,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 695,
+        "tn": 200,
+        "fp": 0,
+        "fn": 105,
+        "identified": 738,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 68,
+        "tn": 20,
+        "fp": 0,
+        "fn": 12,
+        "identified": 68,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 703,
+          "tn": 196,
+          "fp": 4,
+          "fn": 97,
+          "identified": 750,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 695,
+          "tn": 200,
+          "fp": 0,
+          "fn": 105,
+          "identified": 738,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 683,
+          "tn": 200,
+          "fp": 0,
+          "fn": 117,
+          "identified": 721,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 670,
+          "tn": 200,
+          "fp": 0,
+          "fn": 130,
+          "identified": 708,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "quarters",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        13,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219767,
+      "unrelated": 278405,
+      "unrelated_per_second": 28.56,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 694,
+        "tn": 200,
+        "fp": 0,
+        "fn": 106,
+        "identified": 736,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 68,
+        "tn": 20,
+        "fp": 0,
+        "fn": 12,
+        "identified": 68,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 705,
+          "tn": 196,
+          "fp": 4,
+          "fn": 95,
+          "identified": 753,
+          "wrong": 1
+        },
+        "4": {
+          "tp": 694,
+          "tn": 200,
+          "fp": 0,
+          "fn": 106,
+          "identified": 736,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 682,
+          "tn": 200,
+          "fp": 0,
+          "fn": 118,
+          "identified": 720,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 671,
+          "tn": 200,
+          "fp": 0,
+          "fn": 129,
+          "identified": 708,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "eighths",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        14,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219767,
+      "unrelated": 163316,
+      "unrelated_per_second": 16.76,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 681,
+        "tn": 200,
+        "fp": 0,
+        "fn": 119,
+        "identified": 719,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 60,
+        "tn": 20,
+        "fp": 0,
+        "fn": 20,
+        "identified": 60,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 692,
+          "tn": 197,
+          "fp": 3,
+          "fn": 108,
+          "identified": 734,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 681,
+          "tn": 200,
+          "fp": 0,
+          "fn": 119,
+          "identified": 719,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 665,
+          "tn": 200,
+          "fp": 0,
+          "fn": 135,
+          "identified": 702,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 660,
+          "tn": 200,
+          "fp": 0,
+          "fn": 140,
+          "identified": 696,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "first8",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        11,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219767,
+      "unrelated": 259930,
+      "unrelated_per_second": 26.67,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 690,
+        "tn": 200,
+        "fp": 0,
+        "fn": 110,
+        "identified": 735,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 64,
+        "tn": 20,
+        "fp": 0,
+        "fn": 16,
+        "identified": 64,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 703,
+          "tn": 196,
+          "fp": 4,
+          "fn": 97,
+          "identified": 752,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 690,
+          "tn": 200,
+          "fp": 0,
+          "fn": 110,
+          "identified": 735,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 680,
+          "tn": 200,
+          "fp": 0,
+          "fn": 120,
+          "identified": 718,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 669,
+          "tn": 200,
+          "fp": 0,
+          "fn": 131,
+          "identified": 705,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "first5",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        4,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219767,
+      "unrelated": 168574,
+      "unrelated_per_second": 17.29,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 682,
+        "tn": 200,
+        "fp": 0,
+        "fn": 118,
+        "identified": 726,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 60,
+        "tn": 20,
+        "fp": 0,
+        "fn": 20,
+        "identified": 60,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 692,
+          "tn": 197,
+          "fp": 3,
+          "fn": 108,
+          "identified": 738,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 682,
+          "tn": 200,
+          "fp": 0,
+          "fn": 118,
+          "identified": 726,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 666,
+          "tn": 200,
+          "fp": 0,
+          "fn": 134,
+          "identified": 706,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 657,
+          "tn": 200,
+          "fp": 0,
+          "fn": 143,
+          "identified": 696,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "first4",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        12,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219767,
+      "unrelated": 149605,
+      "unrelated_per_second": 15.35,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 677,
+        "tn": 200,
+        "fp": 0,
+        "fn": 123,
+        "identified": 716,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 54,
+        "tn": 20,
+        "fp": 0,
+        "fn": 26,
+        "identified": 54,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 690,
+          "tn": 198,
+          "fp": 2,
+          "fn": 110,
+          "identified": 733,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 677,
+          "tn": 200,
+          "fp": 0,
+          "fn": 123,
+          "identified": 716,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 672,
+          "tn": 200,
+          "fp": 0,
+          "fn": 128,
+          "identified": 709,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 662,
+          "tn": 200,
+          "fp": 0,
+          "fn": 138,
+          "identified": 699,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "imbalance4",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        15,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219767,
+      "unrelated": 81948,
+      "unrelated_per_second": 8.41,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 665,
+        "tn": 200,
+        "fp": 0,
+        "fn": 135,
+        "identified": 701,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 50,
+        "tn": 20,
+        "fp": 0,
+        "fn": 30,
+        "identified": 50,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 675,
+          "tn": 200,
+          "fp": 0,
+          "fn": 125,
+          "identified": 715,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 665,
+          "tn": 200,
+          "fp": 0,
+          "fn": 135,
+          "identified": 701,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 648,
+          "tn": 200,
+          "fp": 0,
+          "fn": 152,
+          "identified": 682,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 632,
+          "tn": 200,
+          "fp": 0,
+          "fn": 168,
+          "identified": 664,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "shorter5",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        16,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219767,
+      "unrelated": 167179,
+      "unrelated_per_second": 17.15,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 680,
+        "tn": 200,
+        "fp": 0,
+        "fn": 120,
+        "identified": 724,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 59,
+        "tn": 20,
+        "fp": 0,
+        "fn": 21,
+        "identified": 59,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 695,
+          "tn": 197,
+          "fp": 3,
+          "fn": 105,
+          "identified": 743,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 680,
+          "tn": 200,
+          "fp": 0,
+          "fn": 120,
+          "identified": 724,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 671,
+          "tn": 200,
+          "fp": 0,
+          "fn": 129,
+          "identified": 711,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 657,
+          "tn": 200,
+          "fp": 0,
+          "fn": 143,
+          "identified": 696,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "default",
+      "policy": [
+        2,
+        4,
+        0,
+        0,
+        0,
+        5,
+        33,
+        128,
+        0
+      ],
+      "minimum": 6,
+      "seconds": 9747.143,
+      "generated": 2909166,
+      "occurrences": 2854303,
+      "unrelated": 8810963,
+      "unrelated_per_second": 903.95,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 699,
+        "tn": 194,
+        "fp": 6,
+        "fn": 101,
+        "identified": 749,
+        "wrong": 2
+      },
+      "acoustic": {
+        "tp": 67,
+        "tn": 20,
+        "fp": 0,
+        "fn": 13,
+        "identified": 67,
+        "wrong": 1
+      },
+      "thresholds": {
+        "3": {
+          "tp": 719,
+          "tn": 23,
+          "fp": 177,
+          "fn": 81,
+          "identified": 776,
+          "wrong": 20
+        },
+        "4": {
+          "tp": 717,
+          "tn": 92,
+          "fp": 108,
+          "fn": 83,
+          "identified": 774,
+          "wrong": 10
+        },
+        "5": {
+          "tp": 712,
+          "tn": 175,
+          "fp": 25,
+          "fn": 88,
+          "identified": 765,
+          "wrong": 4
+        },
+        "6": {
+          "tp": 699,
+          "tn": 194,
+          "fp": 6,
+          "fn": 101,
+          "identified": 749,
+          "wrong": 2
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "compact",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        0,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102024,
+      "unrelated": 4565390,
+      "unrelated_per_second": 468.38,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 699,
+        "tn": 194,
+        "fp": 6,
+        "fn": 101,
+        "identified": 746,
+        "wrong": 2
+      },
+      "acoustic": {
+        "tp": 69,
+        "tn": 20,
+        "fp": 0,
+        "fn": 11,
+        "identified": 69,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 708,
+          "tn": 146,
+          "fp": 54,
+          "fn": 92,
+          "identified": 759,
+          "wrong": 8
+        },
+        "4": {
+          "tp": 699,
+          "tn": 194,
+          "fp": 6,
+          "fn": 101,
+          "identified": 746,
+          "wrong": 2
+        },
+        "5": {
+          "tp": 691,
+          "tn": 199,
+          "fp": 1,
+          "fn": 109,
+          "identified": 731,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 679,
+          "tn": 200,
+          "fp": 0,
+          "fn": 121,
+          "identified": 717,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "thirds",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        10,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102432,
+      "unrelated": 2837576,
+      "unrelated_per_second": 291.12,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 694,
+        "tn": 197,
+        "fp": 3,
+        "fn": 106,
+        "identified": 737,
+        "wrong": 3
+      },
+      "acoustic": {
+        "tp": 67,
+        "tn": 20,
+        "fp": 0,
+        "fn": 13,
+        "identified": 67,
+        "wrong": 1
+      },
+      "thresholds": {
+        "3": {
+          "tp": 702,
+          "tn": 174,
+          "fp": 26,
+          "fn": 98,
+          "identified": 749,
+          "wrong": 6
+        },
+        "4": {
+          "tp": 694,
+          "tn": 197,
+          "fp": 3,
+          "fn": 106,
+          "identified": 737,
+          "wrong": 3
+        },
+        "5": {
+          "tp": 683,
+          "tn": 200,
+          "fp": 0,
+          "fn": 117,
+          "identified": 721,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 670,
+          "tn": 200,
+          "fp": 0,
+          "fn": 130,
+          "identified": 708,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "quarters",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        13,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102432,
+      "unrelated": 2845748,
+      "unrelated_per_second": 291.96,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 693,
+        "tn": 197,
+        "fp": 3,
+        "fn": 107,
+        "identified": 736,
+        "wrong": 2
+      },
+      "acoustic": {
+        "tp": 68,
+        "tn": 20,
+        "fp": 0,
+        "fn": 12,
+        "identified": 68,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 704,
+          "tn": 175,
+          "fp": 25,
+          "fn": 96,
+          "identified": 753,
+          "wrong": 5
+        },
+        "4": {
+          "tp": 693,
+          "tn": 197,
+          "fp": 3,
+          "fn": 107,
+          "identified": 736,
+          "wrong": 2
+        },
+        "5": {
+          "tp": 681,
+          "tn": 199,
+          "fp": 1,
+          "fn": 119,
+          "identified": 720,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 670,
+          "tn": 200,
+          "fp": 0,
+          "fn": 130,
+          "identified": 708,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "eighths",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        14,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102432,
+      "unrelated": 1679100,
+      "unrelated_per_second": 172.27,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 681,
+        "tn": 199,
+        "fp": 1,
+        "fn": 119,
+        "identified": 719,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 60,
+        "tn": 20,
+        "fp": 0,
+        "fn": 20,
+        "identified": 60,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 692,
+          "tn": 186,
+          "fp": 14,
+          "fn": 108,
+          "identified": 734,
+          "wrong": 1
+        },
+        "4": {
+          "tp": 681,
+          "tn": 199,
+          "fp": 1,
+          "fn": 119,
+          "identified": 719,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 665,
+          "tn": 200,
+          "fp": 0,
+          "fn": 135,
+          "identified": 702,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 660,
+          "tn": 200,
+          "fp": 0,
+          "fn": 140,
+          "identified": 696,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "first8",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        11,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102432,
+      "unrelated": 2649034,
+      "unrelated_per_second": 271.78,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 690,
+        "tn": 197,
+        "fp": 3,
+        "fn": 110,
+        "identified": 735,
+        "wrong": 1
+      },
+      "acoustic": {
+        "tp": 64,
+        "tn": 20,
+        "fp": 0,
+        "fn": 16,
+        "identified": 64,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 703,
+          "tn": 171,
+          "fp": 29,
+          "fn": 97,
+          "identified": 752,
+          "wrong": 5
+        },
+        "4": {
+          "tp": 690,
+          "tn": 197,
+          "fp": 3,
+          "fn": 110,
+          "identified": 735,
+          "wrong": 1
+        },
+        "5": {
+          "tp": 680,
+          "tn": 200,
+          "fp": 0,
+          "fn": 120,
+          "identified": 718,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 669,
+          "tn": 200,
+          "fp": 0,
+          "fn": 131,
+          "identified": 705,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "first5",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        4,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102432,
+      "unrelated": 1724987,
+      "unrelated_per_second": 176.97,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 681,
+        "tn": 199,
+        "fp": 1,
+        "fn": 119,
+        "identified": 726,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 60,
+        "tn": 20,
+        "fp": 0,
+        "fn": 20,
+        "identified": 60,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 691,
+          "tn": 183,
+          "fp": 17,
+          "fn": 109,
+          "identified": 738,
+          "wrong": 2
+        },
+        "4": {
+          "tp": 681,
+          "tn": 199,
+          "fp": 1,
+          "fn": 119,
+          "identified": 726,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 665,
+          "tn": 200,
+          "fp": 0,
+          "fn": 135,
+          "identified": 706,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 656,
+          "tn": 200,
+          "fp": 0,
+          "fn": 144,
+          "identified": 696,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "first4",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        12,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102432,
+      "unrelated": 1530109,
+      "unrelated_per_second": 156.98,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 677,
+        "tn": 199,
+        "fp": 1,
+        "fn": 123,
+        "identified": 716,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 54,
+        "tn": 20,
+        "fp": 0,
+        "fn": 26,
+        "identified": 54,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 690,
+          "tn": 187,
+          "fp": 13,
+          "fn": 110,
+          "identified": 733,
+          "wrong": 3
+        },
+        "4": {
+          "tp": 677,
+          "tn": 199,
+          "fp": 1,
+          "fn": 123,
+          "identified": 716,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 672,
+          "tn": 200,
+          "fp": 0,
+          "fn": 128,
+          "identified": 709,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 662,
+          "tn": 200,
+          "fp": 0,
+          "fn": 138,
+          "identified": 699,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "imbalance4",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        15,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102432,
+      "unrelated": 837404,
+      "unrelated_per_second": 85.91,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 664,
+        "tn": 200,
+        "fp": 0,
+        "fn": 136,
+        "identified": 701,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 50,
+        "tn": 20,
+        "fp": 0,
+        "fn": 30,
+        "identified": 50,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 674,
+          "tn": 197,
+          "fp": 3,
+          "fn": 126,
+          "identified": 715,
+          "wrong": 1
+        },
+        "4": {
+          "tp": 664,
+          "tn": 200,
+          "fp": 0,
+          "fn": 136,
+          "identified": 701,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 647,
+          "tn": 200,
+          "fp": 0,
+          "fn": 153,
+          "identified": 682,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 631,
+          "tn": 200,
+          "fp": 0,
+          "fn": 169,
+          "identified": 664,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "shorter5",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        16,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102432,
+      "unrelated": 1708259,
+      "unrelated_per_second": 175.26,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 679,
+        "tn": 199,
+        "fp": 1,
+        "fn": 121,
+        "identified": 724,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 59,
+        "tn": 20,
+        "fp": 0,
+        "fn": 21,
+        "identified": 59,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 694,
+          "tn": 185,
+          "fp": 15,
+          "fn": 106,
+          "identified": 743,
+          "wrong": 1
+        },
+        "4": {
+          "tp": 679,
+          "tn": 199,
+          "fp": 1,
+          "fn": 121,
+          "identified": 724,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 670,
+          "tn": 200,
+          "fp": 0,
+          "fn": 130,
+          "identified": 711,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 656,
+          "tn": 200,
+          "fp": 0,
+          "fn": 144,
+          "identified": 696,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "center2",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        17,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219757,
+      "unrelated": 363936,
+      "unrelated_per_second": 37.34,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 697,
+        "tn": 200,
+        "fp": 0,
+        "fn": 103,
+        "identified": 742,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 68,
+        "tn": 20,
+        "fp": 0,
+        "fn": 12,
+        "identified": 68,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 707,
+          "tn": 196,
+          "fp": 4,
+          "fn": 93,
+          "identified": 755,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 697,
+          "tn": 200,
+          "fp": 0,
+          "fn": 103,
+          "identified": 742,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 689,
+          "tn": 200,
+          "fp": 0,
+          "fn": 111,
+          "identified": 728,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 677,
+          "tn": 200,
+          "fp": 0,
+          "fn": 123,
+          "identified": 715,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "center4",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        18,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219766,
+      "unrelated": 333702,
+      "unrelated_per_second": 34.24,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 694,
+        "tn": 200,
+        "fp": 0,
+        "fn": 106,
+        "identified": 739,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 65,
+        "tn": 20,
+        "fp": 0,
+        "fn": 15,
+        "identified": 65,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 703,
+          "tn": 198,
+          "fp": 2,
+          "fn": 97,
+          "identified": 752,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 694,
+          "tn": 200,
+          "fp": 0,
+          "fn": 106,
+          "identified": 739,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 683,
+          "tn": 200,
+          "fp": 0,
+          "fn": 117,
+          "identified": 723,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 677,
+          "tn": 200,
+          "fp": 0,
+          "fn": 123,
+          "identified": 716,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "center8",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        19,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219767,
+      "unrelated": 340586,
+      "unrelated_per_second": 34.94,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 692,
+        "tn": 199,
+        "fp": 1,
+        "fn": 108,
+        "identified": 741,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 67,
+        "tn": 20,
+        "fp": 0,
+        "fn": 13,
+        "identified": 68,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 701,
+          "tn": 196,
+          "fp": 4,
+          "fn": 99,
+          "identified": 753,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 692,
+          "tn": 199,
+          "fp": 1,
+          "fn": 108,
+          "identified": 741,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 684,
+          "tn": 200,
+          "fp": 0,
+          "fn": 116,
+          "identified": 727,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 674,
+          "tn": 200,
+          "fp": 0,
+          "fn": 126,
+          "identified": 716,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "centerThird",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        20,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219693,
+      "unrelated": 426387,
+      "unrelated_per_second": 43.74,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 697,
+        "tn": 199,
+        "fp": 1,
+        "fn": 103,
+        "identified": 742,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 70,
+        "tn": 20,
+        "fp": 0,
+        "fn": 10,
+        "identified": 70,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 706,
+          "tn": 195,
+          "fp": 5,
+          "fn": 94,
+          "identified": 754,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 697,
+          "tn": 199,
+          "fp": 1,
+          "fn": 103,
+          "identified": 742,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 688,
+          "tn": 200,
+          "fp": 0,
+          "fn": 112,
+          "identified": 730,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 679,
+          "tn": 200,
+          "fp": 0,
+          "fn": 121,
+          "identified": 719,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "centerFifth",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        21,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219767,
+      "unrelated": 359793,
+      "unrelated_per_second": 36.91,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 692,
+        "tn": 199,
+        "fp": 1,
+        "fn": 108,
+        "identified": 740,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 67,
+        "tn": 20,
+        "fp": 0,
+        "fn": 13,
+        "identified": 68,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 700,
+          "tn": 194,
+          "fp": 6,
+          "fn": 100,
+          "identified": 751,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 692,
+          "tn": 199,
+          "fp": 1,
+          "fn": 108,
+          "identified": 740,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 684,
+          "tn": 200,
+          "fp": 0,
+          "fn": 116,
+          "identified": 726,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 676,
+          "tn": 200,
+          "fp": 0,
+          "fn": 124,
+          "identified": 717,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "centerHalf",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        22,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219397,
+      "unrelated": 520026,
+      "unrelated_per_second": 53.35,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 702,
+        "tn": 200,
+        "fp": 0,
+        "fn": 98,
+        "identified": 748,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 72,
+        "tn": 20,
+        "fp": 0,
+        "fn": 8,
+        "identified": 72,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 707,
+          "tn": 193,
+          "fp": 7,
+          "fn": 93,
+          "identified": 757,
+          "wrong": 1
+        },
+        "4": {
+          "tp": 702,
+          "tn": 200,
+          "fp": 0,
+          "fn": 98,
+          "identified": 748,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 691,
+          "tn": 200,
+          "fp": 0,
+          "fn": 109,
+          "identified": 731,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 682,
+          "tn": 200,
+          "fp": 0,
+          "fn": 118,
+          "identified": 721,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "center2",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        17,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102319,
+      "unrelated": 3694338,
+      "unrelated_per_second": 379.02,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 697,
+        "tn": 196,
+        "fp": 4,
+        "fn": 103,
+        "identified": 742,
+        "wrong": 2
+      },
+      "acoustic": {
+        "tp": 68,
+        "tn": 20,
+        "fp": 0,
+        "fn": 12,
+        "identified": 68,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 707,
+          "tn": 158,
+          "fp": 42,
+          "fn": 93,
+          "identified": 755,
+          "wrong": 5
+        },
+        "4": {
+          "tp": 697,
+          "tn": 196,
+          "fp": 4,
+          "fn": 103,
+          "identified": 742,
+          "wrong": 2
+        },
+        "5": {
+          "tp": 689,
+          "tn": 199,
+          "fp": 1,
+          "fn": 111,
+          "identified": 728,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 677,
+          "tn": 200,
+          "fp": 0,
+          "fn": 123,
+          "identified": 715,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "center4",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        18,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102406,
+      "unrelated": 3395539,
+      "unrelated_per_second": 348.36,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 694,
+        "tn": 196,
+        "fp": 4,
+        "fn": 106,
+        "identified": 739,
+        "wrong": 1
+      },
+      "acoustic": {
+        "tp": 65,
+        "tn": 20,
+        "fp": 0,
+        "fn": 15,
+        "identified": 65,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 704,
+          "tn": 163,
+          "fp": 37,
+          "fn": 96,
+          "identified": 752,
+          "wrong": 4
+        },
+        "4": {
+          "tp": 694,
+          "tn": 196,
+          "fp": 4,
+          "fn": 106,
+          "identified": 739,
+          "wrong": 1
+        },
+        "5": {
+          "tp": 683,
+          "tn": 200,
+          "fp": 0,
+          "fn": 117,
+          "identified": 723,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 677,
+          "tn": 200,
+          "fp": 0,
+          "fn": 123,
+          "identified": 716,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "center8",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        19,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102432,
+      "unrelated": 3497769,
+      "unrelated_per_second": 358.85,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 692,
+        "tn": 195,
+        "fp": 5,
+        "fn": 108,
+        "identified": 741,
+        "wrong": 1
+      },
+      "acoustic": {
+        "tp": 67,
+        "tn": 20,
+        "fp": 0,
+        "fn": 13,
+        "identified": 68,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 701,
+          "tn": 162,
+          "fp": 38,
+          "fn": 99,
+          "identified": 753,
+          "wrong": 6
+        },
+        "4": {
+          "tp": 692,
+          "tn": 195,
+          "fp": 5,
+          "fn": 108,
+          "identified": 741,
+          "wrong": 1
+        },
+        "5": {
+          "tp": 684,
+          "tn": 199,
+          "fp": 1,
+          "fn": 116,
+          "identified": 727,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 674,
+          "tn": 200,
+          "fp": 0,
+          "fn": 126,
+          "identified": 716,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "centerThird",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        20,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2101886,
+      "unrelated": 4393388,
+      "unrelated_per_second": 450.74,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 697,
+        "tn": 191,
+        "fp": 9,
+        "fn": 103,
+        "identified": 742,
+        "wrong": 2
+      },
+      "acoustic": {
+        "tp": 70,
+        "tn": 20,
+        "fp": 0,
+        "fn": 10,
+        "identified": 70,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 706,
+          "tn": 154,
+          "fp": 46,
+          "fn": 94,
+          "identified": 753,
+          "wrong": 9
+        },
+        "4": {
+          "tp": 697,
+          "tn": 191,
+          "fp": 9,
+          "fn": 103,
+          "identified": 742,
+          "wrong": 2
+        },
+        "5": {
+          "tp": 688,
+          "tn": 198,
+          "fp": 2,
+          "fn": 112,
+          "identified": 730,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 679,
+          "tn": 199,
+          "fp": 1,
+          "fn": 121,
+          "identified": 719,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "centerFifth",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        21,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102432,
+      "unrelated": 3702626,
+      "unrelated_per_second": 379.87,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 692,
+        "tn": 195,
+        "fp": 5,
+        "fn": 108,
+        "identified": 740,
+        "wrong": 2
+      },
+      "acoustic": {
+        "tp": 67,
+        "tn": 20,
+        "fp": 0,
+        "fn": 13,
+        "identified": 68,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 700,
+          "tn": 162,
+          "fp": 38,
+          "fn": 100,
+          "identified": 751,
+          "wrong": 7
+        },
+        "4": {
+          "tp": 692,
+          "tn": 195,
+          "fp": 5,
+          "fn": 108,
+          "identified": 740,
+          "wrong": 2
+        },
+        "5": {
+          "tp": 684,
+          "tn": 199,
+          "fp": 1,
+          "fn": 116,
+          "identified": 726,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 676,
+          "tn": 200,
+          "fp": 0,
+          "fn": 124,
+          "identified": 717,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "centerHalf",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        22,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2099097,
+      "unrelated": 5352106,
+      "unrelated_per_second": 549.09,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 700,
+        "tn": 189,
+        "fp": 11,
+        "fn": 100,
+        "identified": 747,
+        "wrong": 3
+      },
+      "acoustic": {
+        "tp": 72,
+        "tn": 19,
+        "fp": 1,
+        "fn": 8,
+        "identified": 72,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 705,
+          "tn": 141,
+          "fp": 59,
+          "fn": 95,
+          "identified": 755,
+          "wrong": 10
+        },
+        "4": {
+          "tp": 700,
+          "tn": 189,
+          "fp": 11,
+          "fn": 100,
+          "identified": 747,
+          "wrong": 3
+        },
+        "5": {
+          "tp": 690,
+          "tn": 197,
+          "fp": 3,
+          "fn": 110,
+          "identified": 731,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 681,
+          "tn": 199,
+          "fp": 1,
+          "fn": 119,
+          "identified": 721,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "tail16",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        23,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219767,
+      "unrelated": 282045,
+      "unrelated_per_second": 28.94,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 697,
+        "tn": 200,
+        "fp": 0,
+        "fn": 103,
+        "identified": 740,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 69,
+        "tn": 20,
+        "fp": 0,
+        "fn": 11,
+        "identified": 69,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 706,
+          "tn": 197,
+          "fp": 3,
+          "fn": 94,
+          "identified": 754,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 697,
+          "tn": 200,
+          "fp": 0,
+          "fn": 103,
+          "identified": 740,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 686,
+          "tn": 200,
+          "fp": 0,
+          "fn": 114,
+          "identified": 724,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 672,
+          "tn": 200,
+          "fp": 0,
+          "fn": 128,
+          "identified": 709,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "tail20",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        24,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219767,
+      "unrelated": 327817,
+      "unrelated_per_second": 33.63,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 697,
+        "tn": 200,
+        "fp": 0,
+        "fn": 103,
+        "identified": 739,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 68,
+        "tn": 20,
+        "fp": 0,
+        "fn": 12,
+        "identified": 68,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 706,
+          "tn": 195,
+          "fp": 5,
+          "fn": 94,
+          "identified": 752,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 697,
+          "tn": 200,
+          "fp": 0,
+          "fn": 103,
+          "identified": 739,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 687,
+          "tn": 200,
+          "fp": 0,
+          "fn": 113,
+          "identified": 726,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 672,
+          "tn": 200,
+          "fp": 0,
+          "fn": 128,
+          "identified": 709,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 100,
+      "name": "tail24",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        25,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 223748,
+      "occurrences": 219767,
+      "unrelated": 376500,
+      "unrelated_per_second": 38.63,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 696,
+        "tn": 200,
+        "fp": 0,
+        "fn": 104,
+        "identified": 742,
+        "wrong": 0
+      },
+      "acoustic": {
+        "tp": 69,
+        "tn": 20,
+        "fp": 0,
+        "fn": 11,
+        "identified": 69,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 705,
+          "tn": 192,
+          "fp": 8,
+          "fn": 95,
+          "identified": 755,
+          "wrong": 0
+        },
+        "4": {
+          "tp": 696,
+          "tn": 200,
+          "fp": 0,
+          "fn": 104,
+          "identified": 742,
+          "wrong": 0
+        },
+        "5": {
+          "tp": 688,
+          "tn": 200,
+          "fp": 0,
+          "fn": 112,
+          "identified": 730,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 674,
+          "tn": 200,
+          "fp": 0,
+          "fn": 126,
+          "identified": 714,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "tail16",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        23,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102432,
+      "unrelated": 2895578,
+      "unrelated_per_second": 297.07,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 697,
+        "tn": 197,
+        "fp": 3,
+        "fn": 103,
+        "identified": 740,
+        "wrong": 2
+      },
+      "acoustic": {
+        "tp": 69,
+        "tn": 20,
+        "fp": 0,
+        "fn": 11,
+        "identified": 69,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 706,
+          "tn": 168,
+          "fp": 32,
+          "fn": 94,
+          "identified": 754,
+          "wrong": 3
+        },
+        "4": {
+          "tp": 697,
+          "tn": 197,
+          "fp": 3,
+          "fn": 103,
+          "identified": 740,
+          "wrong": 2
+        },
+        "5": {
+          "tp": 686,
+          "tn": 199,
+          "fp": 1,
+          "fn": 114,
+          "identified": 724,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 672,
+          "tn": 200,
+          "fp": 0,
+          "fn": 128,
+          "identified": 709,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "tail20",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        24,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102432,
+      "unrelated": 3349990,
+      "unrelated_per_second": 343.69,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 696,
+        "tn": 197,
+        "fp": 3,
+        "fn": 104,
+        "identified": 739,
+        "wrong": 3
+      },
+      "acoustic": {
+        "tp": 68,
+        "tn": 20,
+        "fp": 0,
+        "fn": 12,
+        "identified": 68,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 705,
+          "tn": 162,
+          "fp": 38,
+          "fn": 95,
+          "identified": 751,
+          "wrong": 7
+        },
+        "4": {
+          "tp": 696,
+          "tn": 197,
+          "fp": 3,
+          "fn": 104,
+          "identified": 739,
+          "wrong": 3
+        },
+        "5": {
+          "tp": 686,
+          "tn": 200,
+          "fp": 0,
+          "fn": 114,
+          "identified": 726,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 671,
+          "tn": 200,
+          "fp": 0,
+          "fn": 129,
+          "identified": 709,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 500,
+      "name": "tail24",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        25,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 2142264,
+      "occurrences": 2102432,
+      "unrelated": 3856330,
+      "unrelated_per_second": 395.64,
+      "truncated": 0,
+      "probes": 406468,
+      "summary": {
+        "tp": 697,
+        "tn": 197,
+        "fp": 3,
+        "fn": 103,
+        "identified": 742,
+        "wrong": 2
+      },
+      "acoustic": {
+        "tp": 69,
+        "tn": 20,
+        "fp": 0,
+        "fn": 11,
+        "identified": 69,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 706,
+          "tn": 149,
+          "fp": 51,
+          "fn": 94,
+          "identified": 755,
+          "wrong": 7
+        },
+        "4": {
+          "tp": 697,
+          "tn": 197,
+          "fp": 3,
+          "fn": 103,
+          "identified": 742,
+          "wrong": 2
+        },
+        "5": {
+          "tp": 689,
+          "tn": 200,
+          "fp": 0,
+          "fn": 111,
+          "identified": 730,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 675,
+          "tn": 200,
+          "fp": 0,
+          "fn": 125,
+          "identified": 714,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 5000,
+      "name": "default",
+      "policy": [
+        2,
+        4,
+        0,
+        0,
+        0,
+        5,
+        33,
+        128,
+        0
+      ],
+      "minimum": 6,
+      "seconds": 9747.143,
+      "generated": 32238657,
+      "occurrences": 31626003,
+      "unrelated": 97301550,
+      "unrelated_per_second": 9982.57,
+      "truncated": 10110,
+      "probes": 406468,
+      "summary": {
+        "tp": 698,
+        "tn": 162,
+        "fp": 38,
+        "fn": 102,
+        "identified": 746,
+        "wrong": 5
+      },
+      "acoustic": {
+        "tp": 66,
+        "tn": 15,
+        "fp": 5,
+        "fn": 14,
+        "identified": 66,
+        "wrong": 2
+      },
+      "thresholds": {
+        "3": {
+          "tp": 712,
+          "tn": 5,
+          "fp": 195,
+          "fn": 88,
+          "identified": 764,
+          "wrong": 33
+        },
+        "4": {
+          "tp": 711,
+          "tn": 36,
+          "fp": 164,
+          "fn": 89,
+          "identified": 763,
+          "wrong": 26
+        },
+        "5": {
+          "tp": 708,
+          "tn": 115,
+          "fp": 85,
+          "fn": 92,
+          "identified": 760,
+          "wrong": 11
+        },
+        "6": {
+          "tp": 698,
+          "tn": 162,
+          "fp": 38,
+          "fn": 102,
+          "identified": 746,
+          "wrong": 5
+        }
+      }
+    },
+    {
+      "references": 5000,
+      "name": "compact",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        0,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 23793363,
+      "occurrences": 23343829,
+      "unrelated": 50739326,
+      "unrelated_per_second": 5205.56,
+      "truncated": 4241,
+      "probes": 406468,
+      "summary": {
+        "tp": 698,
+        "tn": 171,
+        "fp": 29,
+        "fn": 102,
+        "identified": 745,
+        "wrong": 4
+      },
+      "acoustic": {
+        "tp": 69,
+        "tn": 18,
+        "fp": 2,
+        "fn": 11,
+        "identified": 69,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 706,
+          "tn": 74,
+          "fp": 126,
+          "fn": 94,
+          "identified": 755,
+          "wrong": 20
+        },
+        "4": {
+          "tp": 698,
+          "tn": 171,
+          "fp": 29,
+          "fn": 102,
+          "identified": 745,
+          "wrong": 4
+        },
+        "5": {
+          "tp": 690,
+          "tn": 184,
+          "fp": 16,
+          "fn": 110,
+          "identified": 731,
+          "wrong": 1
+        },
+        "6": {
+          "tp": 678,
+          "tn": 196,
+          "fp": 4,
+          "fn": 122,
+          "identified": 717,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 5000,
+      "name": "thirds",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        10,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 23793363,
+      "occurrences": 23348116,
+      "unrelated": 31588272,
+      "unrelated_per_second": 3240.77,
+      "truncated": 1573,
+      "probes": 406468,
+      "summary": {
+        "tp": 694,
+        "tn": 180,
+        "fp": 20,
+        "fn": 106,
+        "identified": 738,
+        "wrong": 3
+      },
+      "acoustic": {
+        "tp": 68,
+        "tn": 19,
+        "fp": 1,
+        "fn": 12,
+        "identified": 68,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 701,
+          "tn": 105,
+          "fp": 95,
+          "fn": 99,
+          "identified": 747,
+          "wrong": 20
+        },
+        "4": {
+          "tp": 694,
+          "tn": 180,
+          "fp": 20,
+          "fn": 106,
+          "identified": 738,
+          "wrong": 3
+        },
+        "5": {
+          "tp": 682,
+          "tn": 192,
+          "fp": 8,
+          "fn": 118,
+          "identified": 721,
+          "wrong": 1
+        },
+        "6": {
+          "tp": 669,
+          "tn": 198,
+          "fp": 2,
+          "fn": 131,
+          "identified": 708,
+          "wrong": 0
+        }
+      }
+    },
+    {
+      "references": 5000,
+      "name": "imbalance4",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        15,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 23793363,
+      "occurrences": 23348120,
+      "unrelated": 9296394,
+      "unrelated_per_second": 953.76,
+      "truncated": 83,
+      "probes": 406468,
+      "summary": {
+        "tp": 664,
+        "tn": 195,
+        "fp": 5,
+        "fn": 136,
+        "identified": 700,
+        "wrong": 1
+      },
+      "acoustic": {
+        "tp": 49,
+        "tn": 20,
+        "fp": 0,
+        "fn": 31,
+        "identified": 49,
+        "wrong": 1
+      },
+      "thresholds": {
+        "3": {
+          "tp": 674,
+          "tn": 177,
+          "fp": 23,
+          "fn": 126,
+          "identified": 714,
+          "wrong": 5
+        },
+        "4": {
+          "tp": 664,
+          "tn": 195,
+          "fp": 5,
+          "fn": 136,
+          "identified": 700,
+          "wrong": 1
+        },
+        "5": {
+          "tp": 647,
+          "tn": 198,
+          "fp": 2,
+          "fn": 153,
+          "identified": 681,
+          "wrong": 1
+        },
+        "6": {
+          "tp": 631,
+          "tn": 199,
+          "fp": 1,
+          "fn": 169,
+          "identified": 663,
+          "wrong": 1
+        }
+      }
+    },
+    {
+      "references": 5000,
+      "name": "tail24",
+      "policy": [
+        2,
+        4,
+        0,
+        8,
+        25,
+        3,
+        33,
+        128,
+        10
+      ],
+      "minimum": 4,
+      "seconds": 9747.143,
+      "generated": 23793363,
+      "occurrences": 23348114,
+      "unrelated": 43017510,
+      "unrelated_per_second": 4413.35,
+      "truncated": 3081,
+      "probes": 406468,
+      "summary": {
+        "tp": 696,
+        "tn": 175,
+        "fp": 25,
+        "fn": 104,
+        "identified": 742,
+        "wrong": 4
+      },
+      "acoustic": {
+        "tp": 69,
+        "tn": 18,
+        "fp": 2,
+        "fn": 11,
+        "identified": 69,
+        "wrong": 0
+      },
+      "thresholds": {
+        "3": {
+          "tp": 704,
+          "tn": 84,
+          "fp": 116,
+          "fn": 96,
+          "identified": 751,
+          "wrong": 23
+        },
+        "4": {
+          "tp": 696,
+          "tn": 175,
+          "fp": 25,
+          "fn": 104,
+          "identified": 742,
+          "wrong": 4
+        },
+        "5": {
+          "tp": 688,
+          "tn": 186,
+          "fp": 14,
+          "fn": 112,
+          "identified": 730,
+          "wrong": 0
+        },
+        "6": {
+          "tp": 674,
+          "tn": 197,
+          "fp": 3,
+          "fn": 126,
+          "identified": 714,
+          "wrong": 0
+        }
+      }
+    }
+  ],
+  "physical_sessions": [
+    {
+      "references": 25,
+      "captures": 30,
+      "results": [
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            0,
+            0,
+            5,
+            33,
+            128,
+            0
+          ],
+          "minimum": 6,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 19,
+            "tn": 6,
+            "fp": 1,
+            "fn": 4,
+            "identified": 19,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            0,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 19,
+            "tn": 6,
+            "fp": 1,
+            "fn": 4,
+            "identified": 19,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            10,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 17,
+            "tn": 6,
+            "fp": 1,
+            "fn": 6,
+            "identified": 17,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            13,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 16,
+            "tn": 6,
+            "fp": 1,
+            "fn": 7,
+            "identified": 16,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            14,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 14,
+            "tn": 6,
+            "fp": 1,
+            "fn": 9,
+            "identified": 14,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            11,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 17,
+            "tn": 6,
+            "fp": 1,
+            "fn": 6,
+            "identified": 17,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            4,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 15,
+            "tn": 6,
+            "fp": 1,
+            "fn": 8,
+            "identified": 15,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            12,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 16,
+            "tn": 6,
+            "fp": 1,
+            "fn": 7,
+            "identified": 16,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            15,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 15,
+            "tn": 6,
+            "fp": 1,
+            "fn": 8,
+            "identified": 15,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            16,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 15,
+            "tn": 6,
+            "fp": 1,
+            "fn": 8,
+            "identified": 15,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            17,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 17,
+            "tn": 6,
+            "fp": 1,
+            "fn": 6,
+            "identified": 17,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            18,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 17,
+            "tn": 6,
+            "fp": 1,
+            "fn": 6,
+            "identified": 17,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            19,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 17,
+            "tn": 6,
+            "fp": 1,
+            "fn": 6,
+            "identified": 17,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            20,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 17,
+            "tn": 6,
+            "fp": 1,
+            "fn": 6,
+            "identified": 17,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            21,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 18,
+            "tn": 6,
+            "fp": 1,
+            "fn": 5,
+            "identified": 18,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            22,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 18,
+            "tn": 6,
+            "fp": 1,
+            "fn": 5,
+            "identified": 18,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            23,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 18,
+            "tn": 6,
+            "fp": 1,
+            "fn": 5,
+            "identified": 18,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            24,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 19,
+            "tn": 6,
+            "fp": 1,
+            "fn": 4,
+            "identified": 19,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            25,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 23,
+            "tn": 6,
+            "fp": 1,
+            "fn": 0,
+            "identified": 23,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 19,
+            "tn": 6,
+            "fp": 1,
+            "fn": 4,
+            "identified": 19,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tn",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "fp",
+            "miss",
+            "tn",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tp",
+            "tp",
+            "tn"
+          ]
+        }
+      ]
+    },
+    {
+      "references": 7,
+      "captures": 9,
+      "results": [
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            0,
+            0,
+            5,
+            33,
+            128,
+            0
+          ],
+          "minimum": 6,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 2,
+            "tn": 2,
+            "fp": 0,
+            "fn": 5,
+            "identified": 2,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            0,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 3,
+            "tn": 2,
+            "fp": 0,
+            "fn": 4,
+            "identified": 3,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "tp",
+            "miss",
+            "tp",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            10,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 3,
+            "tn": 2,
+            "fp": 0,
+            "fn": 4,
+            "identified": 3,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "tp",
+            "miss",
+            "tp",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            13,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 1,
+            "tn": 2,
+            "fp": 0,
+            "fn": 6,
+            "identified": 1,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            14,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 1,
+            "tn": 2,
+            "fp": 0,
+            "fn": 6,
+            "identified": 1,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            11,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 2,
+            "tn": 2,
+            "fp": 0,
+            "fn": 5,
+            "identified": 2,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            4,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 2,
+            "tn": 2,
+            "fp": 0,
+            "fn": 5,
+            "identified": 2,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            12,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 2,
+            "tn": 2,
+            "fp": 0,
+            "fn": 5,
+            "identified": 2,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            15,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 1,
+            "tn": 2,
+            "fp": 0,
+            "fn": 6,
+            "identified": 1,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            16,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 1,
+            "tn": 2,
+            "fp": 0,
+            "fn": 6,
+            "identified": 1,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            17,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 2,
+            "tn": 2,
+            "fp": 0,
+            "fn": 5,
+            "identified": 2,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            18,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 3,
+            "tn": 2,
+            "fp": 0,
+            "fn": 4,
+            "identified": 3,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "tp",
+            "miss",
+            "tp",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            19,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 3,
+            "tn": 2,
+            "fp": 0,
+            "fn": 4,
+            "identified": 3,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "tp",
+            "miss",
+            "tp",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            20,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 3,
+            "tn": 2,
+            "fp": 0,
+            "fn": 4,
+            "identified": 3,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "tp",
+            "miss",
+            "tp",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            21,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 3,
+            "tn": 2,
+            "fp": 0,
+            "fn": 4,
+            "identified": 3,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "tp",
+            "miss",
+            "tp",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            22,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 2,
+            "tn": 2,
+            "fp": 0,
+            "fn": 5,
+            "identified": 2,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            23,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 2,
+            "tn": 2,
+            "fp": 0,
+            "fn": 5,
+            "identified": 2,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            24,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 2,
+            "tn": 2,
+            "fp": 0,
+            "fn": 5,
+            "identified": 2,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            25,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 7,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 7,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 2,
+            "tn": 2,
+            "fp": 0,
+            "fn": 5,
+            "identified": 2,
+            "wrong": 0
+          },
+          "decisions": [
+            "miss",
+            "miss",
+            "miss",
+            "tp",
+            "tp",
+            "miss",
+            "miss",
+            "tn",
+            "tn"
+          ]
+        }
+      ]
+    },
+    {
+      "references": 8,
+      "captures": 10,
+      "results": [
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            0,
+            0,
+            5,
+            33,
+            128,
+            0
+          ],
+          "minimum": 6,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            0,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            10,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            13,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            14,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            11,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            4,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            12,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            15,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            16,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            17,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            18,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            19,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            20,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            21,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            22,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            23,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            24,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        },
+        {
+          "policy": [
+            2,
+            4,
+            0,
+            8,
+            25,
+            3,
+            33,
+            128,
+            10
+          ],
+          "minimum": 4,
+          "stimulus": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "ota": {
+            "tp": 8,
+            "tn": 2,
+            "fp": 0,
+            "fn": 0,
+            "identified": 8,
+            "wrong": 0
+          },
+          "decisions": [
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tp",
+            "tn",
+            "tn"
+          ]
+        }
+      ]
+    }
+  ]
+}

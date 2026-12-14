@@ -46,7 +46,8 @@ struct match_result{
 
 	int matchCount; /**< The number of occurrences with this exact time difference */
 
-	uint32_t matchIdentifier; /**< The matching audio file identifier */
+	// The low 32 bits of result_hash_table_key already hold the recording ID.
+	uint32_t frame_runs; /**< Consecutive runs of query anchor timestamps, saturated at three. */
 
 	uint64_t result_hash_table_key; /**< The key used in the hash table */
 };
@@ -149,7 +150,8 @@ void olaf_fp_matcher_remove_old_matches(Olaf_FP_Matcher * fp_matcher, int curren
 // This method should be fast since a single fingerprint hash could 
 // return a thousand hits (collisons) from a large database
 // 
-void olaf_fp_matcher_tally_results(Olaf_FP_Matcher * fp_matcher,int queryFingerprintT1,int referenceFingerprintT1,uint32_t matchIdentifier){
+static void tally_result(Olaf_FP_Matcher *fp_matcher, int queryFingerprintT1,
+                         int referenceFingerprintT1, uint32_t matchIdentifier, bool allow_new){
 	
 	int timeDiff = (queryFingerprintT1 - referenceFingerprintT1) >> 2;
 
@@ -163,15 +165,17 @@ void olaf_fp_matcher_tally_results(Olaf_FP_Matcher * fp_matcher,int queryFingerp
 	struct match_result * match = (struct match_result *) hash_table_lookup(fp_matcher->result_hash_table,&result_hash_table_key);
 
 	if(match!=NULL){
-		//Update match when found
+		// Multiple triplets and database hits from one frame count as one
+		// run for coverage. Keep the original vote count for ranking.
+		if(match->frame_runs < 3 && match->queryFingerprintT1 != queryFingerprintT1)
+			++match->frame_runs;
 		match->referenceFingerprintT1 = referenceFingerprintT1;
 		match->queryFingerprintT1 = queryFingerprintT1;
 		match->matchCount = match->matchCount + 1;
 		match->firstReferenceFingerprintT1 = min(referenceFingerprintT1,match->firstReferenceFingerprintT1);
 		match->lastReferenceFingerprintT1 = max(referenceFingerprintT1,match->lastReferenceFingerprintT1);
 		//if(match->matchCount>5) printf("UPDATE  %llu hash table size: %d  match_count: %d  %llu index, query time %d \n",result_hash_table_key,hash_table_num_entries(fp_matcher->result_hash_table),match->matchCount,fp_matcher->m_results_index,match->queryFingerprintT1);
-	}else{
-		//Create new hashtable entry if not found
+	}else if(allow_new){
 
 		match = (struct match_result *) malloc(sizeof(struct match_result));
 
@@ -180,7 +184,7 @@ void olaf_fp_matcher_tally_results(Olaf_FP_Matcher * fp_matcher,int queryFingerp
 		match->lastReferenceFingerprintT1 = referenceFingerprintT1;
 		match->queryFingerprintT1 = queryFingerprintT1;
 		match->matchCount = 1;
-		match->matchIdentifier = matchIdentifier;
+		match->frame_runs = 1;
 		match->result_hash_table_key = result_hash_table_key;
 	
 		//printf("INSERT  %llu hash table size: %d \n",result_hash_table_key,hash_table_num_entries(fp_matcher->result_hash_table));
@@ -203,6 +207,9 @@ void olaf_fp_matcher_match_single_fingerprint(Olaf_FP_Matcher * fp_matcher,uint3
 		fprintf(stderr,"Expected less results for fp hash %" PRIu64 ", Number of results: %zu, search range %d, max: %zu \n",queryFingerprintHash,number_of_results,range,fp_matcher->config->maxDBCollisions);
 	}
 
+	// Common ranges can reinforce an existing offset but should not populate
+	// the candidate table. maxDBCollisions still bounds the returned hits.
+	const bool allow_new = fp_matcher->config->numberOfEPsPerFP != 3 || number_of_results <= 1024;
 	for(size_t i = 0 ; i < number_of_results && i < fp_matcher->config->maxDBCollisions  ; i++){
 		
 		//The 32 most significant bits represent ref t1
@@ -215,7 +222,7 @@ void olaf_fp_matcher_match_single_fingerprint(Olaf_FP_Matcher * fp_matcher,uint3
 			fprintf(stderr,"\taudio id: %u\n\tref t1: %u \n\tdelta qt1-ft1: %d \n",matchIdentifier,referenceFingerprintT1,delta);
 		}
 
-		olaf_fp_matcher_tally_results(fp_matcher,queryFingerprintT1,referenceFingerprintT1,matchIdentifier);
+		tally_result(fp_matcher,queryFingerprintT1,referenceFingerprintT1,matchIdentifier,allow_new);
 	}
 }
 
@@ -277,6 +284,8 @@ void olaf_fp_matcher_callback_print_result(int matchCount, float queryStart, flo
 
 //Print the final results: sort the m_results array and print
 void olaf_fp_matcher_print_results(Olaf_FP_Matcher * fp_matcher){
+	const Olaf_Config *config = fp_matcher->config;
+	const int required_runs = config->numberOfEPsPerFP == 3 ? min(3, config->minMatchCount) : 1;
 	size_t match_results_index = 0;
 	size_t match_results_max = fp_matcher->config->maxResults;
 	struct match_result ** match_results = fp_matcher->match_results;
@@ -288,7 +297,8 @@ void olaf_fp_matcher_print_results(Olaf_FP_Matcher * fp_matcher){
 		pair = hash_table_iter_next(&iterator);
 		struct match_result * match = (struct match_result *) pair.value;
 
-		if(match->matchCount >= fp_matcher->config->minMatchCount){
+		if(match->frame_runs < (uint32_t)required_runs) continue;
+		if(match->matchCount >= config->minMatchCount){
 
 			if(match_results_max == match_results_index){
 				qsort(match_results, match_results_index, sizeof(struct match_result *), olaf_fp_sort_results_by_match_count);
@@ -326,7 +336,7 @@ void olaf_fp_matcher_print_results(Olaf_FP_Matcher * fp_matcher){
 			float queryStart =  match->firstReferenceFingerprintT1 * secondsPerBlock + timeDelta;
 			float queryStop =  match->lastReferenceFingerprintT1 * secondsPerBlock  + timeDelta;
 			
-			uint32_t matchIdentifier = match->matchIdentifier;
+			uint32_t matchIdentifier = (uint32_t)match->result_hash_table_key;
 
 			Olaf_Resource_Meta_data meta_data;
 			olaf_db_find_meta_data(fp_matcher->db,&matchIdentifier,&meta_data);
