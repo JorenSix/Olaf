@@ -1,0 +1,313 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Offline screening only. Reads native float32 windows produced by peaks.c.
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <lmdb.h>
+#include <map>
+#include <set>
+#include <stdexcept>
+#include <unordered_map>
+#include <vector>
+using namespace std;
+using U = uint64_t;
+using Entry = pair<U, U>;
+using Clock = chrono::steady_clock;
+struct Peak {
+  int t, k;
+  float m, x;
+};
+struct Choice {
+  int b, c;
+  float score;
+};
+struct Policy {
+  int store, query, reuse, diverse, hash, radius, dt, df, search;
+};
+struct Stats {
+  U generated = 0, wrapped = 0, repeated = 0, shared = 0, maxReuse = 0;
+};
+U key(Peak a, Peak b, Peak c, int mode) {
+  int t = c.t - a.t, left = b.t - a.t;
+  int x = abs(a.k - b.k), y = abs(c.k - b.k);
+  U prefix = (a.k > b.k) | ((b.k > c.k) << 1) | ((c.k > a.k) << 2) |
+             ((left > t - left) << 6) | ((x > y) << 7);
+  if (mode == 4)
+    prefix |= U(left / 5) << 3;
+  int scale = (mode == 6 || mode == 8) ? 4 : 2;
+  auto bin = [&](Peak p) { return int(round((p.k + p.x) * scale)); };
+  int f = mode >= 5 && mode <= 8 ? bin(a) : mode == 1 ? a.k : a.k / 2;
+  int step = mode == 2 ? 2 : mode == 3 ? 1 : 4;
+  int d = mode >= 7 && mode <= 8 ? abs(bin(b) - bin(a)) : x / step;
+  int e = mode >= 7 && mode <= 8 ? abs(bin(c) - bin(b)) : y / step;
+  if (mode == 0 || mode == 4 || mode == 9)
+    prefix |= (U(f) << 8) | (U(d) << 16) | (U(e) << 22);
+  else
+    prefix |= (U(f) << 8) | (U(d) << 19) | (U(e) << 29);
+  return mode == 9 ? (prefix << 7) + t : (prefix << 6) + (t & 63);
+}
+vector<Entry> extract(string file, int limit, Policy p, Stats &stats) {
+  ifstream in(file, ios::binary);
+  if (!in)
+    throw runtime_error(file);
+  int frame, n;
+  Peak v[60];
+  vector<Entry> out;
+  unordered_map<int, int> uses;
+  set<int> anchors;
+  auto id = [&](int i) { return v[i].t * 512 + v[i].k; };
+  while (in.read((char *)&frame, 4)) {
+    if (!in.read((char *)&n, 4) || n < 1 || n > 60 ||
+        !in.read((char *)v, n * sizeof(Peak)))
+      throw runtime_error("corrupt trace");
+    for (int i = 0; i < n && v[i].t <= frame - 33; i++) {
+      auto valid = [&](int j, int k) {
+        int t = v[k].t - v[j].t, f = abs(v[k].k - v[j].k);
+        return t >= 2 && t <= p.dt && f >= 1 && f <= p.df &&
+               (!p.reuse || uses[id(k)] < p.reuse);
+      };
+      Choice best[8];
+      int count = 0;
+      for (int j = i + 1; j < n && v[j].t - v[i].t <= p.dt; j++)
+        if (valid(i, j))
+          for (int k = j + 1; k < n && v[k].t - v[j].t <= p.dt; k++)
+            if (valid(j, k)) {
+              Choice c{j, k, v[j].m * v[k].m};
+              int keep = p.diverse || p.reuse ? 8 : limit;
+              if (count < keep)
+                best[count++] = c;
+              else {
+                auto low =
+                    min_element(best, best + count, [](Choice a, Choice b) {
+                      return a.score < b.score;
+                    });
+                if (low->score < c.score)
+                  *low = c;
+              }
+            }
+      if (!count)
+        continue;
+      if (!anchors.insert(id(i)).second)
+        stats.repeated++;
+      if (p.diverse || p.reuse)
+        stable_sort(best, best + count,
+                    [](Choice a, Choice b) { return a.score > b.score; });
+      int selected = 0;
+      for (int q = 0; q < count && selected < limit; q++) {
+        auto [b, c, score] = best[q];
+        if (p.reuse && (uses[id(b)] >= p.reuse || uses[id(c)] >= p.reuse))
+          continue;
+        bool shared = q && (b == best[0].b || b == best[0].c ||
+                            c == best[0].b || c == best[0].c);
+        if (q && p.diverse >= 3 &&
+            score < best[0].score * (p.diverse - 2) * 0.1f)
+          continue;
+        if (shared && (p.diverse == 1 ||
+                       (p.diverse == 2 && score < best[0].score * 0.5f)))
+          continue;
+        stats.shared += shared;
+        for (int k : {b, c})
+          stats.maxReuse = max(stats.maxReuse, U(++uses[id(k)]));
+        stats.wrapped += v[c].t - v[i].t >= 64;
+        out.emplace_back(key(v[i], v[b], v[c], p.hash), v[i].t);
+        selected++;
+      }
+    }
+  }
+  stats.generated += out.size();
+  return out;
+}
+void check(int rc) {
+  if (rc)
+    throw runtime_error(mdb_strerror(rc));
+}
+U lmdb(const vector<Entry> &index, string path) {
+  MDB_env *env;
+  MDB_txn *txn;
+  MDB_dbi db;
+  if (!filesystem::create_directory(path))
+    throw runtime_error("need fresh LMDB directory");
+  check(mdb_env_create(&env));
+  check(mdb_env_set_mapsize(env, 1ULL << 37));
+  check(mdb_env_open(env, path.c_str(), 0, 0600));
+  check(mdb_txn_begin(env, nullptr, 0, &txn));
+  check(mdb_dbi_open(
+      txn, nullptr,
+      MDB_INTEGERKEY | MDB_DUPSORT | MDB_DUPFIXED | MDB_INTEGERDUP, &db));
+  for (auto [k, v] : index) {
+    MDB_val a{8, &k}, b{8, &v};
+    check(mdb_put(txn, db, &a, &b, 0));
+  }
+  check(mdb_txn_commit(txn));
+  mdb_env_close(env);
+  return filesystem::file_size(path + "/data.mdb");
+}
+// Fixed 256-occurrence blocks, delta keys and 19+21 bit postings.
+// Directory contains the last key and start offset of each block.
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <unistd.h>
+U compact(const vector<Entry> &index, string path) {
+  ofstream out(path, ios::binary);
+  vector<Entry> directory;
+  for (size_t i = 0; i < index.size(); i += 256) {
+    size_t stop = min(i + 256, index.size());
+    directory.emplace_back(index[stop - 1].first, U(out.tellp()));
+    U prev = 0;
+    for (size_t j = i; j < stop; j++) {
+      auto [k, v] = index[j];
+      U d = k - prev;
+      prev = k;
+      while (d >= 128) {
+        out.put((d & 127) | 128);
+        d >>= 7;
+      }
+      out.put(d);
+      if (uint32_t(v) >= 524288 || (v >> 32) >= 2097152)
+        throw runtime_error("posting too large");
+      U posting = ((v >> 32) << 19) | uint32_t(v);
+      for (int b = 0; b < 5; b++)
+        out.put(posting >> (8 * b));
+    }
+  }
+  U pos = out.tellp();
+  for (auto [k, o] : directory) {
+    out.write((char *)&k, 8);
+    out.write((char *)&o, 8);
+  }
+  U count = index.size();
+  out.write((char *)&pos, 8);
+  out.write((char *)&count, 8);
+  out.close();
+  if (!out)
+    throw runtime_error("compact write");
+  U size = filesystem::file_size(path);
+  int fd = open(path.c_str(), O_RDONLY);
+  auto data =
+      (unsigned char *)mmap(nullptr, size, PROT_READ, MAP_PRIVATE, fd, 0);
+  if (data == MAP_FAILED)
+    throw runtime_error("compact mmap");
+  // Check each posting in order including every restart.
+  for (size_t i = 0; i < count; i += 256) {
+    auto ptr = data + directory[i / 256].second;
+    U key = 0;
+    for (size_t j = i; j < min(i + 256, index.size()); j++) {
+      int shift = 0;
+      while (*ptr & 128) {
+        key += U(*ptr++ & 127) << shift;
+        shift += 7;
+      }
+      key += U(*ptr++) << shift;
+      U v = 0;
+      for (int b = 0; b < 5; b++)
+        v |= U(*ptr++) << (8 * b);
+      if (index[j] != Entry{key, ((v >> 19) << 32) | (v & 524287)})
+        throw runtime_error("compact mismatch");
+    }
+  }
+  munmap(data, size);
+  close(fd);
+  return size;
+}
+
+int main(int argc, char **argv) {
+  if (argc < 10)
+    return 1;
+  Policy p{atoi(argv[1]), atoi(argv[2]), atoi(argv[3]),
+           atoi(argv[4]), atoi(argv[5]), atoi(argv[6]),
+           atoi(argv[7]), atoi(argv[8]), atoi(argv[9])};
+  if (min(p.store, p.query) < 1 || max(p.store, p.query) > 8)
+    return 1;
+  ifstream refs("refs"), queries("queries");
+  if (!refs || !queries)
+    return 1;
+  vector<Entry> index;
+  string file;
+  U samples, id = 0, total = 0;
+  Stats stats;
+  auto start = Clock::now();
+  while (refs >> file >> samples) {
+    total += samples;
+    id++;
+    for (auto [k, t] : extract(file, p.store, p, stats))
+      index.emplace_back(k, (t << 32) | id);
+  }
+  U bytes = argc > 10 ? lmdb(index, argv[10]) : 0;
+  sort(index.begin(), index.end());
+  index.erase(unique(index.begin(), index.end()), index.end());
+  double seconds = chrono::duration<double>(Clock::now() - start).count();
+  U packed = argc > 10 ? compact(index, string(argv[10]) + "/packed") : 0;
+  U keys = 0, largest = 0, pairs = 0;
+  double entropy = 0;
+  for (size_t i = 0, j; i < index.size(); i = j) {
+    for (j = i + 1; j < index.size() && index[j].first == index[i].first; j++)
+      ;
+    U n = j - i;
+    keys++;
+    largest = max(largest, n);
+    pairs += n * (n - 1) / 2;
+    double prob = double(n) / index.size();
+    entropy -= prob * log2(prob);
+  }
+  cout << id << " " << total << " " << stats.generated << " " << index.size()
+       << " " << keys << " " << largest << " " << pairs << " " << entropy << " "
+       << stats.repeated << " " << stats.shared << " " << stats.maxReuse << " "
+       << stats.wrapped << " " << bytes << " " << packed << " " << seconds
+       << "\n";
+  int expected, offset;
+  while (queries >> file >> expected >> offset) {
+    auto begin = Clock::now();
+    Stats temp;
+    Policy query = p;
+    if (query.diverse >= 3)
+      query.diverse = 0;
+    auto fps = extract(file, p.query, query, temp);
+    struct Vote {
+      int count = 0, last = -1, delta = 0;
+    };
+    unordered_map<U, Vote> votes;
+    int visits = 0, full = 0;
+    for (auto [k, t] : fps) {
+      U mask = p.hash == 9 ? 127 : 63;
+      U lo = k - p.radius, hi = k + p.radius;
+      if (p.search) {
+        lo = max(lo, k & ~mask);
+        hi = min(hi, k | mask);
+      }
+      auto it = lower_bound(index.begin(), index.end(), Entry{lo, 0});
+      if (index.end() - it > 2000 && it[2000].first <= hi) {
+        full++;
+        if (p.search == 2)
+          continue;
+      }
+      for (int j = 0; j < 2000 && it != index.end() && it->first <= hi;
+           j++, it++) {
+        visits++;
+        int delta = int(it->second >> 32) - int(t);
+        U code = (U((-delta) >> 2) << 32) | uint32_t(it->second);
+        auto &v = votes[code];
+        if (p.search == 3 && v.last == int(t))
+          continue;
+        v.last = t;
+        v.count++;
+        v.delta = delta;
+      }
+    }
+    int top = 0, winner = 0, delta = 0;
+    for (auto &[code, v] : votes)
+      if (v.count > top) {
+        top = v.count;
+        winner = uint32_t(code);
+        delta = v.delta;
+      }
+    cout << file << " " << expected << " " << offset << " " << winner << " "
+         << delta << " " << top << " " << fps.size() << " " << visits << " "
+         << full << " "
+         << chrono::duration<double, milli>(Clock::now() - begin).count()
+         << "\n";
+  }
+}
