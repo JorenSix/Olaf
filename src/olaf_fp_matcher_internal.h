@@ -25,6 +25,9 @@ struct Olaf_FP_Matcher{
 	int last_print_at; /**< Audio block index of the last printed result */
 };
 
+void olaf_fp_matcher_match_single_fingerprint(Olaf_FP_Matcher *matcher,
+                                              uint32_t query_frame, uint64_t key);
+
 static inline void olaf_fp_matcher_set_callback_internal(Olaf_FP_Matcher * fp_matcher, Olaf_FP_Matcher_Result_Callback callback){
 	fp_matcher->result_callback = callback;
 }

@@ -204,6 +204,20 @@ With [just](https://github.com/casey/just) installed, `just demo`, `just spectro
 
 The spectrogram demo shows what Olaf extracts: its own spectra of the resampled audio, drawn with WebGL, with the event points on the time block and frequency bin they were found in. It plays the microphone, the test query or a local audio file.
 
+### Compare recordings in the fingerprint inspector
+
+```sh
+zig build web-inspector
+python3 -m http.server 8000 --bind 127.0.0.1 --directory zig-out/inspector
+```
+
+Open [the inspector](http://127.0.0.1:8000) in a browser with WebGL2. Drop a reference and one or more excerpts. Change the reference or switch among the five desktop presets from the toolbar. Olaf analyzes the files in WebAssembly in a worker and keeps the audio in the browser.
+
+Drag to pan, scroll to zoom, or use the timeline controls. Click the plot to seek and use Play on a track to hear that source. Cyan points and connections support the displayed match. Hover a point to highlight its counterparts, or click it to pin the highlight. On a focused plot, use the arrow keys to browse visible points, Enter to pin, and Escape to clear.
+
+Matched tracks share reference time. Unaligned tracks show their source times, and the colored bar above a matched spectrum marks the supporting query interval. Robust mode estimates both tempo and pitch factors. The frequency axis always shows the original frequencies, so a pitch shift remains visible. The inspector handles up to eight files, with ten minutes per file and twenty minutes of audio per session.
+
+
 `node wasm/olaf_wasm_test.mjs` runs the module outside the browser; `zig build test` includes it. Note that the web version does not use a key value store but a list of hashes stored in a header-file (`src/olaf_fp_ref_mem.h`). See below for more info.
 
 ## Embedded Olaf
@@ -553,6 +567,8 @@ Some relevant reading material about (landmark based) acoustic fingerprinting. T
 The programming style of Olaf attempts to use an OOP inspired way to organize code and divide responsibilities and interfaces. For more information see on this style consult this document about [OOP in C](https://www.state-machine.com/doc/AN_OOP_in_C.pdf). Also of interest is the [Modern C book by Jens Gustedt](https://modernc.gforge.inria.fr/).
 
 ## Credits
+
+Olaf vendors [gbr](vendor/gbr/UPSTREAM.md), Joren Six’s ANSI C port of the original C++ Gaborator library by Andreas Gustafsson. [Gaborator](https://gaborator.com/) · [Vendored license and attribution](vendor/gbr/NOTICE)
 
 * [PFFFT](https://github.com/bungee-audio-stretch/pffft/tree/67a4a6a113179ab4ac398298f46fce8dd60498dc), a BSD-licensed FFT library by [Julien Pommier](https://github.com/julienpommier) and contributors. Olaf vendors revision `67a4a6a` from [Bungee Audio](https://github.com/bungee-audio-stretch)'s mirror and retains two allocation checks in `pffft_new_setup`.
 * [LMDB](https://symas.com/lmdb/) [Lightning Memory-Mapped Database](https://en.wikipedia.org/wiki/Lightning_Memory-Mapped_Database), a fast key value store with a permissive software license (the OpenLDAP Public License) by Howard Chu.

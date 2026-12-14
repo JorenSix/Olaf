@@ -47,6 +47,21 @@ Olaf_Geometry *olaf_geometry_invariant_new(int bands_per_octave, int fanout,
 Olaf_Geometry *olaf_geometry_query_new(int bands_per_octave, int fanout,
                                       Olaf_Geometry_Emit emit, void *ctx);
 
+#ifdef OLAF_INSPECTOR
+/** Original coordinates of an emitted fingerprint, before hash quantization. */
+struct Olaf_Geometry_Point {
+    uint32_t frame;
+    int bin;
+};
+
+typedef void (*Olaf_Geometry_Points)(void *ctx, uint64_t key,
+                                     const struct Olaf_Geometry_Point *points, size_t count);
+
+/** Also report each emitted key with its exact members. The point array is borrowed. */
+void olaf_geometry_observe(Olaf_Geometry *geometry, Olaf_Geometry_Points callback);
+
+#endif
+
 /** Add peaks in nondecreasing hop order. Bin zero is the lowest band. */
 bool olaf_geometry_peak(void *, int64_t frame, int bin, float power);
 
@@ -141,6 +156,20 @@ size_t olaf_alignment_results_timed(Olaf_Alignment *, struct Olaf_Alignment_Resu
 
 /** Return a copy of the current retrieval counters. */
 struct Olaf_Alignment_Stats olaf_alignment_stats(const Olaf_Alignment *);
+
+#ifdef OLAF_INSPECTOR
+typedef void (*Olaf_Alignment_Evidence)(void *ctx, uint32_t query_fingerprint,
+                                        uint64_t reference_key, uint32_t reference_frame);
+
+/** Add a key and retain its input ID for later inspection. */
+bool olaf_alignment_add_traced(Olaf_Alignment *alignment, uint64_t key, uint32_t frame,
+                               uint32_t query_fingerprint);
+
+/** Replay selected inliers for the primary fit, before adding further keys. */
+bool olaf_alignment_evidence(const Olaf_Alignment *alignment,
+                             const struct Olaf_Alignment_Result *result,
+                             Olaf_Alignment_Evidence emit, void *ctx);
+#endif
 
 /** Release the matcher. The caller retains the database. */
 void olaf_alignment_destroy(Olaf_Alignment *);

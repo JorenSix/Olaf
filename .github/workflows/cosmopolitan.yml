@@ -59,9 +59,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: olaf-cosmopolitan
-      - uses: AnimMouse/setup-ffmpeg@v1
-        with:
-          version: "release"
+      - name: Ensure FFmpeg is installed
+        run: command -v ffmpeg || brew install ffmpeg
       - name: Verify the packaged Apple Silicon launcher and audio matching
         shell: bash
         run: |

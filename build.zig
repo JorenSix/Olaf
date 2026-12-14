@@ -15,6 +15,22 @@ pub fn build(b: *std.Build) void {
     update_web.addCopyFileToSource(web.getEmittedBin(), "wasm/js/olaf.wasm");
     b.step("web", "Build the browser WebAssembly module into wasm/js/olaf.wasm").dependOn(&update_web.step);
 
+    const inspector = inspectorModule(b);
+    const install_inspector = b.addInstallFileWithDir(inspector.getEmittedBin(), .prefix, "inspector/olaf-inspector.wasm");
+    const install_inspector_assets = b.addInstallDirectory(.{
+        .source_dir = b.path("wasm/inspector"),
+        .install_dir = .prefix,
+        .install_subdir = "inspector",
+    });
+    const web_inspector = b.step("web-inspector", "Build the offline fingerprint inspector into zig-out/inspector");
+    web_inspector.dependOn(&install_inspector.step);
+    web_inspector.dependOn(&install_inspector_assets.step);
+
+    const run_inspector_test = b.addSystemCommand(&.{"node"});
+    run_inspector_test.addFileArg(b.path("tests/olaf_inspector_wasm_test.mjs"));
+    run_inspector_test.addFileArg(inspector.getEmittedBin());
+    b.step("test-web-inspector", "Test the inspector WASM with generated audio").dependOn(&run_inspector_test.step);
+
     if (target.result.cpu.arch == .wasm32) {
         b.installArtifact(web);
     } else {
@@ -232,6 +248,43 @@ fn webModule(b: *std.Build) *std.Build.Step.Compile {
         .flags = &.{ "-Wall", "-Wextra", "-Werror=return-type", "-std=gnu11" },
     });
     return web;
+}
+
+/// Offline file inspection uses the desktop algorithms with a temporary
+/// reference table. Keep the existing embedded/browser matcher independent.
+fn inspectorModule(b: *std.Build) *std.Build.Step.Compile {
+    const inspector = b.addExecutable(.{
+        .name = "olaf-inspector",
+        .root_module = b.createModule(.{
+            .target = b.resolveTargetQuery(.{ .cpu_arch = .wasm32, .os_tag = .wasi }),
+            .optimize = .small,
+            .link_libc = true,
+            .strip = true,
+        }),
+    });
+    inspector.entry = .disabled;
+    inspector.wasi_exec_model = .reactor;
+    inspector.root_module.export_symbol_names = &.{ "malloc", "free" };
+    const flags = &.{ "-Wall", "-Wextra", "-Werror=return-type", "-std=gnu11", "-DOLAF_GABOR", "-DOLAF_INSPECTOR" };
+    addGabor(inspector, b, flags);
+    inspector.root_module.addCSourceFiles(.{
+        .files = &.{
+            "src/olaf_wasm_inspector.c",
+            "src/olaf_spectral_frontend.c",
+            "src/olaf_geometry.c",
+            "src/pffft.c",
+            "src/hash-table.c",
+            "src/queue.c",
+            "src/olaf_deque.c",
+            "src/olaf_max_filter_perceptual_van_herk.c",
+            "src/olaf_ep_extractor.c",
+            "src/olaf_fp_extractor.c",
+            "src/olaf_fp_matcher.c",
+            "src/olaf_config.c",
+        },
+        .flags = flags,
+    });
+    return inspector;
 }
 
 const gabor_sources = [_][]const u8{
