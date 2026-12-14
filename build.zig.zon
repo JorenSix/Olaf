@@ -6,11 +6,11 @@
     .paths = .{
         "build.zig",
         "build.zig.zon",
-        "ape",
-        "cli",
+        "targets/ape",
+        "targets/cli",
+        "targets/wasm",
         "src",
-        "vendor/gbr",
-        "tests",
+        "support/test",
     },
     .dependencies = .{
         .zigzag = .{

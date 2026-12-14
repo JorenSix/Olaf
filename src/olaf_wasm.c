@@ -60,7 +60,7 @@ static struct Olaf_State state;
 
 /**
  * Match results are reported to JavaScript: this function is imported from
- * the "env" module of the wasm instance (see wasm/js/olaf_processor.js).
+ * the "env" module of the wasm instance (see targets/wasm/js/olaf_processor.js).
  */
 __attribute__((import_module("env"), import_name("olaf_fp_matcher_callback")))
 void olaf_fp_matcher_callback(int matchCount, float queryStart, float queryStop, const char* path, uint32_t matchIdentifier, float referenceStart, float referenceStop);

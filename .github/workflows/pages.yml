@@ -1,20 +1,17 @@
-name: Publish Olaf API documentation
+name: Build and publish Olaf documentation
 
 on:
   push:
     branches: [main]
-    paths:
-      - 'src/**'
-      - 'Doxyfile'
-      - 'docs/update_docs.py'
-      - '.github/workflows/pages.yml'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -22,13 +19,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: sudo apt-get update && sudo apt-get install -y doxygen
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: "0.17.1"
+      - run: sudo apt-get update && sudo apt-get install -y doxygen pandoc
       - run: python3 docs/update_docs.py
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: docs/api/html
+          path: zig-out/site
 
   deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:

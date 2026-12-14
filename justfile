@@ -27,7 +27,7 @@ install: release
 run *args:
     zig build run -- {{args}}
 
-# Build the browser module into wasm/js/olaf.wasm
+# Build the browser module into targets/wasm/js/olaf.wasm
 web:
     zig build web
 
@@ -69,8 +69,8 @@ _serve page: web
     server=$!
     trap 'kill $server 2>/dev/null' EXIT INT TERM
     sleep 0.5
-    {{opener}} "http://localhost:{{port}}/wasm/{{page}}"
-    echo "Serving http://localhost:{{port}}/wasm/{{page}} (Ctrl-C to stop)"
+    {{opener}} "http://localhost:{{port}}/targets/wasm/{{page}}"
+    echo "Serving http://localhost:{{port}}/targets/wasm/{{page}} (Ctrl-C to stop)"
     wait $server
 
 # --- Tests -------------------------------------------------------------
@@ -81,13 +81,13 @@ test:
 
 # Run the browser module test in node (needs ffmpeg and the dataset)
 test-wasm: web
-    node wasm/olaf_wasm_test.mjs
+    node targets/wasm/olaf_wasm_test.mjs
 
 # Build and run the legacy C unit tests
 test-c:
     make test
 
-# Regenerate the output snapshot tests/golden/output_snapshot.txt
+# Regenerate the output snapshot support/test/golden/output_snapshot.txt
 golden:
     OLAF_UPDATE_GOLDEN=1 zig build test
 
@@ -95,22 +95,32 @@ golden:
 
 # Recognition benchmark on a folder with music
 eval folder:
-    python3 eval/olaf_recognition_benchmark.py {{folder}}
+    python3 support/eval/olaf_recognition_benchmark.py {{folder}}
 
 # Indexing and query throughput benchmark on a folder with music
 benchmark folder:
-    python3 eval/olaf_benchmark/olaf_benchmark.py {{folder}}
+    python3 support/eval/olaf_benchmark/olaf_benchmark.py {{folder}}
 
 # --- Other ------------------------------------------------------------
 
-# Generate the doxygen API documentation
+# Build the guides, API documentation and browser demos
 docs:
     make docs
 
 # Build the Docker image
 docker:
-    docker build -t olaf:latest .
+    docker build -f targets/docker/Dockerfile -t olaf:latest .
 
 # Remove build artifacts
 clean:
     make clean
+
+# Compile all Arduino sketches without flashing a device
+esp32:
+    #!/usr/bin/env bash
+    set -eu
+    cli="${ARDUINO_CLI:-${ARDUINO_TOOLCHAIN_DIR:+$ARDUINO_TOOLCHAIN_DIR/}arduino-cli}"
+    for sketch in targets/ESP32/*/*.ino; do
+        echo "Checking $sketch"
+        "$cli" compile --fqbn esp32:esp32:esp32 --jobs 4 "$(dirname "$sketch")"
+    done

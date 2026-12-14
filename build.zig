@@ -9,16 +9,16 @@ pub fn build(b: *std.Build) void {
 
     const build_core = b.option(bool, "core", "Build the Olaf core and not the CLI interface  (default: false)") orelse false;
 
-    // The browser module (wasm/js/olaf.wasm), used by the demos in wasm/.
+    // The browser module (targets/wasm/js/olaf.wasm), used by the demos in targets/wasm/.
     const web = webModule(b);
     const update_web = b.addUpdateSourceFiles();
-    update_web.addCopyFileToSource(web.getEmittedBin(), "wasm/js/olaf.wasm");
-    b.step("web", "Build the browser WebAssembly module into wasm/js/olaf.wasm").dependOn(&update_web.step);
+    update_web.addCopyFileToSource(web.getEmittedBin(), "targets/wasm/js/olaf.wasm");
+    b.step("web", "Build the browser WebAssembly module into targets/wasm/js/olaf.wasm").dependOn(&update_web.step);
 
     const inspector = inspectorModule(b);
     const install_inspector = b.addInstallFileWithDir(inspector.getEmittedBin(), .prefix, "inspector/olaf-inspector.wasm");
     const install_inspector_assets = b.addInstallDirectory(.{
-        .source_dir = b.path("wasm/inspector"),
+        .source_dir = b.path("targets/wasm/inspector"),
         .install_dir = .prefix,
         .install_subdir = "inspector",
     });
@@ -27,7 +27,7 @@ pub fn build(b: *std.Build) void {
     web_inspector.dependOn(&install_inspector_assets.step);
 
     const run_inspector_test = b.addSystemCommand(&.{"node"});
-    run_inspector_test.addFileArg(b.path("tests/olaf_inspector_wasm_test.mjs"));
+    run_inspector_test.addFileArg(b.path("support/test/olaf_inspector_wasm_test.mjs"));
     run_inspector_test.addFileArg(inspector.getEmittedBin());
     b.step("test-web-inspector", "Test the inspector WASM with generated audio").dependOn(&run_inspector_test.step);
 
@@ -78,7 +78,7 @@ pub fn build(b: *std.Build) void {
     });
     writer_test.root_module.addIncludePath(b.path("src"));
     writer_test.root_module.addCSourceFiles(.{
-        .files = &.{ "tests/olaf_fp_db_writer_tests.c", "src/olaf_fp_db_writer.c" },
+        .files = &.{ "support/test/olaf_fp_db_writer_tests.c", "src/olaf_fp_db_writer.c" },
         .flags = &.{ "-std=gnu11", "-UNDEBUG" },
     });
     const run_writer = b.addRunArtifact(writer_test);
@@ -90,7 +90,7 @@ pub fn build(b: *std.Build) void {
     });
     db_helper.root_module.addIncludePath(b.path("src"));
     db_helper.root_module.addCSourceFiles(.{
-        .files = &.{ "tests/olaf_db_concurrency_tests.c", "src/olaf_db.c", "src/mdb.c", "src/midl.c" },
+        .files = &.{ "support/test/olaf_db_concurrency_tests.c", "src/olaf_db.c", "src/mdb.c", "src/midl.c" },
         .flags = &.{ "-std=gnu11", "-DOLAF_DB_TESTING", "-UNDEBUG" },
     });
     if (target.result.os.tag != .windows) db_helper.root_module.linkSystemLibrary("pthread", .{});
@@ -98,7 +98,7 @@ pub fn build(b: *std.Build) void {
         .root_module = b.createModule(.{
             .target = target,
             .optimize = optimize,
-            .root_source_file = b.path("tests/olaf_db_safety_tests.zig"),
+            .root_source_file = b.path("support/test/olaf_db_safety_tests.zig"),
         }),
     });
     const db_options = b.addOptions();
@@ -113,13 +113,13 @@ pub fn build(b: *std.Build) void {
         .root_module = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true }),
     });
     config_test.root_module.addIncludePath(b.path("src"));
-    config_test.root_module.addCSourceFile(.{ .file = b.path("tests/olaf_config_tests.c"), .flags = &.{ "-std=gnu11", "-DNDEBUG" } });
-    const config_flags = &.{ "-std=gnu11", "-DNDEBUG", "-include", "tests/olaf_config_alloc.h" };
+    config_test.root_module.addCSourceFile(.{ .file = b.path("support/test/olaf_config_tests.c"), .flags = &.{ "-std=gnu11", "-DNDEBUG" } });
+    const config_flags = &.{ "-std=gnu11", "-DNDEBUG", "-include", "support/test/olaf_config_alloc.h" };
     addCoreSources(config_test, b, config_flags, false, false);
     config_test.root_module.addCSourceFile(.{ .file = b.path("src/olaf_fft.c"), .flags = config_flags });
     b.step("check-config-safety", "Compile configuration regressions for the selected target").dependOn(&config_test.step);
     const run_config = b.addRunArtifact(config_test);
-    run_config.addFileArg(b.path("tests/golden/output_snapshot.txt"));
+    run_config.addFileArg(b.path("support/test/golden/output_snapshot.txt"));
     config_step.dependOn(&run_config.step);
 
     // Test step
@@ -127,7 +127,7 @@ pub fn build(b: *std.Build) void {
     if (gabor) {
         const spectral = b.addExecutable(.{ .name = "spectral_tests", .root_module = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true }) });
         addGabor(spectral, b, &cflags);
-        spectral.root_module.addCSourceFiles(.{ .files = &.{ "tests/olaf_spectral_tests.c", "src/olaf_spectral_frontend.c", "src/pffft.c" }, .flags = &(cflags ++ .{"-UNDEBUG"}) });
+        spectral.root_module.addCSourceFiles(.{ .files = &.{ "support/test/olaf_spectral_tests.c", "src/olaf_spectral_frontend.c", "src/pffft.c" }, .flags = &(cflags ++ .{"-UNDEBUG"}) });
         const run_spectral = b.addRunArtifact(spectral);
         b.step("test-spectral", "Test FFT and gbr streaming").dependOn(&run_spectral.step);
         test_step.dependOn(&run_spectral.step);
@@ -137,25 +137,25 @@ pub fn build(b: *std.Build) void {
 
     if (!build_core) {
         const test_files = [_][]const u8{
-            "tests/olaf_unit_tests.zig",
-            "tests/olaf_functional_tests.zig",
+            "support/test/olaf_unit_tests.zig",
+            "support/test/olaf_functional_tests.zig",
             // Core binding + session tests (config drift cross-check, store
-            // equivalence) live in the cli module because tests/ files cannot
+            // equivalence) live in the cli module because support/test/ files cannot
             // import across the module root.
-            "cli/olaf_cli_session.zig",
-            "cli/olaf_cli_threading.zig",
-            "cli/olaf_cli_rest_client.zig",
-            "cli/olaf_cli_rest_backend.zig",
-            "cli/olaf_cli_has.zig",
-            "cli/olaf_cli_help.zig",
-            "cli/ui/olaf_ui.zig",
+            "targets/cli/olaf_cli_session.zig",
+            "targets/cli/olaf_cli_threading.zig",
+            "targets/cli/olaf_cli_rest_client.zig",
+            "targets/cli/olaf_cli_rest_backend.zig",
+            "targets/cli/olaf_cli_has.zig",
+            "targets/cli/olaf_cli_help.zig",
+            "targets/cli/ui/olaf_ui.zig",
         };
 
         // The functional tests run the browser module in node.
         const test_options = b.addOptions();
         test_options.addOptionPathUntracked("cli", .{ .relative = .{ .base = .install_bin, .sub_path = "olaf" } });
         test_options.addOptionPathUntracked("ape", .{ .relative = .{ .base = .install_bin, .sub_path = "olaf.com" } });
-        test_options.addOptionPath("launcher", b.path("ape/run.sh"));
+        test_options.addOptionPath("launcher", b.path("targets/ape/run.sh"));
         test_options.addOptionPath("wasm", web.getEmittedBin());
 
         // REST server, envelope and load balancer (std only, no C core).
@@ -173,12 +173,12 @@ pub fn build(b: *std.Build) void {
             });
 
             tests.root_module.addImport("olaf_c", test_c);
-            tests.root_module.addIncludePath(b.path("cli"));
+            tests.root_module.addIncludePath(b.path("targets/cli"));
             tests.root_module.addIncludePath(b.path("src"));
-            tests.root_module.addIncludePath(b.path("tests"));
+            tests.root_module.addIncludePath(b.path("support/test"));
             tests.root_module.addImport("olaf_rest", restModule(b, target, optimize));
             tests.root_module.addOptions("functional_options", test_options);
-            tests.root_module.addCSourceFile(.{ .file = b.path("tests/olaf_config_parity.c"), .flags = &cflags });
+            tests.root_module.addCSourceFile(.{ .file = b.path("support/test/olaf_config_parity.c"), .flags = &cflags });
             addCoreSources(tests, b, &cflags, true, false);
             tests.root_module.link_libc = true;
 
@@ -189,7 +189,7 @@ pub fn build(b: *std.Build) void {
             run_tests.step.dependOn(b.getInstallStep());
             test_step.dependOn(&run_tests.step);
 
-            if (std.mem.eql(u8, test_file, "tests/olaf_functional_tests.zig")) {
+            if (std.mem.eql(u8, test_file, "support/test/olaf_functional_tests.zig")) {
                 const portable = b.addRunArtifact(tests);
                 portable.step.dependOn(ape);
                 portable.setEnvironmentVariable("OLAF_TEST_APE", "1");
@@ -202,12 +202,12 @@ pub fn build(b: *std.Build) void {
     }
 }
 
-/// The "olaf_rest" module: the HTTP front end and load balancer in cli/rest/.
+/// The "olaf_rest" module: the HTTP front end and load balancer in targets/cli/rest/.
 fn restModule(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode) *std.Build.Module {
     return b.createModule(.{
         .target = target,
         .optimize = optimize,
-        .root_source_file = b.path("cli/rest/olaf_rest.zig"),
+        .root_source_file = b.path("targets/cli/rest/olaf_rest.zig"),
         // listenExclusive uses the libc socket calls (POSIX).
         .link_libc = true,
     });
@@ -215,7 +215,7 @@ fn restModule(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.bui
 
 /// The browser module: a WASI reactor with the in-memory database. It exports
 /// olaf_fingerprint_match, malloc and free; the match callback is imported
-/// from JavaScript (see wasm/js/olaf_processor.js).
+/// from JavaScript (see targets/wasm/js/olaf_processor.js).
 fn webModule(b: *std.Build) *std.Build.Step.Compile {
     const web = b.addExecutable(.{
         .name = "olaf",
@@ -288,16 +288,16 @@ fn inspectorModule(b: *std.Build) *std.Build.Step.Compile {
 }
 
 const gabor_sources = [_][]const u8{
-    "vendor/gbr/src/gbr_analyze.c",
-    "vendor/gbr/src/gbr_analyzer.c",
-    "vendor/gbr/src/gbr_fft.c",
-    "vendor/gbr/src/gbr_grid.c",
-    "vendor/gbr/src/gbr_kernel.c",
-    "vendor/gbr/src/gbr_math.c",
-    "vendor/gbr/src/gbr_olaf_fft.c",
-    "vendor/gbr/src/gbr_resample.c",
-    "vendor/gbr/src/gbr_scale.c",
-    "vendor/gbr/src/gbr_vector.c",
+    "src/gbr/src/gbr_analyze.c",
+    "src/gbr/src/gbr_analyzer.c",
+    "src/gbr/src/gbr_fft.c",
+    "src/gbr/src/gbr_grid.c",
+    "src/gbr/src/gbr_kernel.c",
+    "src/gbr/src/gbr_math.c",
+    "src/gbr/src/gbr_olaf_fft.c",
+    "src/gbr/src/gbr_resample.c",
+    "src/gbr/src/gbr_scale.c",
+    "src/gbr/src/gbr_vector.c",
 
     "src/olaf_log_peaks.c",
 };
@@ -308,7 +308,7 @@ fn withGabor(flags: []const []const u8) bool {
 
 fn addGabor(exe: *std.Build.Step.Compile, b: *std.Build, flags: []const []const u8) void {
     exe.root_module.addIncludePath(b.path("src"));
-    exe.root_module.addIncludePath(b.path("vendor/gbr/src"));
+    exe.root_module.addIncludePath(b.path("src/gbr/src"));
     exe.root_module.addCSourceFiles(.{ .files = &gabor_sources, .flags = flags });
 }
 
@@ -365,14 +365,14 @@ fn addCoreSources(
 
 fn bindings(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, testing: bool) *std.Build.Module {
     const translator = @import("translate_c").Translator.init(b.dependency("translate_c", .{}), .{
-        .c_source_file = b.path("cli/olaf_bindings.h"),
+        .c_source_file = b.path("targets/cli/olaf_bindings.h"),
         .target = target,
         .optimize = optimize,
         .link_libc = true,
     });
     translator.addIncludePath(b.path("src"));
     if (testing) {
-        translator.addIncludePath(b.path("tests"));
+        translator.addIncludePath(b.path("support/test"));
         translator.defineCMacro("OLAF_TEST_BINDINGS", "1");
     }
     return translator.mod;
@@ -384,15 +384,15 @@ fn cliExecutable(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.
         .root_module = b.createModule(.{
             .target = target,
             .optimize = optimize,
-            .root_source_file = b.path("./cli/olaf_cli.zig"),
+            .root_source_file = b.path("./targets/cli/olaf_cli.zig"),
         }),
     });
-    exe.root_module.addIncludePath(b.path("cli"));
+    exe.root_module.addIncludePath(b.path("targets/cli"));
     exe.root_module.addIncludePath(b.path("src"));
     exe.root_module.addImport("olaf_c", bindings(b, target, optimize, false));
     const zigzag = b.dependency("zigzag", .{ .target = target, .optimize = optimize });
     exe.root_module.addImport("zigzag", zigzag.module("zigzag"));
-    // The REST API (cli/rest/) only depends on std; the CLI links it in.
+    // The REST API (targets/cli/rest/) only depends on std; the CLI links it in.
     exe.root_module.addImport("olaf_rest", restModule(b, target, optimize));
     // Expose union semun for LMDB on BSDs that omit it by default.
     switch (target.result.os.tag) {
@@ -407,7 +407,7 @@ fn cliExecutable(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.
 
 fn addApeSteps(b: *std.Build, cflags: []const []const u8) *std.Build.Step {
     const core = b.addSystemCommand(&.{"bash"});
-    core.addFileArg(b.path("ape/core.sh"));
+    core.addFileArg(b.path("targets/ape/core.sh"));
     const sdk = core.addOutputDirectoryArg("cosmo");
     if (withGabor(cflags)) {
         core.addFileArg(b.path("src/olaf_geometry.c"));
@@ -421,10 +421,10 @@ fn addApeSteps(b: *std.Build, cflags: []const []const u8) *std.Build.Step {
     b.step("ape-core", "Build the Cosmopolitan static library and raw CLI").dependOn(&install.step);
 
     const pack = b.addSystemCommand(&.{"python3"});
-    pack.addFileArg(b.path("ape/package.py"));
+    pack.addFileArg(b.path("targets/ape/package.py"));
     pack.addFileArg(.zig_exe);
-    pack.addFileArg(b.path("ape/launcher.c"));
-    pack.addFileArg(b.path("ape/digest.zig"));
+    pack.addFileArg(b.path("targets/ape/launcher.c"));
+    pack.addFileArg(b.path("targets/ape/digest.zig"));
     const output = pack.addOutputFileArg("olaf.com");
     for ([_]std.Target.Os.Tag{ .linux, .macos, .windows, .freebsd, .openbsd, .netbsd }) |os| {
         for ([_]std.Target.Cpu.Arch{ .x86_64, .aarch64 }) |arch| {

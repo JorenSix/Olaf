@@ -23,9 +23,6 @@ clean:
 clean_core:
 	-rm -f *.o
 	-rm -f bin/*
-	-rm -f wasm/js/olaf.js
-	-rm -f wasm/js/olaf.html
-	-rm -f wasm/js/olaf.wasm
 	-rm -f olaf_cffi*
 
 
@@ -43,10 +40,10 @@ TEST_OBJECTS = olaf_config.o olaf_reader_stream.o queue.o olaf_deque.o olaf_max_
 
 GABOR ?= true
 ifeq ($(GABOR),true)
-GABOR_OBJECTS = $(notdir $(patsubst %.c,%.o,$(wildcard vendor/gbr/src/*.c))) \
+GABOR_OBJECTS = $(notdir $(patsubst %.c,%.o,$(wildcard src/gbr/src/*.c))) \
     olaf_spectral_frontend.o olaf_log_peaks.o olaf_geometry.o olaf_gabor.o olaf_diagnostics.o
 GABOR_FLAGS = -DOLAF_GABOR
-GABOR_BUILD = gcc -c -O2 -fPIC -std=gnu11 -Isrc -Ivendor/gbr/src -DOLAF_GABOR vendor/gbr/src/*.c src/olaf_spectral_frontend.c src/olaf_log_peaks.c src/olaf_geometry.c src/olaf_gabor.c src/olaf_diagnostics.c
+GABOR_BUILD = gcc -c -O2 -fPIC -std=gnu11 -Isrc -Isrc/gbr/src -DOLAF_GABOR src/gbr/src/*.c src/olaf_spectral_frontend.c src/olaf_log_peaks.c src/olaf_geometry.c src/olaf_gabor.c src/olaf_diagnostics.c
 endif
 compile_core:
 	$(GABOR_BUILD)
@@ -151,7 +148,7 @@ mem:
 	mkdir -p bin
 	gcc -o bin/olaf_mem $(MEM_OBJECTS) 			-lc -lm -ffast-math
 
-#Compiles the webassembly version (wasm/js/olaf.wasm): it is similar to the mem version
+#Compiles the webassembly version (targets/wasm/js/olaf.wasm): it is similar to the mem version
 web:
 	zig build web
 
@@ -171,19 +168,19 @@ test:
 	gcc -c src/queue.c  		   		-W -Wall -std=c11 -pedantic -O2
 	gcc -c src/olaf_deque.c  	   		-W -Wall -std=c11 -pedantic -O2
 	gcc -c src/olaf_max_filter_naive.c -W -Wall -std=c11 -pedantic -O2
-	gcc -c tests/olaf_tests.c	-Isrc	-W -Wall -std=c11 -pedantic -O2
+	gcc -c support/test/olaf_tests.c	-Isrc	-W -Wall -std=c11 -pedantic -O2
 	gcc -c src/midl.c 					-W -Wall -std=c11 -pedantic -O2
 	gcc -c src/mdb.c 					-W -Wall -std=c11 -pedantic -O2
 	gcc -c src/olaf_db.c 			-W -Wall -std=c11 -pedantic -O2
 	mkdir -p bin
 	gcc -o bin/olaf_tests $(TEST_OBJECTS)		-lc -lm -ffast-math
-	mkdir -p tests/olaf_test_db
-	- rm tests/olaf_test_db/*
+	mkdir -p support/test/olaf_test_db
+	- rm support/test/olaf_test_db/*
 	./bin/olaf_tests
 
-#Generate doxygen API documentation
+.PHONY: docs
 docs:
-	doxygen
+	python3 docs/update_docs.py
 
 zig_linux:
 	zig build -Dtarget=x86_64-linux-gnu -Doptimize=fast

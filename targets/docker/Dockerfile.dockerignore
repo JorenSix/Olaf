@@ -1,0 +1,12 @@
+*
+!targets/
+!targets/docker/Dockerfile
+!build.zig
+!build.zig.zon
+!src/
+!src/**
+!targets/cli/
+!targets/cli/**
+!targets/docker/
+!targets/docker/olaf_config.json
+!LICENSE
