@@ -2,6 +2,51 @@
 
 The tests check **whether Olaf works**. The evaluation verifies **how well** Olaf works. The benchmark checks **how fast** Olaf works and how it deals with scalability and resources. There are a few evaluation and benchmarking scripts available for Olaf. This text describes each script.
 
+## Seeded FFT regression baseline
+
+Use [fft_baseline.py](fft_baseline.py) to compare hash, peak detector or matcher changes against the same queries. It requires Python 3.10+, FFmpeg with the libmp3lame encoder and the standalone `rubberband` command. Use a release build for the evaluation. The input folder is read-only. Keep the local cache and JSON report outside it.
+
+```sh
+zig build -Doptimize=ReleaseFast
+music=/path/to/music
+cache="$HOME/.cache/olaf-eval"
+python3 -B support/eval/fft_baseline.py "$music" --seed 42 \
+  --cache-dir "$cache" --output /tmp/olaf-before.json
+
+# After rebuilding Olaf, replay exactly the same audio against a fresh database.
+python3 -B support/eval/fft_baseline.py "$music" --seed 42 \
+  --cache-dir "$cache" --evaluate-only --compare /tmp/olaf-before.json \
+  --output /tmp/olaf-after.json
+```
+
+The default run selects 100 references and 25 held-out recordings. The sampler sorts and shuffles files and interleaves folders at the first two levels. It ignores hidden files and symlinks, skips failed decodes, digital silence and recordings shorter than eight seconds, and removes exact duplicates of the normalized WAVs. Different masters of the same recording can still overlap. Use a curated folder if this matters. Each recording contributes up to its first 120 seconds of mono 16 kHz audio.
+
+Each work supplies eight different queries. Each of the ten conditions gets 80 indexed queries and 20 held-out queries. Short clips last 3–5 seconds, other excerpts 6–16 seconds before transformation. The reported `start_sample` and `seconds` describe the original cut. The `strength` field uses these units.
+
+| Condition | Strength |
+| --- | --- |
+| Clean, short | Unmodified |
+| MP3 | 32, 64 or 96 kb/s |
+| Noise, simulated acoustic playback | Signal-to-noise ratio in dB. Playback also includes filtering and echoes. |
+| High-pass, low-pass | Cutoff in Hz |
+| Speed, tempo, pitch | Factor from 0.97 to 1.03. Speed changes both tempo and pitch. Rubber Band varies them independently. |
+
+Every run creates an isolated HOME and indexes the references again. The cache stores private audio and a manifest, never recognition decisions. Allow about 1 GiB locally for the defaults. The seed determines sampling, the split, excerpt offsets, distortion parameters and each noise stream. The cache key includes the resolved folder, seed, counts and fixture version. A matching cache freezes the selection even when the input folder changes. Use a new cache directory to resample a changed library. `--evaluate-only` requires the existing fixture and verifies every checksum. `--compare` rejects different fixtures and prints transitions such as `tp -> fn`. A changed encoder or audio tool can change generated samples.
+
+Use `--binary` to select an executable, `--preset olaf-lite` for FFT pairs, or `--workers` to bound parallelism. A small smoke run can use `--references 4 --queries 40` with five tracks. Run `python3 -B support/eval/test_fft_baseline.py` for the deterministic tests.
+
+### Reading the results
+
+The [committed report](fft_baseline.json) uses the default `olaf` triplets at `979809d`, seed 42, and a private music library. Only anonymous work IDs, query parameters, checksums and derived metrics are published. To benchmark a different library, first make your own before report.
+
+| Indexed queries | Held-out queries | TP | TN | FP | FN |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 800 | 200 | 699 | 199 | 1 | 101 |
+
+The highest-vote result must identify the indexed work and locate its start within 64 ms, following the [robustness scorer](robustness/metrics.py). Of the 101 misses, 49 had no match, one picked another work and 51 found the right work at the wrong offset. This gives **87.38% localized recall** and **93.75% recording recall**. The false positive rate is the fraction of held-out queries with any accepted match, **0.5%**. Each query contributes to exactly one of TP, TN, FP and FN. Failed commands abort the run.
+
+Compare `summary`, `conditions` and individual `results` alongside `indexed_fingerprints` and `query_fingerprints`. Counts expose changes in index and lookup volume. This small corpus measures recognition at a fixed size. Use the scaling benchmark below to measure latency as the index grows.
+
 ## Benchmark index size - **how fast** does Olaf run?
 
 The benchmark script stores a large amount of audio in an index and keeps the time it takes to store the audio. Each time the size of the index is doubled a number of queries run to check the time it takes to query the index.
