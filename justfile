@@ -103,7 +103,7 @@ benchmark folder:
 
 # --- Other ------------------------------------------------------------
 
-# Generate the doxygen API documentation
+# Build the guides, API documentation and browser demos
 docs:
     make docs
 
@@ -114,3 +114,13 @@ docker:
 # Remove build artifacts
 clean:
     make clean
+
+# Compile all Arduino sketches without flashing a device
+esp32:
+    #!/usr/bin/env bash
+    set -eu
+    cli="${ARDUINO_CLI:-${ARDUINO_TOOLCHAIN_DIR:+$ARDUINO_TOOLCHAIN_DIR/}arduino-cli}"
+    for sketch in targets/ESP32/*/*.ino; do
+        echo "Checking $sketch"
+        "$cli" compile --fqbn esp32:esp32:esp32 --jobs 4 "$(dirname "$sketch")"
+    done

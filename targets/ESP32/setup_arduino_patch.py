@@ -18,6 +18,9 @@ SOURCE_FILES = [
 ]
 
 HEADER_FILES = [
+    "olaf_config_internal.h",
+    "olaf_resource_meta_data.h",
+    "olaf_fp_matcher_internal.h",
     "hash-table.h",
     "olaf_config.h",
     "olaf_db.h",
