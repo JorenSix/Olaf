@@ -24,7 +24,7 @@ Use a separate database and cache directory for each extraction profile. Change 
 
 | Preset | Spectrum | Fingerprint | Alignment | Initial support |
 |---|---|---|---|---|
-| olaf | FFT | Classic triplet | Offset | 6 matches |
+| olaf | FFT | Classic triplet | Offset | 6 matches across 3 query frame runs |
 | olaf-lite | FFT | Classic pair | Offset | 6 matches |
 | gabor-pair | Log | Ordered pair | Offset | 32 anchor frames |
 | gabor-triplet | Log | Conventional triplet | Offset | 32 anchor frames |
@@ -38,6 +38,12 @@ Explicit settings override the preset. Start with the one-line file above becaus
 - **olaf-lite** uses the classic FFT pair hash. Two peaks give each key less geometric context, which can increase the number of candidate occurrences for common patterns.
 - **gabor-pair** and **gabor-triplet** run fixed-offset matching on a constant-Q spectrum with 24 bands per octave. They help isolate the effect of using logarithmic frequency bands. The conventional hashes and offset matcher are sensitive to scale changes.
 - **robust** uses a 36-band constant-Q spectrum, normalized triplets and affine verification. It allows tempo and pitch to vary independently. Searching neighboring hash cells and verifying anchors costs more work per query, especially for common geometries. Gabor analysis also buffers input before it emits frames.
+
+### FFT triplet coverage
+
+For each recording and offset, consecutive hits from the same query anchor frame count as one run. A change of frame starts another run. Olaf requires three runs, or `min_match_count` runs if that setting is lower. All hits still contribute to the reported vote count. This check is independent of the minimum match duration.
+
+A lookup returning more than 1,024 occurrences can update existing triplet candidates but cannot start new ones. The comparison uses the number of hits returned after applying `max_db_collisions`. Setting that limit to 1,024 or less disables the crowded-range check. These matching rules work with existing FFT indexes and caches.
 
 ## Processing and diagnostics
 
