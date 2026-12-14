@@ -21,13 +21,10 @@
 /**
  * @file olaf_config.h
  *
- * @brief Olaf configuration pramameters.
+ * @brief Defaults, runtime settings and configuration lifetime.
  *
- * Holds the compile time configuration parameters.
- *
- * To create a new queue, use @ref olaf_config_default.  To destroy a queue, use
- * @ref olaf_config_destroy.
- *
+ * Create a configuration with @ref olaf_config_default. Call
+ * @ref olaf_config_destroy after destroying every object that borrows it.
  */
 
 
@@ -51,10 +48,9 @@
 	 * @struct Olaf_Config
 	 * @brief Configuration parameters defining the behaviour of Olaf.
 	 * 
-	 * Olaf_Config configuration parameters define the behaviour of Olaf.
-	 * The configuration determines how Olaf behaves. The configuration settings are
-	 * set at compile time and should not change in between runs: if they do it is
-	 * possible that e.g. indexed fingerprints do not match extracted prints any more.
+	 * Set structural fields before constructing processing objects and keep
+	 * them fixed for the lifetime of those objects. Use compatible extraction
+	 * settings for indexing and querying the same database.
 	 */
 	struct Olaf_Config{
 

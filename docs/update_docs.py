@@ -62,7 +62,7 @@ def main():
     for pattern in ("index.html", "site.css", "*.svg", "*.webp", "*.png", "*.jpg"):
         for file in DOCS.glob(pattern):
             shutil.copy(file, site)
-    for page in [site / "index.html", *(site / "html").glob("*.html"),
+    for page in [site / "index.html", site / "doxygen/index.html", *(site / "html").glob("*.html"),
                  *(site / "demos").rglob("*.html")]:
         for link in re.findall(r'(?:href|src)="([^"]+)"', page.read_text()):
             if ":" not in link and not (page.parent / link.split("#")[0]).exists():

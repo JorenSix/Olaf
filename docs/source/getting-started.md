@@ -1,6 +1,6 @@
 # Getting started
 
-To use Olaf `ffmpeg` (and `ffprobe`, which `--fragmented` uses to read durations) need to be installed on your system. While the core of Olaf is in pure c, a Zig wrapper provides an easy to use interface to its capabilities. The Zig wrapper converts audio (with `ffmpeg`), parses command line arguments and reports results in a readable format.
+The desktop CLI is written in Zig. It parses command arguments, loads [runtime settings](configuration.md) and invokes FFmpeg to decode and resample files. The portable C core extracts and matches fingerprints. Install both `ffmpeg` and `ffprobe` on PATH. Fragmented queries use `ffprobe` for durations.
 
 To install ffmpeg on a Debian like system: `apt-get install ffmpeg`. On macOS `ffmpeg` can be installed with [homebrew](https://brew.sh/) by calling `brew install ffmpeg`.
 
