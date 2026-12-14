@@ -39,11 +39,17 @@ Explicit settings override the preset. Start with the one-line file above becaus
 - **gabor-pair** and **gabor-triplet** run fixed-offset matching on a constant-Q spectrum with 24 bands per octave. They help isolate the effect of using logarithmic frequency bands. The conventional hashes and offset matcher are sensitive to scale changes.
 - **robust** uses a 36-band constant-Q spectrum, normalized triplets and affine verification. It allows tempo and pitch to vary independently. Searching neighboring hash cells and verifying anchors costs more work per query, especially for common geometries. Gabor analysis also buffers input before it emits frames.
 
+### FFT triplet hash and lookup
+
+When the first and last peaks occupy the same FFT bin, bits 9–10 record which has more than four times the power of the other (about 6 dB). Otherwise those bits stay zero. This uses the existing 34-bit key. Rebuild earlier FFT triplet indexes and caches from audio.
+
+Olaf encodes each adjacent frequency gap as the absolute bin difference divided by four, rounded down. Equal encoded gaps tend to return more unrelated hits. For these triplets the matcher halves `search_range`, rounding down. The default of 4 hops therefore gives ±2 hops for equal gaps and ±4 otherwise. A value of zero requests exact matching. Changing the radius alone does not require reindexing.
+
 ### FFT triplet coverage
 
 For each recording and offset, consecutive hits from the same query anchor frame count as one run. A change of frame starts another run. Olaf requires three runs, or `min_match_count` runs if that setting is lower. All hits still contribute to the reported vote count. This check is independent of the minimum match duration.
 
-A lookup returning more than 1,024 occurrences can update existing triplet candidates but cannot start new ones. The comparison uses the number of hits returned after applying `max_db_collisions`. Setting that limit to 1,024 or less disables the crowded-range check. These matching rules work with existing FFT indexes and caches.
+A lookup returning more than 1,024 occurrences can update existing triplet candidates but cannot start new ones. The comparison uses the number of hits returned after applying `max_db_collisions`. Setting that limit to 1,024 or less disables the crowded-range check.
 
 ## Processing and diagnostics
 

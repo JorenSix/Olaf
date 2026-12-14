@@ -39,13 +39,13 @@ Use `--binary` to select an executable, `--preset olaf-lite` for FFT pairs, or `
 
 ### Reading the results
 
-The [committed report](fft_baseline.json) uses the default `olaf` triplets at `979809d`, seed 42, and a private music library. Only anonymous work IDs, query parameters, checksums and derived metrics are published. To benchmark a different library, first make your own before report.
+The [committed report](fft_baseline.json) uses the default `olaf` triplets with same-bin power and adaptive lookup, seed 42, and a private music library. Only anonymous work IDs, query parameters, checksums and derived metrics are published. To benchmark a different library, first make your own before report.
 
 | Indexed queries | Held-out queries | TP | TN | FP | FN |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 800 | 200 | 699 | 199 | 1 | 101 |
+| 800 | 200 | 699 | 200 | 0 | 101 |
 
-The highest-vote result must identify the indexed work and locate its start within 64 ms, following the [robustness scorer](robustness/metrics.py). Of the 101 misses, 49 had no match, one picked another work and 51 found the right work at the wrong offset. This gives **87.38% localized recall** and **93.75% recording recall**. The false positive rate is the fraction of held-out queries with any accepted match, **0.5%**. Each query contributes to exactly one of TP, TN, FP and FN. Failed commands abort the run.
+The highest-vote result must identify the indexed work and locate its start within 64 ms, following the [robustness scorer](robustness/metrics.py). Of the 101 misses, 51 had no match and 50 found the right work at the wrong offset. This gives **87.38% localized recall** and **93.63% recording recall**. The false positive rate is the fraction of held-out queries with any accepted match, **0%**. Each query contributes to exactly one of TP, TN, FP and FN. Failed commands abort the run.
 
 Compare `summary`, `conditions` and individual `results` alongside `indexed_fingerprints` and `query_fingerprints`. Counts expose changes in index and lookup volume. This small corpus measures recognition at a fixed size. Use the scaling benchmark below to measure latency as the index grows.
 

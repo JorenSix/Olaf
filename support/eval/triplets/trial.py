@@ -10,7 +10,8 @@ def build(root, adaptive, compact=False, tail24=False, near_span=False):
     compact = compact or tail24
     adaptive = adaptive or compact
     root.mkdir(exist_ok=False)
-    archive = subprocess.check_output(["git", "archive", "HEAD"])
+    # Historical comparisons require the original fixed-radius matcher.
+    archive = subprocess.check_output(["git", "archive", "0efd68d"])
     subprocess.run(["tar", "-xf", "-", "-C", root], input=archive, check=True)
     (root / "zig-pkg").symlink_to(Path("zig-pkg").resolve())
 

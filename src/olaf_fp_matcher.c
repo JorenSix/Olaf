@@ -196,7 +196,7 @@ static void tally_result(Olaf_FP_Matcher *fp_matcher, int queryFingerprintT1,
 //Match a single fingerprint with the database
 void olaf_fp_matcher_match_single_fingerprint(Olaf_FP_Matcher * fp_matcher,uint32_t queryFingerprintT1,uint64_t queryFingerprintHash){
 
-	int range = fp_matcher->config->searchRange;
+	int range = olaf_fp_matcher_radius(fp_matcher->config, queryFingerprintHash);
 	size_t number_of_results = olaf_db_find(fp_matcher->db,queryFingerprintHash-range,queryFingerprintHash+range,fp_matcher->db_results,fp_matcher->config->maxDBCollisions);
 
 	if(fp_matcher->config->verbose){

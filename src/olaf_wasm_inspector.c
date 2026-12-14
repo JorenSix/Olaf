@@ -53,6 +53,7 @@ struct Olaf_Inspector {
 static Olaf_Config *preset(int strategy) {
     Olaf_Config *c = olaf_config_default();
     if (!c) return NULL;
+    if (strategy != FFT_TRIPLET) c->searchRange = 5;
     if (strategy == FFT_PAIR || strategy == GABOR_PAIR) c->numberOfEPsPerFP = 2;
     if (strategy >= GABOR_PAIR) {
         c->filterSizeFrequency = strategy == ROBUST ? 13 : 9;
@@ -298,9 +299,9 @@ static int match_classic(Olaf_Config *c, Olaf_DB *db, const struct Record *query
      * lookup and occurrence limit used by the classic matcher. */
     const double seconds_per_hop = (double)c->audioStepSize/c->audioSampleRate;
     int64_t cell = -llround(result.offset/seconds_per_hop) >> 2;
-    uint64_t range = (uint64_t)c->searchRange;
     for (size_t i = 0; i < n; ++i) {
         uint64_t key = record_key(query[i]);
+        uint64_t range = (uint64_t)olaf_fp_matcher_radius(c,key);
         size_t first = lower_bound(db,key-range,0);
         for (size_t j = first; j < db->length && j-first < c->maxDBCollisions; ++j) {
             struct Record r = db->records[j];

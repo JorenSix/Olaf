@@ -50,6 +50,11 @@ static void expect(Olaf_FP_Matcher *m, int count) {
 int main(void) {
     Olaf_Config c = {.numberOfEPsPerFP = 3, .audioSampleRate = 16000,
         .audioStepSize = 128, .maxResults = 1, .maxDBCollisions = 2000, .minMatchCount = 4};
+    uint64_t equal = (UINT64_C(32) << 28) | (UINT64_C(32) << 22) | 1024;
+    assert(olaf_fp_matcher_radius(&c, equal) == 0);
+    c.searchRange = 4;
+    assert(olaf_fp_matcher_radius(&c, equal) == 2);
+    assert(olaf_fp_matcher_radius(&c, equal ^ (UINT64_C(1) << 28)) == 4);
     Olaf_FP_Matcher *m = olaf_fp_matcher_new(&c, NULL, result);
     assert(m);
     probe(m, 1, 1025);
@@ -73,6 +78,7 @@ int main(void) {
     olaf_fp_matcher_destroy(m);
 
     c.numberOfEPsPerFP = 2;
+    assert(olaf_fp_matcher_radius(&c, equal) == 4);
     m = olaf_fp_matcher_new(&c, NULL, result);
     probe(m, 1, 1025);
     probe(m, 1, 1);

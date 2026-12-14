@@ -1,6 +1,33 @@
 # FFT triplet screening
 
-This is an offline experiment. Production presets and cache formats remain unchanged.
+## Same-bin power and adaptive lookup
+
+The [1,000 and 5,000 recording results](same_bin.json) use the seed-42
+queries. Both cohorts use the first N references of the cached 5,000
+recording cohort on hebe. Each row uses six votes and the same 2/4
+triplet selection. To replay from a prepared cohort, run the following
+with the cohort as the working directory.
+
+```sh
+"$work/replay" 2 4 0 0 0   5 33 128 11 --pressure   # original
+"$work/replay" 2 4 0 0 0  24 33 128 11 --pressure   # adaptive radius only
+"$work/replay" 2 4 0 0 127 24 33 128 11 --pressure  # new default
+```
+
+Hash code 127 compares first and last peak power in the same bin.
+Radius code 24 selects ±2 hops for equal encoded gaps and ±4 otherwise.
+At 5,000 recordings, unrelated hits per query second fell from 9,983 to
+5,808 before truncation. Held-out false positives fell from 25 to 18.
+Correct localizations fell from 701 to 697 of 800, correct recording IDs
+rose from 744 to 745, and wrong-work matches rose from 2 to 6. The 49
+physical OTA decisions were unchanged across three separate small indexes.
+Replay and the production CLI can differ on ties. The [CLI baseline](../fft_baseline.json)
+uses 100 references.
+
+## Historical experiments
+
+The following screens predate the change. To reproduce the disposable
+CLI trials, fetch the history containing commit `0efd68d`.
 The seed-42 [screen](local.json) covers 131 configurations. The three CLI records
 are the original release, sparse and adaptive builds, in that order. All use
 the same 100 recordings, 195.215 indexed minutes and 1,000 queries.

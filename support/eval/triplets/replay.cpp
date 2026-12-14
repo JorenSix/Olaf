@@ -97,6 +97,8 @@ U key(Peak a, Peak b, Peak c, int mode) {
     prefix |= (U(f) << 8) | (U(d) << 16) | (U(e) << 22);
   else
     prefix |= (U(f) << 8) | (U(d) << 19) | (U(e) << 29);
+  if (mode == 127 && a.k == c.k)
+    prefix |= U(a.m > 4 * c.m ? 1 : c.m > 4 * a.m ? 2 : 0) << 3;
   if (mode >= 128)
     return refinement(a, b, c, mode) | (prefix << 6) | U(t & 63);
   return mode == 9 ? (prefix << 7) + t : (prefix << 6) + (t & 63);
@@ -347,7 +349,11 @@ int main(int argc, char **argv) {
     for (auto [k, anchor] : fps) {
       int t = anchor / 512;
       U mask = p.hash == 9 ? 127 : 63;
-      U lo = k - p.radius, hi = k + p.radius;
+      // Radius code 24 selects the production FFT triplet 2/4 lookup.
+      int radius = p.radius;
+      if (radius == 24)
+        radius = ((k >> 22) & 63) == ((k >> 28) & 63) ? 2 : 4;
+      U lo = k - radius, hi = k + radius;
       if (p.search && !temporal) {
         lo = max(lo, k & ~mask);
         hi = min(hi, k | mask);
