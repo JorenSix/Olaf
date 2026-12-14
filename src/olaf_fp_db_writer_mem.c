@@ -80,6 +80,11 @@ void olaf_fp_db_writer_delete( Olaf_FP_DB_Writer * db_writer , struct extracted_
 }
 
 
+void olaf_fp_db_writer_discard(Olaf_FP_DB_Writer *writer){
+	free(writer->hashes);
+	free(writer);
+}
+
 void olaf_fp_db_writer_destroy(Olaf_FP_DB_Writer * db_writer, bool store){
 
 	(void)(store);
@@ -100,7 +105,6 @@ void olaf_fp_db_writer_destroy(Olaf_FP_DB_Writer * db_writer, bool store){
 		printf("};\n");
 	}
 
-	free(db_writer->hashes);
-	free(db_writer);
+	olaf_fp_db_writer_discard(db_writer);
 }
 

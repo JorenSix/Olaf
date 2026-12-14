@@ -32,13 +32,7 @@
 #include "olaf_config_internal.h"
 
 
-struct Olaf_FP_Extractor{
-	int triplet_limit; /**< Maximum combinations for each FFT anchor. */
-	struct extracted_fingerprints fingerprints; /**< The collection of extracted fingerprints */
-	Olaf_Config * config; /**< Reference to the Olaf configuration */
-	size_t total_fp_extracted; /**< Total number of fingerprints extracted so far */
-	bool warning_given; /**< Whether a warning has already been emitted */
-};
+#include "olaf_features_storage.h"
 
 Olaf_FP_Extractor * olaf_fp_extractor_new(Olaf_Config * config){
 
@@ -46,7 +40,9 @@ Olaf_FP_Extractor * olaf_fp_extractor_new(Olaf_Config * config){
 	Olaf_FP_Extractor *fp_extractor = (Olaf_FP_Extractor *) malloc(sizeof(Olaf_FP_Extractor));
 	if(fp_extractor == NULL){ errno = ENOMEM; return NULL; }
 
-	fp_extractor->warning_given = false;
+	fp_extractor->warn = true;
+    fp_extractor->verbose = config->verbose;
+    fp_extractor->overflows = 0;
 	fp_extractor->triplet_limit = 2;
 	
 	fp_extractor->config = config;
@@ -204,9 +200,10 @@ static void extract_triplets(Olaf_FP_Extractor *fp, struct extracted_event_point
                 if (slot - start < (size_t)fp->triplet_limit && slot < c->maxFingerprints) {
                     ++out->fingerprintIndex;
                 } else {
-                    if (slot - start < (size_t)fp->triplet_limit && !fp->warning_given) {
+                    if (slot - start < (size_t)fp->triplet_limit) ++fp->overflows;
+                    if (fp->overflows && fp->warn) {
                         fprintf(stderr, "Warning: Fingerprint maximum index %zu reached, fingerprints are ignored.\n", slot);
-                        fp->warning_given = true;
+                        fp->warn = false;
                     }
                     if (slot == start) return;
                     size_t weakest = start;
@@ -229,7 +226,7 @@ static void extract_triplets(Olaf_FP_Extractor *fp, struct extracted_event_point
                 };
             }
         }
-        if (c->verbose)
+        if (fp->verbose)
             for (size_t n = start; n < out->fingerprintIndex; ++n)
                 olaf_fp_extractor_print(out->fingerprints[n]);
     }
@@ -291,9 +288,10 @@ struct extracted_fingerprints * olaf_fp_extractor_extract_two(Olaf_FP_Extractor 
 					// We have reached the max amount of fingerprints we can store in this batch
 					// This can mean a lot of fingerprints at the same time: 
 					//so not much is lost when this happens
-					if(!fp_extractor->warning_given){
+					++fp_extractor->overflows;
+					if(fp_extractor->warn){
 						fprintf(stderr,"Warning: Fingerprint maximum index %zu reached, fingerprints are ignored, consider increasing config->maxFingerprints if you see this often. \n",fp_extractor->fingerprints.fingerprintIndex);
-						fp_extractor->warning_given = true;
+						fp_extractor->warn = false;
 					}
 				}else{
 					
@@ -314,7 +312,7 @@ struct extracted_fingerprints * olaf_fp_extractor_extract_two(Olaf_FP_Extractor 
 					eventPoints->eventPoints[i].usages++;
 					eventPoints->eventPoints[j].usages++;
 
-					if(fp_extractor->config->verbose){
+					if(fp_extractor->verbose){
 						olaf_fp_extractor_print(fp_extractor->fingerprints.fingerprints[fp_extractor->fingerprints.fingerprintIndex]);
 					}
 					
@@ -330,7 +328,7 @@ struct extracted_fingerprints * olaf_fp_extractor_extract_two(Olaf_FP_Extractor 
 
 struct extracted_fingerprints * olaf_fp_extractor_extract(Olaf_FP_Extractor * fp_extractor,struct extracted_event_points * eventPoints,int audioBlockIndex){
 	
-	if(fp_extractor->config->verbose){
+	if(fp_extractor->verbose){
 		fprintf(stderr,"Combining event points into fingerprints: \n");
 		for(int i = 0 ; i < eventPoints->eventPointIndex ; i++){
 			fprintf(stderr,"\t idx: %d, ",i);
@@ -351,23 +349,33 @@ struct extracted_fingerprints * olaf_fp_extractor_extract(Olaf_FP_Extractor * fp
 	if(eventPoints->eventPointIndex == 0) return &fp_extractor->fingerprints;
 	int cutoffTime = eventPoints->eventPoints[eventPoints->eventPointIndex-1].timeIndex - fp_extractor->config->maxTimeDistance;
 	int maxEventPointUsages = fp_extractor->config->maxEventPointUsages;
-	// Keep the full-array qsort and its legacy handling of ties. Mark inactive
-	// slots by usage so every valid timestamp (including 2^23) is available.
+	struct eventpoint *points = eventPoints->eventPoints;
 	int retained = 0;
+#if defined(__GLIBC__)
+	// glibc's stable merge sort can allocate scratch space. The input is
+	// already chronological, so compact survivors in their original order.
+	for(int i = 0; i < eventPoints->eventPointIndex; ++i){
+		if(points[i].timeIndex > cutoffTime && points[i].usages != maxEventPointUsages)
+			points[retained++] = points[i];
+	}
+#else
+	// Darwin, ESP32 newlib and WASI use in-place sorts. Equal timestamps can
+	// change order, so include inactive slots to preserve the legacy hashes.
 	for(int i = 0; i < fp_extractor->config->maxEventPoints; ++i){
-		struct eventpoint *point = &eventPoints->eventPoints[i];
-		if(i >= eventPoints->eventPointIndex || point->timeIndex <= cutoffTime || point->usages == maxEventPointUsages)
-			point->usages = -1;
+		if(i >= eventPoints->eventPointIndex || points[i].timeIndex <= cutoffTime ||
+		   points[i].usages == maxEventPointUsages)
+			points[i] = (struct eventpoint){0, 0, 0, -1};
 		else
 			++retained;
 	}
-	qsort(eventPoints->eventPoints,fp_extractor->config->maxEventPoints, sizeof(struct eventpoint), olaf_ep_compare_event_points);
+	qsort(points, fp_extractor->config->maxEventPoints, sizeof(*points), olaf_ep_compare_event_points);
+#endif
 	eventPoints->eventPointIndex = retained;
 
 	fp_extractor->total_fp_extracted+=fp_extractor->fingerprints.fingerprintIndex;
 	//eventPoints->eventPointIndex  = 0;
 	
-	if(fp_extractor->config->verbose){
+	if(fp_extractor->verbose){
 		fprintf(stderr,"New EP index %d, cutoffTime %d \n",eventPoints->eventPointIndex,cutoffTime);
 		for(int i = 0 ; i < eventPoints->eventPointIndex ; i++){
 			fprintf(stderr,"idx:%d, ",i);

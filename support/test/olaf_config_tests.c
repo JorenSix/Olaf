@@ -5,6 +5,7 @@
 #include <string.h>
 #include "olaf_config_internal.h"
 #include "olaf_fft.h"
+#include "olaf_features_storage.h"
 #include "olaf_reader.h"
 #include "olaf_runner.h"
 #include "olaf_stream_processor.h"
@@ -185,10 +186,62 @@ static void allocation_failures(Olaf_Config * config, const char * path){
 	}
 }
 
+// The core is compiled with the allocation traps in olaf_config_alloc.h.
+static void static_stream(Olaf_Config c){
+	static Olaf_Feature_Stream a, b;
+	Olaf_Feature_Reader in = {0}, other = {0};
+	Olaf_Feature_Batch out;
+	size_t bytes = olaf_features_bytes(&c);
+	CHECK(bytes && bytes <= sizeof(a) && sizeof(a) <= 56 * 1024);
+	void *mem = malloc(bytes + 1);
+	CHECK(mem);
+	CHECK(!olaf_features_bind(mem, bytes - 1, &c, &in));
+	CHECK(!olaf_features_bind((char *)mem + 1, bytes, &c, &in));
+	CHECK(olaf_features_bind(mem, bytes, &c, &in));
+	free(mem);
+	Olaf_Config bad = c;
+	bad.filterSizeTime++;
+	CHECK(!olaf_features_init(&a, &bad, &in));
+	bad = c; bad.maxFingerprints++;
+	CHECK(!olaf_features_init(&a, &bad, &in));
+	bad = c; bad.maxEventPoints++;
+	CHECK(!olaf_features_init(&a, &bad, &in));
+	bad = c; bad.audioBlockSize += 2;
+	CHECK(!olaf_features_init(&a, &bad, &in));
+
+	allocations = 0;
+	fail_at = 0;
+	Olaf_Features *first = olaf_features_init(&a, &c, &in);
+	Olaf_Features *second = olaf_features_init(&b, &c, &other);
+	CHECK(first && second);
+	float packed[1024] = {0};
+	for(int recording = 0; recording < 3; recording++){
+		olaf_features_reset(first, &in);
+		CHECK(olaf_features_totals(first)->frames == 0);
+		CHECK(olaf_features_next(first, &out) == OLAF_NEED_INPUT);
+		for(int i = 0; i < 20000; i++){
+			packed[20] = packed[200] = i < 10000 ? 0 : 1;
+			in.frames = packed;
+			in.count = 1;
+			Olaf_Status status;
+			while((status = olaf_features_next(first, &out)) == OLAF_READY)
+				CHECK(i >= 10000);
+			CHECK(status == OLAF_NEED_INPUT);
+			CHECK(olaf_features_next(second, &out) == OLAF_NEED_INPUT);
+		}
+		CHECK(olaf_features_totals(first)->frames == 20000);
+		CHECK(olaf_features_totals(first)->fingerprints > 0);
+		CHECK(olaf_features_totals(second)->frames == 0);
+	}
+	CHECK(!allocations);
+	fail_at = -1;
+}
+
 int main(int argc, char ** argv){
 	CHECK(argc == 2);
 	Olaf_Config * presets[] = {olaf_config_default(), olaf_config_test(), olaf_config_esp_32(), olaf_config_mem()};
 	for(size_t i = 0; i < 4; i++){ CHECK(presets[i] != NULL); CHECK(olaf_config_error(presets[i]) == NULL); }
+	static_stream(*presets[2]);
 	Olaf_Config base = *presets[0];
 	base.dbFolder = NULL;
 	for(size_t i = 0; i < 4; i++) olaf_config_destroy(presets[i]);

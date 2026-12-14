@@ -23,7 +23,7 @@ def build(work):
     subprocess.run([*flags, "-Dolaf_db_range=traced_range", "-c", "src/olaf_geometry.c",
                     "-o", obj], check=True, cwd=ROOT)
     sources = "olaf_db vendored/lmdb/mdb vendored/lmdb/midl olaf_fp_extractor olaf_config " \
-              "olaf_ep_extractor olaf_max_filter_perceptual_van_herk olaf_spectral_frontend " \
+              "olaf_features olaf_ep_extractor olaf_max_filter_perceptual_van_herk olaf_spectral_frontend " \
               "olaf_log_peaks vendored/pffft/pffft"
     subprocess.run([*flags, "support/eval/robustness/geometry_study.c", obj,
                     *(f"src/{name}.c" for name in sources.split()),

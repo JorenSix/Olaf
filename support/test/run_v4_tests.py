@@ -30,9 +30,10 @@ def main():
             subprocess.run([out, *argv], cwd=tmp, timeout=60, check=True)
 
         extract = ["src/olaf_fp_extractor.c", "src/olaf_config.c",
-                   "src/olaf_ep_extractor.c", "src/olaf_max_filter_perceptual_van_herk.c"]
+                   "src/olaf_features.c", "src/olaf_ep_extractor.c", "src/olaf_max_filter_perceptual_van_herk.c"]
         check("filter", ["support/test/olaf_max_filter_naive.c"])
         check("timestamp", extract)
+        check("features", extract)
         check("geometry", [*extract, "src/olaf_geometry.c"])
         folders = [tmp / "profiled", tmp / "legacy"]
         for folder in folders:

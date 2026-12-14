@@ -8,7 +8,7 @@
 
 #include "olaf_diagnostics.h"
 #include "olaf_spectral_frontend.h"
-#include "olaf_fp_extractor.h"
+#include "olaf_features.h"
 #include <inttypes.h>
 #include <limits.h>
 #include <math.h>
@@ -63,14 +63,23 @@ static bool peak(void *ctx, int64_t frame, int bin, float value) {
     return true;
 }
 
-static bool legacy_fingerprints(Olaf_FP_Extractor *fp, struct extracted_event_points *points, int index) {
-    struct extracted_fingerprints *fps = olaf_fp_extractor_extract(fp, points, index);
-    for (size_t i = 0; i < fps->fingerprintIndex; ++i) {
-        struct fingerprint f = fps->fingerprints[i];
-        if (!fingerprint(NULL, olaf_fp_extractor_hash(f), f.timeIndex1)) return false;
+static bool print_features(Olaf_Features *stream, Olaf_Feature_Reader *input, const float *power) {
+    input->frames = power;
+    input->count = power != NULL;
+    input->closed = !power;
+    Olaf_Feature_Batch batch;
+    Olaf_Status status;
+    while ((status = olaf_features_next(stream, &batch)) == OLAF_READY) {
+        for (size_t i = 0; i < batch.peak_count; ++i) {
+            struct eventpoint p = batch.peaks[i];
+            if (!peak(NULL, p.timeIndex, p.frequencyBin, p.magnitude)) return false;
+        }
+        for (size_t i = 0; i < batch.fingerprint_count; ++i) {
+            struct fingerprint f = batch.fingerprints[i];
+            if (!fingerprint(NULL, olaf_fp_extractor_hash(f), f.timeIndex1)) return false;
+        }
     }
-    fps->fingerprintIndex = 0;
-    return true;
+    return status == (power ? OLAF_NEED_INPUT : OLAF_EOF);
 }
 
 static bool spectrum(const Olaf_Spectral_Frame *f) {
@@ -102,10 +111,9 @@ bool olaf_diagnostics_print_index(Olaf_Config *config, const char *path, const c
     if (!input) return false;
     Olaf_Spectral_Frontend *s = olaf_spectral_frontend_new(&settings);
     const Olaf_Frequency_Axis *axis = olaf_spectral_frontend_axis(s);
-    Olaf_EP_Extractor *ep = NULL;
-    Olaf_FP_Extractor *fp = NULL;
-    struct extracted_event_points *points = NULL;
-    int index = 0, retained = 0;
+    Olaf_Feature_Reader reader = {.power = true};
+    void *workspace = NULL;
+    Olaf_Features *features = NULL;
 #ifdef OLAF_GABOR
     uint64_t steps[512];
     Olaf_Log_Peaks *peaks = NULL;
@@ -127,9 +135,10 @@ bool olaf_diagnostics_print_index(Olaf_Config *config, const char *path, const c
         goto cleanup;
 #endif
     } else {
-        ep = olaf_ep_extractor_new(config);
-        fp = olaf_fp_extractor_new(config);
-        if (!ep || !fp) goto cleanup;
+        size_t bytes = olaf_features_bytes(config);
+        workspace = malloc(bytes);
+        features = olaf_features_bind(workspace, bytes, config, &reader);
+        if (!features) goto cleanup;
     }
     printf("{\"type\":\"axis\",\"preset\":\"%s\",\"profile\":\"%.64s\",\"sample_rate\":%d,\"hop\":%d,"
            "\"bands_per_octave\":%.9g,\"unit\":\"%s\",\"latency_samples\":%" PRId64
@@ -163,16 +172,7 @@ bool olaf_diagnostics_print_index(Olaf_Config *config, const char *path, const c
                 continue;
             }
 #endif
-            if (index == INT_MAX) goto cleanup;
-            points = olaf_ep_extractor_extract_power(ep, f.power, index);
-            for (int j = retained; j < points->eventPointIndex; ++j) {
-                struct eventpoint p = points->eventPoints[j];
-                if (!peak(NULL, p.timeIndex, p.frequencyBin, p.magnitude)) goto cleanup;
-            }
-            if (points->eventPointIndex > config->eventPointThreshold &&
-                !legacy_fingerprints(fp, points, index)) goto cleanup;
-            retained = points->eventPointIndex;
-            ++index;
+            if (!print_features(features, &reader, f.power)) goto cleanup;
         }
         if (olaf_spectral_frontend_failed(s)) goto cleanup;
         if (done) break;
@@ -181,7 +181,7 @@ bool olaf_diagnostics_print_index(Olaf_Config *config, const char *path, const c
     if (gabor && (!olaf_log_peaks_flush(peaks, peak, geometry) ||
                   !olaf_geometry_flush(geometry))) goto cleanup;
 #endif
-    if (retained && !legacy_fingerprints(fp, points, index)) goto cleanup;
+    if (features && !print_features(features, &reader, NULL)) goto cleanup;
     printf("{\"type\":\"end\",\"samples\":%" PRIu64 "}\n", sample_count);
     ok = fflush(stdout) == 0 && !ferror(stdout);
 cleanup:
@@ -189,8 +189,7 @@ cleanup:
     olaf_geometry_destroy(geometry);
     olaf_log_peaks_destroy(peaks);
 #endif
-    olaf_fp_extractor_destroy(fp);
-    olaf_ep_extractor_destroy(ep);
+    free(workspace);
     olaf_spectral_frontend_destroy(s);
     fclose(input);
     return ok;

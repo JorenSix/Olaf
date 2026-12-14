@@ -35,8 +35,7 @@
 #include "olaf_config.h"
 #include "olaf_window.h"
 #include "olaf_db.h"
-#include "olaf_ep_extractor.h"
-#include "olaf_fp_extractor.h"
+#include "olaf_features_storage.h"
 #include "olaf_fp_matcher.h"
 
 // Include I2S driver
@@ -62,7 +61,6 @@ uint16_t gain_factor = 40;
 #define bufferLen 64
 uint8_t sBuffer[bufferLen*2];
 
-size_t audio_block_index;
 float * audio_block;
 size_t audio_sample_index;
 
@@ -73,12 +71,10 @@ const float* window;
 
 Olaf_Config *config;
 Olaf_DB* db;
-Olaf_EP_Extractor *ep_extractor;
-Olaf_FP_Extractor *fp_extractor;
 Olaf_FP_Matcher *fp_matcher;
-
-struct extracted_event_points * eventPoints;
-struct extracted_fingerprints * fingerprints;
+static Olaf_Feature_Stream storage;
+static Olaf_Feature_Reader input;
+static Olaf_Features *features;
 
 void task_blink(void *arg){
     while(1) {
@@ -112,10 +108,8 @@ bool setup_olaf(){
   config = olaf_config_esp_32();
   if(config == NULL) goto failed;
 
-  ep_extractor = olaf_ep_extractor_new(config);
-  if(ep_extractor == NULL) goto failed;
-  fp_extractor = olaf_fp_extractor_new(config);
-  if(fp_extractor == NULL) goto failed;
+  features = olaf_features_init(&storage, config, &input);
+  if(!features) goto failed;
   fftSetup = pffft_new_setup(config->audioBlockSize,PFFFT_REAL);
   fft_in = (float*) pffft_aligned_malloc(config->audioBlockSize*4);
   fft_out = (float*) pffft_aligned_malloc(config->audioBlockSize*4);
@@ -134,8 +128,6 @@ failed:
   Serial.println("OLAF initialization failed; audio processing disabled");
   olaf_fp_matcher_destroy(fp_matcher);
   if(db) olaf_db_destroy(db);
-  olaf_fp_extractor_destroy(fp_extractor);
-  olaf_ep_extractor_destroy(ep_extractor);
   free(audio_block);
   pffft_aligned_free(fft_in);
   pffft_aligned_free(fft_out);
@@ -198,6 +190,9 @@ void setup() {
 }
 
 void process_audio_block(){
+#ifdef OLAF_PROFILE
+  uint32_t start_us = micros();
+#endif
   //windowing and store in FFT input
   for(int i = 0 ; i <  config->audioBlockSize ; i++){
     fft_in[i] = audio_block[i] * window[i];
@@ -206,28 +201,28 @@ void process_audio_block(){
   //do the transform
   pffft_transform_ordered(fftSetup, fft_in, fft_out, 0, PFFFT_FORWARD);
   
-  //extract event points
-  eventPoints = olaf_ep_extractor_extract(ep_extractor,fft_out,audio_block_index);
-
-  //Serial.printf("Event point index: %d \n",eventPoints->eventPointIndex);
-  
-
-  //if there are enough event points
-  if(eventPoints->eventPointIndex > config->eventPointThreshold){
-    
-    //combine the event points into fingerprints
-    fingerprints = olaf_fp_extractor_extract(fp_extractor,eventPoints,audio_block_index);
-
-    size_t fingerprintIndex = fingerprints->fingerprintIndex;
-    //printf("FP index: %zu \n",fingerprintIndex);
-
-    if(fingerprintIndex > 0){
-      olaf_fp_matcher_match(fp_matcher,fingerprints);
+  input.frames = fft_out;
+  input.count = 1;
+  Olaf_Feature_Batch batch;
+  Olaf_Status status;
+  while ((status = olaf_features_next(features, &batch)) == OLAF_READY) {
+    if (batch.fingerprint_count) {
+      auto view = olaf_features_view(&batch);
+      olaf_fp_matcher_match(fp_matcher, &view);
     }
-
-    //handled all fingerprints set index back to zero
-    fingerprints->fingerprintIndex = 0;
   }
+  if (status == OLAF_ERROR) olaf_ready = false;
+#ifdef OLAF_PROFILE
+  static uint32_t worst_us;
+  uint32_t elapsed = micros() - start_us;
+  if (elapsed > worst_us) worst_us = elapsed;
+  const auto *stats = olaf_features_totals(features);
+  if (stats->frames % 1000 == 0) {
+    Serial.printf("FFT bytes=%zu min_free_heap=%u stack_free_min=%u worst_us=%u peak_overflows=%zu fp_overflows=%zu\n",
+                  sizeof(storage), ESP.getMinFreeHeap(), uxTaskGetStackHighWaterMark(NULL),
+                  worst_us, stats->peak_overflows, stats->fingerprint_overflows);
+  }
+#endif
 }
 
 
@@ -261,8 +256,6 @@ void loop(){
 
       if(audio_sample_index==block_size){
         process_audio_block();
-        //printf("[OLAF] processed audio block index: %zu\n",audio_block_index);
-        audio_block_index++;
 
         //shift samples to make room for new samples
         for(size_t j = 0; j < overlap_size ; j++){

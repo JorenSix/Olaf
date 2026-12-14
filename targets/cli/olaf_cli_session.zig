@@ -257,7 +257,13 @@ pub const Session = struct {
         current_sink = opts.sink;
         defer current_sink = previous;
         own_files = false; // closed by the core's file writer from here on
-        c.olaf_stream_processor_process(processor);
+        if (!c.olaf_stream_processor_run(processor)) {
+            if (runner.*.db) |db| {
+                c.olaf_db_abort(db);
+                runner.*.db = null;
+            }
+            return error.FftProcessingFailed;
+        }
         if (opts.sink) |s| if (s.err) |e| return e;
 
         return .{

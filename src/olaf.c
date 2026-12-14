@@ -7,7 +7,7 @@
  * Start with @ref olaf_config_default, then see @ref olaf_runner_new and
  * @ref olaf_stream_processor_new for processing a recording.
  *
- * - @ref olaf_ep_extractor.h and @ref olaf_fp_extractor.h cover peak and fingerprint extraction.
+ * - @ref olaf_features.h pulls FFT peaks and fingerprints from a frame reader.
  * - @ref olaf_db.h and @ref olaf_fp_matcher.h cover storage and matching.
  *
  * <a href="../index.html">Demos</a> ·
@@ -166,8 +166,9 @@ int main(int argc, const char* argv[]){
 			olaf_config_destroy(config);
 			return EXIT_FAILURE;
 		}
-		olaf_stream_processor_process(processor);
+		bool ok = olaf_stream_processor_run(processor);
 		olaf_stream_processor_destroy(processor);
+		if (!ok) goto read_failed;
 	}else{
 		if(argc % 2 == 1 ){
 			fprintf(stderr,"Error: You need to provide converted raw audio and the original file name, for example:\n\tolaf query audio.raw original_filename.mp3\n");
@@ -186,8 +187,9 @@ int main(int argc, const char* argv[]){
 				olaf_config_destroy(config);
 				return EXIT_FAILURE;
 			}
-			olaf_stream_processor_process(processor);
+			bool ok = olaf_stream_processor_run(processor);
 			olaf_stream_processor_destroy(processor);
+			if (!ok) goto read_failed;
 		}
 	}
 
@@ -195,4 +197,14 @@ int main(int argc, const char* argv[]){
 	olaf_config_destroy(config);
 
 	return 0;
+
+read_failed:
+	fprintf(stderr, "Error reading FFT features\n");
+#ifndef mem
+	if (runner->db) olaf_db_abort(runner->db);
+	runner->db = NULL;
+#endif
+	olaf_runner_destroy(runner);
+	olaf_config_destroy(config);
+	return EXIT_FAILURE;
 }

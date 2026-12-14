@@ -22,8 +22,7 @@
 #include "olaf_config_internal.h"
 #include "olaf_fp_matcher_internal.h"
 #include "olaf_reader.h"
-#include "olaf_ep_extractor.h"
-#include "olaf_fp_extractor.h"
+#include "olaf_features.h"
 #include "olaf_db.h"
 #include "olaf_fp_matcher.h"
 #include "olaf_fp_db_writer.h"
@@ -36,9 +35,10 @@ struct Olaf_Stream_Processor{
 	Olaf_Runner *runner; /**< Reference to the runner managing this processor */
 	Olaf_Config *config; /**< Reference to the Olaf configuration */
 	Olaf_Reader *reader; /**< Audio reader for the input stream */
-	Olaf_EP_Extractor *ep_extractor; /**< Event point extractor instance */
+	Olaf_Features *features;
+	Olaf_Feature_Reader input;
 	Olaf_FP_Matcher *fp_matcher;
-	Olaf_FP_Extractor *fp_extractor; /**< Fingerprint extractor instance */
+	bool audio_eof;
 
 	uint32_t audio_identifier; /**< Hash identifier for the audio file */
 	const char* orig_path; /**< Original file path of the audio source */
@@ -82,11 +82,13 @@ Olaf_Stream_Processor * olaf_stream_processor_new(Olaf_Runner * runner,const cha
 	processor->frontend = olaf_spectral_frontend_new(&spectral);
 	if(!processor->frontend){ errno = ENOMEM; goto failed; }
 #endif
-	processor->ep_extractor = olaf_ep_extractor_new(processor->config);
-	if(!processor->ep_extractor) goto failed;
-	processor->fp_extractor = runner->mode == OLAF_RUNNER_MODE_QUERY
-		? olaf_fp_extractor_query_new(processor->config) : olaf_fp_extractor_new(processor->config);
-	if(!processor->fp_extractor) goto failed;
+	size_t bytes = olaf_features_bytes(processor->config);
+	if (!bytes) { errno = EINVAL; goto failed; }
+	void *memory = malloc(bytes);
+	if (!memory) { errno = ENOMEM; goto failed; }
+	processor->input.query = runner->mode == OLAF_RUNNER_MODE_QUERY;
+	processor->features = olaf_features_bind(memory, bytes, processor->config, &processor->input);
+	if (!processor->features) { free(memory); errno = EINVAL; goto failed; }
 	processor->audio_data = (float *) calloc(processor->config->audioBlockSize , sizeof(float)); //Input audio samples
 
 	if(!processor->audio_data){ errno = ENOMEM; goto failed; }
@@ -114,9 +116,7 @@ void olaf_stream_processor_destroy(Olaf_Stream_Processor * processor){
 #ifdef OLAF_GABOR
 	olaf_spectral_frontend_destroy(processor->frontend);
 #endif
-	olaf_fp_extractor_destroy(processor->fp_extractor);
-	olaf_ep_extractor_destroy(processor->ep_extractor);
-	
+	free(processor->features);
 	free(processor->audio_data);
 	free(processor);
 }
@@ -129,10 +129,46 @@ void olaf_stream_processor_set_result_header(Olaf_Stream_Processor * processor,c
 	if(processor->fp_matcher) olaf_fp_matcher_set_header(processor->fp_matcher, result_header);
 }
 
-void olaf_stream_processor_process(Olaf_Stream_Processor * processor){
-	
-	int audioBlockIndex = 0;
+// Supply one borrowed frame. The audio frontend owns overlap and short reads.
+static void read_frame(Olaf_Stream_Processor *p){
+	Olaf_Feature_Reader *input = &p->input;
+	size_t hop = p->config->audioStepSize;
+#ifdef OLAF_GABOR
+	Olaf_Spectral_Frame frame;
+	while (!olaf_spectral_frontend_next(p->frontend, &frame)) {
+		if (olaf_spectral_frontend_failed(p->frontend)) { input->failed = true; return; }
+		if (p->audio_eof) { input->closed = true; return; }
+		size_t n = olaf_reader_read_samples(p->reader, p->audio_data);
+		p->audio_eof = n < hop;
+		if (olaf_reader_failed(p->reader) ||
+		    !olaf_spectral_frontend_feed(p->frontend, p->audio_data, n) ||
+		    (p->audio_eof && !olaf_spectral_frontend_flush(p->frontend))) {
+			input->failed = true;
+			return;
+		}
+	}
+	input->frames = frame.power;
+	input->power = true;
+#else
+	// The first hop primes the overlap. Include the last short hop once.
+	if (!olaf_reader_total_samples_read(p->reader) && olaf_reader_read(p->reader, p->audio_data) < hop) {
+		input->failed = olaf_reader_failed(p->reader);
+		input->closed = true;
+		return;
+	}
+	input->closed = olaf_reader_read(p->reader, p->audio_data) < hop;
+	if (olaf_reader_failed(p->reader)) { input->failed = true; return; }
+	Olaf_Runner *runner = p->runner;
+	const float *window = olaf_fft_window(p->config->audioBlockSize);
+	for (int j = 0; j < p->config->audioBlockSize; ++j)
+		runner->fft_in[j] = p->audio_data[j] * window[j];
+	pffft_transform_ordered(runner->fftSetup, runner->fft_in, runner->fft_out, 0, PFFFT_FORWARD);
+	input->frames = runner->fft_out;
+#endif
+	input->count = 1;
+}
 
+bool olaf_stream_processor_run(Olaf_Stream_Processor *processor){
 	Olaf_FP_DB_Writer *fp_db_writer = NULL;
 	Olaf_FP_Matcher *fp_matcher = processor->fp_matcher;
 	Olaf_FP_File_Writer *fp_file_writer = NULL;
@@ -149,109 +185,52 @@ void olaf_stream_processor_process(Olaf_Stream_Processor * processor){
 		olaf_fp_file_writer_write_header(fp_file_writer);
 	}
 
-	struct extracted_event_points * eventPoints = NULL;
-	struct extracted_fingerprints * fingerprints = NULL;
-
-	size_t samples_expected = processor->config->audioStepSize;
-
-	clock_t start, end;
-    double cpu_time_used;
-    start = clock();
-
-#ifdef OLAF_GABOR
-	Olaf_Spectral_Frame frame;
-	bool eof = false;
-	for(;;){
-		if(!olaf_spectral_frontend_next(processor->frontend, &frame)){
-			if(eof || olaf_spectral_frontend_failed(processor->frontend)) break;
-			size_t n = olaf_reader_read_samples(processor->reader, processor->audio_data);
-			if(!olaf_spectral_frontend_feed(processor->frontend, processor->audio_data, n)) break;
-			if(n < samples_expected){
-				eof = true;
-				if(!olaf_spectral_frontend_flush(processor->frontend)) break;
+	clock_t start = clock(), end;
+	double cpu_time_used;
+	const Olaf_Feature_Totals *totals = olaf_features_totals(processor->features);
+	Olaf_Feature_Batch batch;
+	Olaf_Status status;
+	for (;;) {
+		status = olaf_features_next(processor->features, &batch);
+		if (status == OLAF_NEED_INPUT) {
+			if (totals->frames && totals->frames % 100 == 0 && processor->orig_path &&
+			    strcmp(processor->orig_path, "stdin") == 0) {
+				double seconds = (double)olaf_reader_total_samples_read(processor->reader) / processor->config->audioSampleRate;
+				fprintf(stderr, "Time: %.3fs  fps: %zu \n", seconds, totals->fingerprints);
 			}
+			read_frame(processor);
 			continue;
 		}
-		eventPoints = olaf_ep_extractor_extract_power(processor->ep_extractor, frame.power, audioBlockIndex);
-#else
-	size_t samples_read = olaf_reader_read(processor->reader,processor->audio_data);
-    //The fft struct is reused
-	PFFFT_Setup *fftSetup = processor->runner->fftSetup;
-	float *fft_in= processor->runner->fft_in;
-	float *fft_out= processor->runner->fft_out;
-
-	const float* window = olaf_fft_window(processor->config->audioBlockSize);
-	while(samples_read==samples_expected){
-		samples_read = olaf_reader_read(processor->reader,processor->audio_data);
-		
-		// windowing + copy to fft input
-		for(int j = 0 ; j <  processor->config->audioBlockSize ; j++){
-			fft_in[j] = processor->audio_data[j] * window[j];
-		}
-
-		//do the transform
-		pffft_transform_ordered(fftSetup, fft_in, fft_out, 0, PFFFT_FORWARD);
-
-		//extract event points
-		eventPoints = olaf_ep_extractor_extract(processor->ep_extractor,fft_out,audioBlockIndex);
-#endif
-
-		//if there are enough event points
-		if(eventPoints->eventPointIndex > processor->config->eventPointThreshold){
-			//combine the event points into fingerprints
-			fingerprints = olaf_fp_extractor_extract(processor->fp_extractor,eventPoints,audioBlockIndex);
-
-			if(processor->runner->mode == OLAF_RUNNER_MODE_QUERY){
-				//use the fingerprints to match with the reference database
-				//report matches if found
-				olaf_fp_matcher_match(fp_matcher,fingerprints);
-			}else if(processor->runner->mode == OLAF_RUNNER_MODE_STORE){
-				//use the fp's to store in the db
-				olaf_fp_db_writer_store(fp_db_writer,fingerprints);
-			} else if(processor->runner->mode == OLAF_RUNNER_MODE_DELETE){
-				olaf_fp_db_writer_delete(fp_db_writer,fingerprints);
-			} else if(processor->runner->mode == OLAF_RUNNER_MODE_PRINT || processor->runner->mode == OLAF_RUNNER_MODE_CACHE){
-				olaf_fp_file_writer_write(fp_file_writer,fingerprints);
-			}
-
-			//handled all fingerprints set index back to zero
-
-			fingerprints->fingerprintIndex = 0;
-		}
-		//increase the audio buffer counter
-		audioBlockIndex++;
-
-		//report some info for the streaming case
-		if(audioBlockIndex % 100 == 0 && strcmp(processor->orig_path , "stdin") == 0){
-			double audioDuration = (double) olaf_reader_total_samples_read(processor->reader) / (double) processor->config->audioSampleRate;
-			fprintf(stderr,"Time: %.3fs  fps: %zu \n",audioDuration,olaf_fp_extractor_total(processor->fp_extractor));
+		if (status != OLAF_READY) break;
+		if (!batch.fingerprint_count) continue;
+		struct extracted_fingerprints view = olaf_features_view(&batch);
+		switch (processor->runner->mode) {
+			case OLAF_RUNNER_MODE_QUERY: olaf_fp_matcher_match(fp_matcher, &view); break;
+			case OLAF_RUNNER_MODE_STORE: olaf_fp_db_writer_store(fp_db_writer, &view); break;
+			case OLAF_RUNNER_MODE_DELETE: olaf_fp_db_writer_delete(fp_db_writer, &view); break;
+			case OLAF_RUNNER_MODE_PRINT:
+			case OLAF_RUNNER_MODE_CACHE: olaf_fp_file_writer_write(fp_file_writer, &view); break;
+			default: break;
 		}
 	}
-	
-	//handle the last event points
-	//If the main loop never ran (e.g. truncated/empty raw audio file from a
-	//racy temp path or just a very short input), eventPoints is still NULL.
-	//Skip the final extract in that case to avoid a NULL deref. The empty
-	//fingerprints buffer below is fine for the metadata-only paths.
-	if(eventPoints != NULL && eventPoints->eventPointIndex > 0){
-		fingerprints = olaf_fp_extractor_extract(processor->fp_extractor,eventPoints,audioBlockIndex);
+	if (status == OLAF_ERROR) {
+		if (fp_db_writer) olaf_fp_db_writer_discard(fp_db_writer);
+		if (fp_file_writer) olaf_fp_file_writer_destroy(fp_file_writer, NULL, processor->runner->fp_meta_file);
+		return false;
 	}
+	if (totals->peak_overflows || totals->fingerprint_overflows)
+		fprintf(stderr, "FFT capacity reached: %zu dropped peaks, %zu fingerprint overflows\n",
+		        totals->peak_overflows, totals->fingerprint_overflows);
 	double audioDuration = (double) olaf_reader_total_samples_read(processor->reader) / (double) processor->config->audioSampleRate;
 
 	if(processor->runner->mode == OLAF_RUNNER_MODE_QUERY){
 		//use the fingerprints to match with the reference database
 		//report matches if found
-		if(fingerprints != NULL){
-			olaf_fp_matcher_match(fp_matcher,fingerprints);
-		}
 		olaf_fp_matcher_print_header(fp_matcher);
 		olaf_fp_matcher_print_results(fp_matcher);
 
 	}else if(processor->runner->mode == OLAF_RUNNER_MODE_STORE){
 		//use the fp's to store in the db
-		if(fingerprints != NULL){
-			olaf_fp_db_writer_store(fp_db_writer,fingerprints);
-		}
 		olaf_fp_db_writer_destroy(fp_db_writer,true);
 		Olaf_Resource_Meta_data meta_data;
 		meta_data.duration = (float) audioDuration;
@@ -260,18 +239,12 @@ void olaf_stream_processor_process(Olaf_Stream_Processor * processor){
 		}else{
 			snprintf(meta_data.path,sizeof(meta_data.path),"%s",processor->orig_path);
 		}
-		meta_data.fingerprints = olaf_fp_extractor_total(processor->fp_extractor);
+		meta_data.fingerprints = totals->fingerprints;
 		olaf_db_store_meta_data(processor->runner->db,&processor->audio_identifier,&meta_data);
 	} else if(processor->runner->mode == OLAF_RUNNER_MODE_DELETE){
-		if(fingerprints != NULL){
-			olaf_fp_db_writer_delete(fp_db_writer,fingerprints);
-		}
 		olaf_fp_db_writer_destroy(fp_db_writer,false);
 		olaf_db_delete_meta_data(processor->runner->db,&processor->audio_identifier);
 	} else if(processor->runner->mode == OLAF_RUNNER_MODE_PRINT || processor->runner->mode == OLAF_RUNNER_MODE_CACHE){
-		if(fingerprints != NULL){
-			olaf_fp_file_writer_write(fp_file_writer,fingerprints);
-		}
 
 		Olaf_Resource_Meta_data meta_data;
 		meta_data.duration = (float) audioDuration;
@@ -280,7 +253,7 @@ void olaf_stream_processor_process(Olaf_Stream_Processor * processor){
 		}else{
 			snprintf(meta_data.path,sizeof(meta_data.path),"%s",processor->orig_path);
 		}
-		meta_data.fingerprints = olaf_fp_extractor_total(processor->fp_extractor);
+		meta_data.fingerprints = totals->fingerprints;
 		olaf_fp_file_writer_destroy(fp_file_writer,&meta_data,processor->runner->fp_meta_file);
 	}
 
@@ -301,13 +274,18 @@ void olaf_stream_processor_process(Olaf_Stream_Processor * processor){
 	}else if(processor->runner->mode == OLAF_RUNNER_MODE_CACHE){
 		verb = "Cached";
 	}
-	double fingerprintspersecond = olaf_fp_extractor_total(processor->fp_extractor) / audioDuration;
+	double fingerprintspersecond = totals->fingerprints / audioDuration;
 	processor->last_audio_duration = audioDuration;
 	processor->last_cpu_time_used = cpu_time_used;
-	processor->last_total_fingerprints = olaf_fp_extractor_total(processor->fp_extractor);
+	processor->last_total_fingerprints = totals->fingerprints;
 	if(!processor->suppress_summary_print){
-		fprintf(stderr,"%s %lu fp's from %.1fs (%.0f fp/s) in %.3fs (%.0f times realtime)\n",verb,olaf_fp_extractor_total(processor->fp_extractor), audioDuration,fingerprintspersecond,cpu_time_used,ratio);
+		fprintf(stderr,"%s %lu fp's from %.1fs (%.0f fp/s) in %.3fs (%.0f times realtime)\n",verb,totals->fingerprints, audioDuration,fingerprintspersecond,cpu_time_used,ratio);
 	}
+	return true;
+}
+
+void olaf_stream_processor_process(Olaf_Stream_Processor *processor){
+	if (!olaf_stream_processor_run(processor)) fprintf(stderr, "Error reading FFT features\n");
 }
 
 double olaf_stream_processor_audio_duration(Olaf_Stream_Processor * processor){
