@@ -1,5 +1,7 @@
 # Olaf robustness experiments
 
+Paths below use `$WORK` for scratch output outside the repository.
+
 The [RC settings](rc.json) match the `robust` preset. The [validation lock](rc-lock.json) records digests for a separate, private evaluation of 3,700 query recipes at 5,000 and 7,500 indexed recordings. The lock fixes 2,700 positive queries from 100 recordings and 1,000 withheld queries. It contains neither audio nor results. Run the benchmark below with your own corpus for an independent comparison.
 
 Build the intended binary first. Adding `--work-dir` to the existing recognition benchmark selects this standard-library runner. Keep scratch outside the corpus and repository.
@@ -7,9 +9,9 @@ Build the intended binary first. Adding `--work-dir` to the existing recognition
 ```sh
 python3 -B -m unittest discover -s support/eval/robustness/tests
 python3 -B support/eval/olaf_recognition_benchmark.py dataset/ref \
-  --work-dir /private/tmp/olaf-rc-dev --distortions endpoints \
+  --work-dir $WORK/olaf-rc-dev --distortions endpoints \
   --durations 10,20,30 --strategies olaf,robust --seed 42
-python3 -B support/eval/olaf_recognition_benchmark.py --work-dir /private/tmp/olaf-rc-dev --report-only
+python3 -B support/eval/olaf_recognition_benchmark.py --work-dir $WORK/olaf-rc-dev --report-only
 ```
 
 Add `--resume` to the original command to retry failed or missing rows. Each successful query is checkpointed in SQLite. Reuse a previous `--manifest PATH` and `--cache-dir DIR` with another work directory for a different binary or set of strategies. The default cache directory is WORK/cache. One writer per experiment and cache. Use `--binary` for the frozen v3.4 executable. The full preset list is `olaf-lite,olaf,gabor-pair,gabor-triplet,robust`. Each uses a private HOME. `--threads` controls indexing.

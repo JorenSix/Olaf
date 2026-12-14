@@ -1,5 +1,7 @@
 # Physical over-the-air queries on a Mac
 
+Paths below use `$WORK` for scratch output outside the repository.
+
 Use a development [benchmark manifest](README.md) to play the same excerpts and transformations through the Mac's speakers, record them through its microphone and import the results into Olaf. This optional driver uses Python 3, FFmpeg and, for physical recording, Apple's Swift compiler and AVFoundation. It leaves the source files and system sound settings unchanged.
 
 ## Prepare a trial without opening devices
@@ -7,7 +9,7 @@ Use a development [benchmark manifest](README.md) to play the same excerpts and 
 Run these commands from the Olaf checkout. Use a private scratch directory outside both the checkout and all datasets. The first command makes a development manifest if you need one. An existing manifest also works.
 
 ```sh
-WORK=$(mktemp -d /private/tmp/olaf-ota.XXXXXX)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/olaf-ota.XXXXXX")
 python3 -B support/eval/olaf_recognition_benchmark.py dataset/ref \
   --work-dir "$WORK/dev" --generate-only --durations 10 --distortions original
 python3 -B -m support.eval.robustness.ota_capture \

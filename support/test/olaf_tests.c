@@ -110,7 +110,7 @@ void olaf_db_tests(void){
 
 	Olaf_Resource_Meta_data d;
 	d.duration = 415.153f;
-	strcpy(d.path,"/home/joren/bla/t.mp3");
+	strcpy(d.path,"/home/user/music/t.mp3");
 	d.fingerprints = 3645;
 
 	uint32_t key = 100;
