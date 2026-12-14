@@ -5,10 +5,7 @@ commit `9532a3fdca5bea90eaf0c6c8d0aa5548e2be5477` and source tree `77310a0335f03
 All 22 sources and headers plus LICENSE and NOTICE are unmodified. Olaf supplies
 PFFFT. The upstream vendor directory, build products and examples are excluded.
 
-Verify offline from the Olaf root with `python3 scripts/update_gbr.py --check`.
-To refresh from a matching checkout run
-`python3 scripts/update_gbr.py --source ../cgaborator --version v0.1.1`.
-A version upgrade requires reviewing the allowlist and Git identities in the script.
+Verify the files against the hashes below before updating the pinned release.
 
 ## SHA-256
 

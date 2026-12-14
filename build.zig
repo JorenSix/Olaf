@@ -288,16 +288,16 @@ fn inspectorModule(b: *std.Build) *std.Build.Step.Compile {
 }
 
 const gabor_sources = [_][]const u8{
-    "vendor/gbr/src/gbr_analyze.c",
-    "vendor/gbr/src/gbr_analyzer.c",
-    "vendor/gbr/src/gbr_fft.c",
-    "vendor/gbr/src/gbr_grid.c",
-    "vendor/gbr/src/gbr_kernel.c",
-    "vendor/gbr/src/gbr_math.c",
-    "vendor/gbr/src/gbr_olaf_fft.c",
-    "vendor/gbr/src/gbr_resample.c",
-    "vendor/gbr/src/gbr_scale.c",
-    "vendor/gbr/src/gbr_vector.c",
+    "src/gbr/src/gbr_analyze.c",
+    "src/gbr/src/gbr_analyzer.c",
+    "src/gbr/src/gbr_fft.c",
+    "src/gbr/src/gbr_grid.c",
+    "src/gbr/src/gbr_kernel.c",
+    "src/gbr/src/gbr_math.c",
+    "src/gbr/src/gbr_olaf_fft.c",
+    "src/gbr/src/gbr_resample.c",
+    "src/gbr/src/gbr_scale.c",
+    "src/gbr/src/gbr_vector.c",
 
     "src/olaf_log_peaks.c",
 };
@@ -308,7 +308,7 @@ fn withGabor(flags: []const []const u8) bool {
 
 fn addGabor(exe: *std.Build.Step.Compile, b: *std.Build, flags: []const []const u8) void {
     exe.root_module.addIncludePath(b.path("src"));
-    exe.root_module.addIncludePath(b.path("vendor/gbr/src"));
+    exe.root_module.addIncludePath(b.path("src/gbr/src"));
     exe.root_module.addCSourceFiles(.{ .files = &gabor_sources, .flags = flags });
 }
 

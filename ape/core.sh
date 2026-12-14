@@ -11,7 +11,7 @@ trap 'rm -rf "$work"' EXIT
 # Cosmopolitan 4.0.2 has shared POSIX mutexes but no robust mutex API.
 flags=(-std=gnu11 -O2 -DMDB_USE_ROBUST=0)
 if [[ "$*" == *"gbr_grid.c"* ]]; then
-    flags+=(-Isrc -Ivendor/gbr/src -DOLAF_GABOR)
+    flags+=(-Isrc -Isrc/gbr/src -DOLAF_GABOR)
 fi
 objects=()
 for source in "$@"; do

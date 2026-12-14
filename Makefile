@@ -43,10 +43,10 @@ TEST_OBJECTS = olaf_config.o olaf_reader_stream.o queue.o olaf_deque.o olaf_max_
 
 GABOR ?= true
 ifeq ($(GABOR),true)
-GABOR_OBJECTS = $(notdir $(patsubst %.c,%.o,$(wildcard vendor/gbr/src/*.c))) \
+GABOR_OBJECTS = $(notdir $(patsubst %.c,%.o,$(wildcard src/gbr/src/*.c))) \
     olaf_spectral_frontend.o olaf_log_peaks.o olaf_geometry.o olaf_gabor.o olaf_diagnostics.o
 GABOR_FLAGS = -DOLAF_GABOR
-GABOR_BUILD = gcc -c -O2 -fPIC -std=gnu11 -Isrc -Ivendor/gbr/src -DOLAF_GABOR vendor/gbr/src/*.c src/olaf_spectral_frontend.c src/olaf_log_peaks.c src/olaf_geometry.c src/olaf_gabor.c src/olaf_diagnostics.c
+GABOR_BUILD = gcc -c -O2 -fPIC -std=gnu11 -Isrc -Isrc/gbr/src -DOLAF_GABOR src/gbr/src/*.c src/olaf_spectral_frontend.c src/olaf_log_peaks.c src/olaf_geometry.c src/olaf_gabor.c src/olaf_diagnostics.c
 endif
 compile_core:
 	$(GABOR_BUILD)

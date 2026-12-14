@@ -39,8 +39,8 @@ def main():
         check("db_geometry", ["src/olaf_db.c", "src/mdb.c", "src/midl.c"], argv=folders)
         spectral = ["src/olaf_spectral_frontend.c", "src/olaf_log_peaks.c", "src/pffft.c"]
         check("spectral", spectral)
-        check("spectral", [*spectral, *sorted((ROOT / "vendor/gbr/src").glob("*.c"))],
-              ["-DOLAF_GABOR", "-Ivendor/gbr/src"])
+        check("spectral", [*spectral, *sorted((ROOT / "src/gbr/src").glob("*.c"))],
+              ["-DOLAF_GABOR", "-Isrc/gbr/src"])
 
 
 if __name__ == "__main__":

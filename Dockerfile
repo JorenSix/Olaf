@@ -16,7 +16,6 @@ ENV PATH="/opt/zig:${PATH}"
 WORKDIR /src
 COPY build.zig build.zig.zon ./
 COPY src/ src/
-COPY vendor/gbr/ vendor/gbr/
 COPY cli/ cli/
 RUN case "$TARGETARCH" in arm64) target=aarch64 ;; amd64) target=x86_64 ;; *) exit 1 ;; esac && \
     zig build -Dtarget=${target}-linux-musl -Dcpu=baseline -Doptimize=small
@@ -51,7 +50,7 @@ LABEL org.opencontainers.image.title="Olaf" \
 COPY --from=ffmpeg /rootfs/ /
 COPY --from=builder /src/zig-out/bin/olaf /usr/local/bin/olaf
 COPY LICENSE /usr/share/licenses/olaf/LICENSE
-COPY vendor/gbr/LICENSE vendor/gbr/NOTICE /usr/share/licenses/olaf/gbr/
+COPY src/gbr/LICENSE src/gbr/NOTICE /usr/share/licenses/olaf/gbr/
 COPY src/LMDB-LICENSE src/LMDB-COPYRIGHT /usr/share/licenses/olaf/
 COPY docker/olaf_config.json /usr/local/bin/olaf_config.json
 ENV HOME=/data PATH=/usr/local/bin SSL_CERT_FILE=/etc/ssl/cert.pem
