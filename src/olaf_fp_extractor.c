@@ -84,7 +84,7 @@ size_t olaf_fp_extractor_total(Olaf_FP_Extractor * fp_extractor){
 	return fp_extractor->total_fp_extracted;
 }
 
-// Calculates a hash from a fingerprint struct. A hash fits in a 32bit unsigned int.
+// Calculates a hash from a fingerprint struct. FFT triplets use 34 bits.
 //
 // The hash consists of time info and time independent info.
 // The LSB's of the hash are used to store the time information.
@@ -119,21 +119,17 @@ uint64_t olaf_fp_extractor_hash(struct fingerprint f){
 	int t2 = f.timeIndex2;
 	int t3 = f.timeIndex3;
 
-	float m1 = f.magnitude1;
-	float m2 = f.magnitude2;
-	float m3 = f.magnitude3;
-
 	uint64_t f1LargerThanF2 = f1 > f2 ? 1 : 0;
 	uint64_t f2LargerThanF3 = f2 > f3 ? 1 : 0;
 	uint64_t f3LargerThanF1 = f3 > f1 ? 1 : 0;
 
-	uint64_t m1LargerThanm2 = m1 > m2 ? 1 : 0;
-	uint64_t m2LargerThanm3 = m2 > m3 ? 1 : 0;
-	uint64_t m3LargerThanm1 = m3 > m1 ? 1 : 0;
-	
-	m1LargerThanm2 = 0;
-	m2LargerThanm3 = 0;
-	m3LargerThanm1 = 0;
+	// Compare power at the same frequency only. Pairs repeat the second
+	// point, and Gabor geometry passes zero magnitudes.
+	uint64_t powerRelation = 0;
+	if (t3 > t2 && f1 == f3) {
+		if (f.magnitude1 > 4.0f * f.magnitude3) powerRelation = 1;
+		else if (f.magnitude3 > 4.0f * f.magnitude1) powerRelation = 2;
+	}
 
 	uint64_t dt1t2LargerThant3t2 = (t2 - t1) > (t3 - t2) ? 1 : 0;
 	uint64_t df1f2LargerThanf3f2 = abs(f2 - f1) > abs(f3 - f2) ? 1 : 0;
@@ -153,9 +149,7 @@ uint64_t olaf_fp_extractor_hash(struct fingerprint f){
 		        ((f1LargerThanF2       &  ((1<<1 ) -1)   ) << 6 ) +
 		        ((f2LargerThanF3       &  ((1<<1 ) -1)   ) << 7 ) +
 		        ((f3LargerThanF1       &  ((1<<1 ) -1)   ) << 8 ) +
-		        ((m1LargerThanm2       &  ((1<<1 ) -1)   ) << 9 ) +
-		        ((m2LargerThanm3       &  ((1<<1 ) -1)   ) << 10) +
-		        ((m3LargerThanm1       &  ((1<<1 ) -1)   ) << 11) +
+		        (powerRelation << 9) +
 		        ((dt1t2LargerThant3t2  &  ((1<<1 ) -1)   ) << 12) +
 		        ((df1f2LargerThanf3f2  &  ((1<<1 ) -1)   ) << 13) +
 		        ((f1Range              &  ((1<<8 ) -1)   ) << 14) +

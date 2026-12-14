@@ -31,6 +31,14 @@ struct Olaf_FP_Matcher{
 	int last_print_at; /**< Audio block index of the last printed result */
 };
 
+/* Equal quantized frequency gaps produce crowded FFT triplet ranges.
+ * Use the same bounds for matching and inspector evidence. */
+static inline int olaf_fp_matcher_radius(const Olaf_Config *config, uint64_t key) {
+    if (config->numberOfEPsPerFP == 3 && ((key >> 22) & 63) == ((key >> 28) & 63))
+        return config->searchRange / 2;
+    return config->searchRange;
+}
+
 void olaf_fp_matcher_match_single_fingerprint(Olaf_FP_Matcher *matcher,
                                               uint32_t query_frame, uint64_t key);
 

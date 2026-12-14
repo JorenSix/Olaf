@@ -1,6 +1,33 @@
 # FFT triplet screening
 
-This is an offline experiment. Production presets and cache formats remain unchanged.
+## Same-bin power and adaptive lookup
+
+The [1,000 and 5,000 recording results](same_bin.json) use the seed-42
+queries. Both cohorts use the first N references of the cached 5,000
+recording cohort on hebe. Each row uses six votes and the same 2/4
+triplet selection. To replay from a prepared cohort, run the following
+with the cohort as the working directory.
+
+```sh
+"$work/replay" 2 4 0 0 0   5 33 128 11 --pressure   # original
+"$work/replay" 2 4 0 0 0  24 33 128 11 --pressure   # adaptive radius only
+"$work/replay" 2 4 0 0 127 24 33 128 11 --pressure  # new default
+```
+
+Hash code 127 compares first and last peak power in the same bin.
+Radius code 24 selects ±2 hops for equal encoded gaps and ±4 otherwise.
+At 5,000 recordings, unrelated hits per query second fell from 9,983 to
+5,808 before truncation. Held-out false positives fell from 25 to 18.
+Correct localizations fell from 701 to 697 of 800, correct recording IDs
+rose from 744 to 745, and wrong-work matches rose from 2 to 6. The 49
+physical OTA decisions were unchanged across three separate small indexes.
+Replay and the production CLI can differ on ties. The [CLI baseline](../fft_baseline.json)
+uses 100 references.
+
+## Historical experiments
+
+The following screens predate the change. To reproduce the disposable
+CLI trials, fetch the history containing commit `0efd68d`.
 The seed-42 [screen](local.json) covers 131 configurations. The three CLI records
 are the original release, sparse and adaptive builds, in that order. All use
 the same 100 recordings, 195.215 indexed minutes and 1,000 queries.
@@ -330,3 +357,89 @@ The last rule reduces total candidate entries from 38236663 to 24856997
 but still visits 39792637 postings. Peak entries fall 44.3%. These are
 candidate counts, not actual heap measurements. False positives remain
 7.5% and the rule is experimental. Keep production defaults unchanged.
+
+## Extra hash bits with production temporal coverage
+
+The [refinement screen](refinement_results.json) compares relative magnitude,
+frequency span and temporal asymmetry. This experiment uses the merged
+FFT triplet policy. All variants store two and probe four triplets per anchor
+at most. They search ±5, require six votes across three frame runs and only
+update existing candidates for ranges returning more than 1024 postings.
+In particular, the earlier compact timing experiments used different
+selection and acceptance settings. Compare each variant to its own control.
+
+Only high hash bits change. The original 34 low bits, including the duration
+field, remain intact. Each triplet has an anchor A followed by targets B and C.
+
+| Feature | Definition |
+|---|---|
+| mag6 | Bits 34–35 compare B and C power. Encode B dominant, C dominant or similar. Dominance requires strictly more than 4× power. |
+| span16 | Bits 36–41 hold the difference between the highest and lowest of all three frequency bins, divided by 16 and rounded down. |
+| tail24 | Bit 42 marks adjacent time gaps differing by at least 24 hops (192 ms). |
+
+The first eight rows per cohort cover every subset of these features.
+Sensitivity tests use power ratios 2, 4, 8 and 16 (roughly 3, 6, 9 and
+12 dB), and span widths of 8 and 32. The within8, within16 and within32
+variants encode a neutral magnitude relationship when the two targets are
+more than 8, 16 or 32 bins apart. One bin is 15.625 Hz. The final combination
+was selected after looking at OTA results and needs independent validation.
+
+Each replay counts unrelated postings across the full range before the
+2000-result limit. Reduction is relative to the control at the same index
+size. One positive requires the indexed recording and a start within 64 ms.
+Physical playback sessions use their own small reference sets. The same
+captures are scored in the same order, so per-session decisions are paired.
+These measurements do not represent physical playback against a 5k index.
+No raw audio, paths or private peak traces are included.
+
+Rebuild the helpers first. The fixture and scratch paths follow the earlier
+examples. Pass all capture sessions as separate arguments.
+
+```sh
+sh "$lab/build.sh" "$work"
+python3 -B "$lab/refinement.py" "$work/replay" "$fixture/manifest.json" "$work/100" "$work/500"
+python3 -B "$lab/refinement.py" "$work/replay" "$fixture/manifest.json" "$work/5000" --primary --also within8-mag3 within32-mag3 within8-mag3+span8
+python3 -B "$lab/ota.py" --refinement "$work" /path/to/session/captures.json
+python3 -B "$lab/trial.py" "$work/near-cli" --near-span
+REPLAY="$work/replay" python3 -B -m unittest discover -s "$lab"
+```
+
+The trial modifies an isolated copy for the within8-mag3+span8 CLI
+comparison. Use a disposable HOME and a fresh index. Its hash keys are
+incompatible with production even though they fit in the current key type.
+
+### Results with 5,000 references
+
+The same 800 positive and 200 negative queries run against each index.
+The acoustic column is a subset of the positive queries. The last column
+comes from 38 positive physical captures across three separate sessions.
+Every variant below also triggered one false positive among the 11 physical
+negative captures.
+
+| Extra fields | Fewer unrelated hits | Localized /800 | Identified /800 | FP /200 | Acoustic /80 | Physical /38 |
+|---|---:|---:|---:|---:|---:|---:|
+| Control | — | 701 | 744 | 25 | 66 | 29 |
+| Magnitude | 51.0% | 687 | 737 | 18 | 61 | 26 |
+| Span | 1.8% | 702 | 744 | 24 | 67 | 29 |
+| Asymmetry | 15.5% | 698 | 743 | 24 | 67 | 28 |
+| Magnitude + span | 52.0% | 687 | 736 | 18 | 61 | 26 |
+| Magnitude + asymmetry | 58.5% | 687 | 737 | 16 | 60 | 26 |
+| Span + asymmetry | 17.1% | 699 | 742 | 24 | 67 | 28 |
+| All three | 59.3% | 687 | 736 | 16 | 60 | 26 |
+| within32-mag3 | 50.8% | 692 | 738 | 15 | 61 | 28 |
+| within8-mag3 | 12.8% | 698 | 744 | 22 | 65 | 29 |
+| within8-mag3+span8 | 15.6% | 698 | 743 | 21 | 65 | 29 |
+
+Keep the current default. Unrestricted magnitude accounts for most of the
+collision reduction and the entire physical recall loss of the three-field
+combination. Span adds little given the existing frequency differences.
+For a larger independent test, start with within8-mag3 alone. It uses two
+bits, preserves all 49 physical decisions here and retains 744 recording
+identifications. The small physical sample was used in candidate selection.
+
+A separate 100-reference CLI check of within8-mag3+span8 reproduced all
+49 production decisions on physical captures. It localized 696 of 800
+queries versus 699 for production, with one false positive each. Replay
+can differ slightly from the CLI in winner selection. The CLI generated
+305,589 fingerprints in both cases. LMDB grew from 0.1687 to 0.1701 MB
+per minute on this fixture. Fewer unrelated hits did not save storage.

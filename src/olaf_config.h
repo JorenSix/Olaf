@@ -146,7 +146,7 @@
 		/** The maximum number of result in the matching step. */
 		size_t maxResults;
 
-		/** The search range which allows small deviations from the fingerprint hashes. */
+		/** Lookup radius in hops. FFT triplets halve it for equal encoded frequency gaps. */
 		int searchRange;
 
 		/** The minimum number of aligned matches before reporting match */

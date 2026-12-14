@@ -6,7 +6,7 @@
 
 static void check_peak(int bin, int limit) {
     Olaf_Config *config = olaf_config_default();
-    assert(config && config->maxFrequencyBin == 470);
+    assert(config && config->maxFrequencyBin == 470 && config->searchRange == 4);
     config->maxFrequencyBin = limit;
     Olaf_EP_Extractor *ep = olaf_ep_extractor_new(config);
     assert(ep);
@@ -65,6 +65,23 @@ int main(void) {
     uint64_t hash = olaf_fp_extractor_hash(edge);
     assert(((hash >> 14) & 255) == 255);
     assert(((hash >> 22) & 63) == 32 && ((hash >> 28) & 63) == 32);
+
+    struct fingerprint f = {.frequencyBin1=42, .frequencyBin2=67, .frequencyBin3=42,
+        .timeIndex2=10, .timeIndex3=20, .magnitude1=4, .magnitude3=1};
+    uint64_t neutral = olaf_fp_extractor_hash(f);
+    assert(((neutral >> 9) & 7) == 0);
+    f.magnitude1 = 5;
+    assert(olaf_fp_extractor_hash(f) == (neutral | (1u << 9)));
+    f.magnitude1 = 1;
+    f.magnitude3 = 4;
+    assert(olaf_fp_extractor_hash(f) == neutral);
+    f.magnitude3 = 5;
+    assert(olaf_fp_extractor_hash(f) == (neutral | (2u << 9)));
+    f.frequencyBin3++;
+    assert(((olaf_fp_extractor_hash(f) >> 9) & 7) == 0);
+    f.frequencyBin3 = f.frequencyBin1;
+    f.timeIndex3 = f.timeIndex2;
+    assert(((olaf_fp_extractor_hash(f) >> 9) & 7) == 0);
 
     uint64_t packed = 0;
     assert(olaf_db_mem_try_pack(UINT64_MAX >> 16, UINT16_MAX, &packed));

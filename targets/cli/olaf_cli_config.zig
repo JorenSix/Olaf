@@ -131,7 +131,7 @@ pub const Config = struct {
 
     // Matcher configurations
     max_results: u32 = 50,
-    search_range: u32 = 5,
+    search_range: u32 = 4,
     min_match_count: u32 = 6,
     min_match_time_diff: f32 = 0,
     keep_matches_for: f32 = 0,
@@ -363,6 +363,7 @@ fn resolvePreset(c: *Config, explicit: json.ObjectMap) !void {
     for (presets) |candidate| {
         if (eq(u8, c.spectral_backend, candidate.backend) and eq(u8, c.fingerprint_strategy, candidate.fingerprint) and eq(u8, c.matching_strategy, candidate.matcher)) {
             c.preset = candidate.name;
+            if (!explicit.contains("search_range") and !eq(u8, candidate.name, "olaf")) c.search_range = 5;
             if (eq(u8, c.spectral_backend, "gabor")) {
                 const robust = eq(u8, candidate.name, "robust");
                 if (robust) {
@@ -806,6 +807,7 @@ test "preset selection honors explicit dimensions, legacy counts and Gabor defau
             var c = try readJsonConfigOrDefault(allocator, io, dir, path);
             defer c.deinit();
             try std.testing.expectEqualStrings(want, c.preset);
+            try std.testing.expectEqual(@as(u32, if (std.mem.eql(u8, want, "olaf")) 4 else 5), c.search_range);
             if (std.mem.indexOf(u8, case.text, "robust_lookup") == null) {
                 try std.testing.expectEqualStrings(if (std.mem.eql(u8, want, "robust")) "adaptive" else "broad", c.robust_lookup);
             } else {

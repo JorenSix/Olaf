@@ -96,7 +96,7 @@ Olaf_Config* olaf_config_default(void){
 	config->maxResults = 50;
 
 	//The range around a hash to search
-	config->searchRange = 5;
+	config->searchRange = 4;
 
 	//minimum aligned matches before reporting match
 	config->minMatchCount = 6;

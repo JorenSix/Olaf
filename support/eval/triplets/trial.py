@@ -1,16 +1,17 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Build a disposable CLI to verify the two leading replay candidates."""
+"""Build a disposable CLI to verify experimental replay candidates."""
 
 import argparse
 from pathlib import Path
 import subprocess
 
 
-def build(root, adaptive, compact=False, tail24=False):
+def build(root, adaptive, compact=False, tail24=False, near_span=False):
     compact = compact or tail24
     adaptive = adaptive or compact
     root.mkdir(exist_ok=False)
-    archive = subprocess.check_output(["git", "archive", "HEAD"])
+    # Historical comparisons require the original fixed-radius matcher.
+    archive = subprocess.check_output(["git", "archive", "0efd68d"])
     subprocess.run(["tar", "-xf", "-", "-C", root], input=archive, check=True)
     (root / "zig-pkg").symlink_to(Path("zig-pkg").resolve())
 
@@ -21,6 +22,21 @@ def build(root, adaptive, compact=False, tail24=False):
             raise ValueError(path)
         f.write_text(text.replace(old, new))
 
+    if near_span:
+        # Keep production matching, selection, and key ordering intact.
+        edit(
+            "src/olaf_fp_extractor.c",
+            "return hash;",
+            """if (abs(f2-f3) <= 8) {
+        uint64_t relation = m2 > 2*m3 ? 1 : m3 > 2*m2 ? 2 : 0;
+        hash |= relation << 34;
+    }
+    int hi = f1 > f2 ? f1 : f2, lo = f1 < f2 ? f1 : f2;
+    int span = (f3 > hi ? f3 : hi) - (f3 < lo ? f3 : lo);
+    return hash | ((uint64_t)(span >> 3) << 36);""",
+        )
+        subprocess.run(["zig", "build", "-Doptimize=ReleaseFast"], cwd=root, check=True)
+        return
     radius = 3 if adaptive else 2
     edit(
         "src/olaf_features.c",
@@ -79,5 +95,8 @@ if __name__ == "__main__":
     p.add_argument("--adaptive", action="store_true")
     p.add_argument("--compact", action="store_true")
     p.add_argument("--tail24", action="store_true")
+    p.add_argument("--near-span", action="store_true")
     args = p.parse_args()
-    build(args.root, args.adaptive, args.compact, args.tail24)
+    if args.near_span and (args.adaptive or args.compact or args.tail24):
+        p.error("--near-span requires production selection")
+    build(args.root, args.adaptive, args.compact, args.tail24, args.near_span)

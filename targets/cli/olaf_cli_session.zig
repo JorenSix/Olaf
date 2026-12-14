@@ -145,7 +145,7 @@ pub fn extractionProfile(cfg: *const Config) [64:0]u8 {
     const settings: []const u32 = if (g == 0) &fft else &log;
     for (settings) |v| hash.update(&@as([4]u8, @bitCast(std.mem.nativeToLittle(u32, v))));
     // Ranked FFT triplets store the two strongest target pairs per anchor.
-    if (g == 0 and cfg.number_of_eps_per_fp == 3) hash.update("ranked-triplets-2");
+    if (g == 0 and cfg.number_of_eps_per_fp == 3) hash.update("ranked-triplets-2-same-bin-power");
     // Keep v1 byte-for-byte for the historical five hashes per anchor.
     if (g == 4 and cfg.robust_index_triplets != 5)
         hash.update(&@as([4]u8, @bitCast(std.mem.nativeToLittle(u32, cfg.robust_index_triplets))));

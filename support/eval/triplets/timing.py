@@ -35,7 +35,7 @@ def variants():
         yield (2, 4, 0, 8, mode, 3, 33, 128, 10), 4
 
 
-def measure(binary, root, fixture, policy, threshold):
+def measure(binary, root, fixture, policy, threshold, name=None):
     cases = fixture["cases"]
     if json.loads((root / "run.json").read_text())["fixture"] != fixture["fixture"]:
         raise ValueError("fixture mismatch")
@@ -48,15 +48,15 @@ def measure(binary, root, fixture, policy, threshold):
     rows = []
     unrelated = 0
     for q, line in zip(cases, lines[1:], strict=True):
-        count, name, *values, _ = line.split()
-        if Path(q["file"]).stem != Path(name).stem or int(values[1]) != q["start"]:
+        count, filename, *values, _ = line.split()
+        if Path(q["file"]).stem != Path(filename).stem or int(values[1]) != q["start"]:
             raise ValueError("query mismatch")
         unrelated += int(count)
         rows.append(list(map(int, values)))
     seconds = sum(q["samples"] for q in cases) / 16000
     return dict(
         references=int(root.name),
-        name="default" if policy == BASE else MODES[policy[4]],
+        name=name or ("default" if policy == BASE else MODES[policy[4]]),
         policy=policy,
         minimum=threshold,
         seconds=seconds,

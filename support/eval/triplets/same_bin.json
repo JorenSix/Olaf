@@ -1,0 +1,329 @@
+{
+  "seed": 42,
+  "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1",
+  "physical_ota": "49 captures on three separate small indexes",
+  "replay": {
+    "1000": {
+      "control": {
+        "summary": {
+          "tp": 698,
+          "tn": 189,
+          "fp": 11,
+          "fn": 102,
+          "identified": 748,
+          "wrong": 2
+        },
+        "acoustic": {
+          "tp": 67,
+          "tn": 20,
+          "fp": 0,
+          "fn": 13,
+          "identified": 67,
+          "wrong": 1
+        },
+        "ota": {
+          "tp": 29,
+          "tn": 10,
+          "fp": 1,
+          "fn": 9,
+          "identified": 29,
+          "wrong": 0
+        },
+        "hits_per_second": 1900.6,
+        "reduction": 0.0,
+        "pairs": 17880487,
+        "occurrences": 6023236,
+        "generated": 6139622,
+        "changes": {}
+      },
+      "same": {
+        "summary": {
+          "tp": 698,
+          "tn": 190,
+          "fp": 10,
+          "fn": 102,
+          "identified": 749,
+          "wrong": 2
+        },
+        "acoustic": {
+          "tp": 67,
+          "tn": 20,
+          "fp": 0,
+          "fn": 13,
+          "identified": 67,
+          "wrong": 1
+        },
+        "ota": {
+          "tp": 29,
+          "tn": 10,
+          "fp": 1,
+          "fn": 9,
+          "identified": 29,
+          "wrong": 0
+        },
+        "hits_per_second": 1701.21,
+        "reduction": 10.49,
+        "pairs": 15821135,
+        "occurrences": 6023236,
+        "generated": 6139622,
+        "changes": {
+          "speed miss offset": 1,
+          "speed fp tn": 1
+        }
+      },
+      "adaptive": {
+        "summary": {
+          "tp": 700,
+          "tn": 193,
+          "fp": 7,
+          "fn": 100,
+          "identified": 749,
+          "wrong": 0
+        },
+        "acoustic": {
+          "tp": 68,
+          "tn": 20,
+          "fp": 0,
+          "fn": 12,
+          "identified": 68,
+          "wrong": 0
+        },
+        "ota": {
+          "tp": 29,
+          "tn": 10,
+          "fp": 1,
+          "fn": 9,
+          "identified": 29,
+          "wrong": 0
+        },
+        "hits_per_second": 1197.12,
+        "reduction": 37.01,
+        "pairs": 17880487,
+        "occurrences": 6023236,
+        "generated": 6139622,
+        "changes": {
+          "speed miss offset": 1,
+          "speed offset miss": 1,
+          "acoustic wrong tp": 1,
+          "noise wrong miss": 1,
+          "noise offset tp": 1,
+          "speed fp tn": 1,
+          "mp3 fp tn": 1,
+          "noise fp tn": 1,
+          "pitch fp tn": 1
+        }
+      },
+      "both": {
+        "summary": {
+          "tp": 699,
+          "tn": 194,
+          "fp": 6,
+          "fn": 101,
+          "identified": 749,
+          "wrong": 0
+        },
+        "acoustic": {
+          "tp": 68,
+          "tn": 20,
+          "fp": 0,
+          "fn": 12,
+          "identified": 68,
+          "wrong": 0
+        },
+        "ota": {
+          "tp": 29,
+          "tn": 10,
+          "fp": 1,
+          "fn": 9,
+          "identified": 29,
+          "wrong": 0
+        },
+        "hits_per_second": 1104.83,
+        "reduction": 41.87,
+        "pairs": 15821135,
+        "occurrences": 6023236,
+        "generated": 6139622,
+        "changes": {
+          "speed tp offset": 1,
+          "speed miss offset": 1,
+          "speed offset miss": 1,
+          "acoustic wrong tp": 1,
+          "noise wrong miss": 1,
+          "noise offset tp": 1,
+          "speed fp tn": 2,
+          "mp3 fp tn": 1,
+          "noise fp tn": 1,
+          "pitch fp tn": 1
+        }
+      },
+      "fixed4": {
+        "summary": {
+          "tp": 700,
+          "tn": 190,
+          "fp": 10,
+          "fn": 100,
+          "identified": 748,
+          "wrong": 0
+        },
+        "acoustic": {
+          "tp": 68,
+          "tn": 20,
+          "fp": 0,
+          "fn": 12,
+          "identified": 68,
+          "wrong": 0
+        },
+        "ota": {
+          "tp": 29,
+          "tn": 10,
+          "fp": 1,
+          "fn": 9,
+          "identified": 29,
+          "wrong": 0
+        },
+        "hits_per_second": 1567.05,
+        "reduction": 17.55,
+        "pairs": 17880487,
+        "occurrences": 6023236,
+        "generated": 6139622,
+        "changes": {
+          "speed offset miss": 1,
+          "acoustic wrong tp": 1,
+          "tempo offset tp": 1,
+          "noise wrong miss": 1,
+          "noise fp tn": 1
+        }
+      }
+    },
+    "5000": {
+      "control": {
+        "summary": {
+          "tp": 701,
+          "tn": 175,
+          "fp": 25,
+          "fn": 99,
+          "identified": 744,
+          "wrong": 2
+        },
+        "acoustic": {
+          "tp": 66,
+          "tn": 17,
+          "fp": 3,
+          "fn": 14,
+          "identified": 66,
+          "wrong": 0
+        },
+        "ota": {
+          "tp": 29,
+          "tn": 10,
+          "fp": 1,
+          "fn": 9,
+          "identified": 29,
+          "wrong": 0
+        },
+        "hits_per_second": 9982.57,
+        "reduction": 0.0,
+        "pairs": 465766046,
+        "occurrences": 31626003,
+        "generated": 32238657,
+        "changes": {}
+      },
+      "both": {
+        "summary": {
+          "tp": 697,
+          "tn": 182,
+          "fp": 18,
+          "fn": 103,
+          "identified": 745,
+          "wrong": 6
+        },
+        "acoustic": {
+          "tp": 66,
+          "tn": 19,
+          "fp": 1,
+          "fn": 14,
+          "identified": 66,
+          "wrong": 1
+        },
+        "ota": {
+          "tp": 29,
+          "tn": 10,
+          "fp": 1,
+          "fn": 9,
+          "identified": 29,
+          "wrong": 0
+        },
+        "hits_per_second": 5808.44,
+        "reduction": 41.81,
+        "pairs": 412367513,
+        "occurrences": 31626003,
+        "generated": 32238657,
+        "changes": {
+          "speed miss offset": 1,
+          "acoustic tp wrong": 1,
+          "tempo tp offset": 3,
+          "noise miss wrong": 1,
+          "speed tp offset": 1,
+          "speed miss wrong": 2,
+          "acoustic miss tp": 1,
+          "mp3 fp tn": 2,
+          "clean tn fp": 2,
+          "noise tn fp": 1,
+          "pitch fp tn": 2,
+          "clean fp tn": 1,
+          "tempo fp tn": 1,
+          "speed fp tn": 3,
+          "lowpass tn fp": 1,
+          "acoustic fp tn": 2
+        }
+      },
+      "adaptive": {
+        "summary": {
+          "tp": 698,
+          "tn": 178,
+          "fp": 22,
+          "fn": 102,
+          "identified": 744,
+          "wrong": 6
+        },
+        "acoustic": {
+          "tp": 66,
+          "tn": 18,
+          "fp": 2,
+          "fn": 14,
+          "identified": 66,
+          "wrong": 1
+        },
+        "ota": {
+          "tp": 29,
+          "tn": 10,
+          "fp": 1,
+          "fn": 9,
+          "identified": 29,
+          "wrong": 0
+        },
+        "hits_per_second": 6282.87,
+        "reduction": 37.06,
+        "pairs": 465766046,
+        "occurrences": 31626003,
+        "generated": 32238657,
+        "changes": {
+          "acoustic tp wrong": 1,
+          "noise miss wrong": 1,
+          "speed tp offset": 1,
+          "speed miss wrong": 2,
+          "tempo tp offset": 2,
+          "acoustic miss tp": 1,
+          "mp3 fp tn": 2,
+          "clean tn fp": 2,
+          "noise tn fp": 1,
+          "tempo fp tn": 1,
+          "speed fp tn": 2,
+          "tempo tn fp": 1,
+          "acoustic fp tn": 1,
+          "pitch fp tn": 1
+        }
+      }
+    }
+  }
+}

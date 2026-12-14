@@ -23,14 +23,14 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
 query_index, total_queries, query_path, query_offset, match_count, query_start, query_stop, path, match_identifier, reference_start, reference_stop
 2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 207 ,0.240 ,19.472, ref-b, 3824301295, 86.160, 105.392
 2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 178 ,0.480 ,19.688, ref-b, 3824301295, 86.408, 105.616
-2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 59 ,6.936 ,18.688, ref-b, 3824301295, 18.504, 30.256
-2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 41 ,0.112 ,18.960, ref-b, 3824301295, 48.856, 67.704
-2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 38 ,8.192 ,13.680, ref-b, 3824301295, 7.368, 12.856
-2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 29 ,1.280 ,18.328, ref-b, 3824301295, 37.632, 54.680
+2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 55 ,6.936 ,18.688, ref-b, 3824301295, 18.504, 30.256
+2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 40 ,0.112 ,18.960, ref-b, 3824301295, 48.856, 67.704
+2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 37 ,8.192 ,13.680, ref-b, 3824301295, 7.368, 12.856
+2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 28 ,1.280 ,18.328, ref-b, 3824301295, 37.632, 54.680
 2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 27 ,11.752 ,18.328, ref-b, 3824301295, 10.912, 17.488
 2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 25 ,2.384 ,18.128, ref-b, 3824301295, 38.760, 54.504
 2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 16 ,2.304 ,13.688, ref-b, 3824301295, 63.432, 74.816
-2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 14 ,11.576 ,13.272, ref-b, 3824301295, 98.280, 99.976
+2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 13 ,11.576 ,13.272, ref-b, 3824301295, 98.280, 99.976
 2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 10 ,1.608 ,12.480, ref-b, 3824301295, 8.552, 19.424
 2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 9 ,9.032 ,16.632, ref-b, 3824301295, 96.496, 104.096
 2 ,2 ,<REPO>/dataset/queries/173050_86s-106s.mp3, 0.000, 7 ,6.936 ,14.824, ref-b, 3824301295, 12.296, 20.184
@@ -88,7 +88,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 105.616
     },
     {
-      "match_count": 59,
+      "match_count": 55,
       "query_start": 6.936,
       "query_stop": 18.688,
       "path": "ref-b",
@@ -97,7 +97,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 30.256
     },
     {
-      "match_count": 41,
+      "match_count": 40,
       "query_start": 0.112,
       "query_stop": 18.960,
       "path": "ref-b",
@@ -106,7 +106,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 67.704
     },
     {
-      "match_count": 38,
+      "match_count": 37,
       "query_start": 8.192,
       "query_stop": 13.680,
       "path": "ref-b",
@@ -115,7 +115,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 12.856
     },
     {
-      "match_count": 29,
+      "match_count": 28,
       "query_start": 1.280,
       "query_stop": 18.328,
       "path": "ref-b",
@@ -151,7 +151,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 74.816
     },
     {
-      "match_count": 14,
+      "match_count": 13,
       "query_start": 11.576,
       "query_stop": 13.272,
       "path": "ref-b",
@@ -228,24 +228,6 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 29.496
     },
     {
-      "match_count": 63,
-      "query_start": 6.256,
-      "query_stop": 29.120,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 55.832,
-      "reference_stop": 78.696
-    },
-    {
-      "match_count": 62,
-      "query_start": 6.256,
-      "query_stop": 29.120,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 43.440,
-      "reference_stop": 66.304
-    },
-    {
       "match_count": 61,
       "query_start": 8.096,
       "query_stop": 18.640,
@@ -255,13 +237,31 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 31.040
     },
     {
-      "match_count": 51,
-      "query_start": 7.504,
-      "query_stop": 18.096,
+      "match_count": 60,
+      "query_start": 6.256,
+      "query_stop": 29.120,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 43.440,
+      "reference_stop": 66.304
+    },
+    {
+      "match_count": 60,
+      "query_start": 6.256,
+      "query_stop": 29.120,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 55.832,
+      "reference_stop": 78.696
+    },
+    {
+      "match_count": 49,
+      "query_start": 7.512,
+      "query_stop": 16.736,
       "path": "ref-b",
       "match_identifier": 3824301295,
       "reference_start": 94.256,
-      "reference_stop": 104.848
+      "reference_stop": 103.480
     },
     {
       "match_count": 46,
@@ -300,7 +300,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 54.144
     },
     {
-      "match_count": 23,
+      "match_count": 19,
       "query_start": 8.200,
       "query_stop": 28.968,
       "path": "ref-b",
@@ -354,7 +354,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 24.664
     },
     {
-      "match_count": 11,
+      "match_count": 10,
       "query_start": 10.616,
       "query_stop": 12.448,
       "path": "ref-b",
@@ -382,30 +382,12 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
     },
     {
       "match_count": 9,
-      "query_start": 11.640,
-      "query_stop": 17.488,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 98.408,
-      "reference_stop": 104.256
-    },
-    {
-      "match_count": 9,
       "query_start": 16.944,
       "query_stop": 20.208,
       "path": "ref-b",
       "match_identifier": 3824301295,
       "reference_start": 56.456,
       "reference_stop": 59.720
-    },
-    {
-      "match_count": 9,
-      "query_start": 8.080,
-      "query_stop": 18.096,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 70.024,
-      "reference_stop": 80.040
     },
     {
       "match_count": 8,
@@ -415,6 +397,15 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "match_identifier": 3824301295,
       "reference_start": 10.896,
       "reference_stop": 20.048
+    },
+    {
+      "match_count": 8,
+      "query_start": 11.640,
+      "query_stop": 17.488,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 98.408,
+      "reference_stop": 104.256
     },
     {
       "match_count": 8,
@@ -433,15 +424,6 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "match_identifier": 3824301295,
       "reference_start": 87.552,
       "reference_stop": 96.496
-    },
-    {
-      "match_count": 7,
-      "query_start": 10.616,
-      "query_stop": 12.448,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 29.208,
-      "reference_stop": 31.040
     },
     {
       "match_count": 7,
@@ -472,12 +454,12 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
     },
     {
       "match_count": 7,
-      "query_start": 3.152,
-      "query_stop": 22.528,
+      "query_start": 13.632,
+      "query_stop": 18.096,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 51.176,
-      "reference_stop": 70.552
+      "reference_start": 75.576,
+      "reference_stop": 80.040
     },
     {
       "match_count": 7,
@@ -508,6 +490,15 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
     },
     {
       "match_count": 6,
+      "query_start": 10.616,
+      "query_stop": 12.448,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 29.208,
+      "reference_stop": 31.040
+    },
+    {
+      "match_count": 6,
       "query_start": 10.624,
       "query_stop": 20.864,
       "path": "ref-b",
@@ -526,30 +517,12 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
     },
     {
       "match_count": 6,
-      "query_start": 11.144,
-      "query_stop": 11.680,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 46.000,
-      "reference_stop": 46.536
-    },
-    {
-      "match_count": 6,
       "query_start": 11.152,
       "query_stop": 18.640,
       "path": "ref-b",
       "match_identifier": 3824301295,
       "reference_start": 99.448,
       "reference_stop": 106.936
-    },
-    {
-      "match_count": 6,
-      "query_start": 11.168,
-      "query_stop": 18.504,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 23.552,
-      "reference_stop": 30.888
     },
     {
       "match_count": 6,
@@ -586,6 +559,15 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "match_identifier": 3824301295,
       "reference_start": 48.696,
       "reference_stop": 75.816
+    },
+    {
+      "match_count": 6,
+      "query_start": 3.152,
+      "query_stop": 22.528,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 51.176,
+      "reference_stop": 70.552
     },
     {
       "match_count": 6,
@@ -691,7 +673,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 104.256
     },
     {
-      "match_count": 53,
+      "match_count": 51,
       "query_start": 13.424,
       "query_stop": 28.128,
       "path": "ref-b",
@@ -700,7 +682,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 20.960
     },
     {
-      "match_count": 48,
+      "match_count": 47,
       "query_start": 13.448,
       "query_stop": 28.904,
       "path": "ref-b",
@@ -709,7 +691,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 71.288
     },
     {
-      "match_count": 39,
+      "match_count": 37,
       "query_start": 14.560,
       "query_stop": 25.832,
       "path": "ref-b",
@@ -718,7 +700,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 31.040
     },
     {
-      "match_count": 26,
+      "match_count": 25,
       "query_start": 1.288,
       "query_stop": 28.024,
       "path": "ref-b",
@@ -727,7 +709,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 82.792
     },
     {
-      "match_count": 14,
+      "match_count": 13,
       "query_start": 0.128,
       "query_stop": 28.904,
       "path": "ref-b",
@@ -736,7 +718,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 46.512
     },
     {
-      "match_count": 12,
+      "match_count": 11,
       "query_start": 0.128,
       "query_stop": 29.168,
       "path": "ref-b",
@@ -773,15 +755,6 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
     },
     {
       "match_count": 9,
-      "query_start": 14.696,
-      "query_stop": 16.768,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 10.616,
-      "reference_stop": 12.688
-    },
-    {
-      "match_count": 9,
       "query_start": 16.392,
       "query_stop": 29.560,
       "path": "ref-b",
@@ -790,22 +763,13 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 19.280
     },
     {
-      "match_count": 9,
-      "query_start": 5.368,
-      "query_stop": 24.504,
+      "match_count": 8,
+      "query_start": 14.696,
+      "query_stop": 16.768,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 84.920,
-      "reference_stop": 104.056
-    },
-    {
-      "match_count": 7,
-      "query_start": 0.120,
-      "query_stop": 25.832,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 76.584,
-      "reference_stop": 102.296
+      "reference_start": 10.616,
+      "reference_stop": 12.688
     },
     {
       "match_count": 7,
@@ -826,6 +790,24 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 96.496
     },
     {
+      "match_count": 7,
+      "query_start": 8.808,
+      "query_stop": 19.512,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 88.360,
+      "reference_stop": 99.064
+    },
+    {
+      "match_count": 6,
+      "query_start": 0.120,
+      "query_stop": 25.832,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 76.584,
+      "reference_stop": 102.296
+    },
+    {
       "match_count": 6,
       "query_start": 0.888,
       "query_stop": 14.840,
@@ -842,15 +824,6 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "match_identifier": 3824301295,
       "reference_start": 10.896,
       "reference_stop": 23.280
-    },
-    {
-      "match_count": 6,
-      "query_start": 14.552,
-      "query_stop": 14.840,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 46.104,
-      "reference_stop": 46.392
     },
     {
       "match_count": 6,
@@ -884,7 +857,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 89.568
     },
     {
-      "match_count": 81,
+      "match_count": 77,
       "query_start": 0.184,
       "query_stop": 29.016,
       "path": "ref-b",
@@ -893,7 +866,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 39.448
     },
     {
-      "match_count": 60,
+      "match_count": 59,
       "query_start": 0.360,
       "query_stop": 20.608,
       "path": "ref-b",
@@ -911,7 +884,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 17.848
     },
     {
-      "match_count": 37,
+      "match_count": 33,
       "query_start": 0.464,
       "query_stop": 11.560,
       "path": "ref-b",
@@ -974,13 +947,13 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 100.976
     },
     {
-      "match_count": 9,
-      "query_start": 0.464,
-      "query_stop": 26.296,
+      "match_count": 8,
+      "query_start": 0.456,
+      "query_stop": 21.272,
       "path": "ref-b",
       "match_identifier": 3824301295,
       "reference_start": 72.840,
-      "reference_stop": 98.672
+      "reference_stop": 93.656
     },
     {
       "match_count": 7,
@@ -1002,15 +975,6 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
     },
     {
       "match_count": 7,
-      "query_start": 6.504,
-      "query_stop": 28.360,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 16.952,
-      "reference_stop": 38.808
-    },
-    {
-      "match_count": 7,
       "query_start": 7.312,
       "query_stop": 27.552,
       "path": "ref-b",
@@ -1020,21 +984,21 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
     },
     {
       "match_count": 6,
-      "query_start": 10.128,
-      "query_stop": 21.272,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 9.720,
-      "reference_stop": 20.864
-    },
-    {
-      "match_count": 6,
       "query_start": 10.544,
       "query_stop": 21.232,
       "path": "ref-b",
       "match_identifier": 3824301295,
       "reference_start": 6.256,
       "reference_stop": 16.944
+    },
+    {
+      "match_count": 6,
+      "query_start": 6.504,
+      "query_stop": 28.360,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 16.952,
+      "reference_stop": 38.808
     }
   ]
 }
@@ -1068,7 +1032,7 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 16.736
     },
     {
-      "match_count": 51,
+      "match_count": 50,
       "query_start": 2.992,
       "query_stop": 14.608,
       "path": "ref-b",
@@ -1077,22 +1041,22 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
       "reference_stop": 30.256
     },
     {
-      "match_count": 40,
-      "query_start": 3.400,
-      "query_stop": 14.608,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 56.224,
-      "reference_stop": 67.432
-    },
-    {
-      "match_count": 39,
+      "match_count": 38,
       "query_start": 0.312,
       "query_stop": 14.256,
       "path": "ref-b",
       "match_identifier": 3824301295,
       "reference_start": 40.736,
       "reference_stop": 54.680
+    },
+    {
+      "match_count": 38,
+      "query_start": 3.400,
+      "query_stop": 14.608,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 56.224,
+      "reference_stop": 67.432
     },
     {
       "match_count": 14,
@@ -1150,24 +1114,6 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
     },
     {
       "match_count": 6,
-      "query_start": 2.856,
-      "query_stop": 16.656,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 46.392,
-      "reference_stop": 60.192
-    },
-    {
-      "match_count": 6,
-      "query_start": 2.984,
-      "query_stop": 14.480,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 55.832,
-      "reference_stop": 67.328
-    },
-    {
-      "match_count": 6,
       "query_start": 2.992,
       "query_stop": 9.224,
       "path": "ref-b",
@@ -1198,55 +1144,55 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
 == query csv comma path
 query_index, total_queries, query_path, query_offset, match_count, query_start, query_stop, path, match_identifier, reference_start, reference_stop
 1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 3333 ,0.256 ,92.568,"Crosby, Stills", 3331107306, 0.256, 92.568
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 1468 ,4.096 ,91.464,"Crosby, Stills", 3331107306, 0.256, 87.624
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 1443 ,0.256 ,88.024,"Crosby, Stills", 3331107306, 4.096, 91.864
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 1053 ,7.936 ,91.808,"Crosby, Stills", 3331107306, 0.256, 84.128
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 1027 ,0.256 ,84.128,"Crosby, Stills", 3331107306, 7.936, 91.808
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 645 ,31.712 ,90.464,"Crosby, Stills", 3331107306, 0.984, 59.736
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 603 ,0.984 ,59.528,"Crosby, Stills", 3331107306, 31.704, 90.248
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 515 ,11.776 ,91.464,"Crosby, Stills", 3331107306, 0.256, 79.944
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 505 ,0.256 ,80.344,"Crosby, Stills", 3331107306, 11.776, 91.864
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 487 ,27.136 ,91.344,"Crosby, Stills", 3331107306, 0.256, 64.464
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 460 ,0.256 ,62.488,"Crosby, Stills", 3331107306, 27.136, 89.368
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 442 ,35.544 ,91.344,"Crosby, Stills", 3331107306, 0.984, 56.784
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 413 ,0.992 ,57.128,"Crosby, Stills", 3331107306, 35.544, 91.680
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 404 ,23.360 ,89.368,"Crosby, Stills", 3331107306, 0.320, 66.328
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 386 ,0.256 ,66.328,"Crosby, Stills", 3331107306, 23.296, 89.368
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 365 ,39.384 ,91.344,"Crosby, Stills", 3331107306, 0.984, 52.944
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 357 ,0.992 ,53.288,"Crosby, Stills", 3331107306, 39.384, 91.680
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 273 ,19.520 ,91.344,"Crosby, Stills", 3331107306, 0.320, 72.144
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 263 ,0.256 ,70.216,"Crosby, Stills", 3331107306, 19.456, 89.416
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 230 ,15.680 ,89.416,"Crosby, Stills", 3331107306, 0.320, 74.056
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 225 ,0.320 ,74.056,"Crosby, Stills", 3331107306, 15.680, 89.416
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 225 ,0.992 ,49.448,"Crosby, Stills", 3331107306, 43.224, 91.680
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 218 ,43.224 ,91.344,"Crosby, Stills", 3331107306, 0.984, 49.104
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 155 ,0.416 ,43.288,"Crosby, Stills", 3331107306, 46.496, 89.368
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 150 ,46.704 ,89.368,"Crosby, Stills", 3331107306, 0.624, 43.288
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 118 ,0.256 ,39.448,"Crosby, Stills", 3331107306, 50.176, 89.368
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 116 ,50.240 ,91.344,"Crosby, Stills", 3331107306, 0.320, 41.424
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 101 ,0.256 ,35.608,"Crosby, Stills", 3331107306, 54.016, 89.368
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 99 ,54.016 ,89.368,"Crosby, Stills", 3331107306, 0.256, 35.608
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 80 ,57.856 ,91.344,"Crosby, Stills", 3331107306, 0.256, 33.744
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 78 ,0.256 ,31.768,"Crosby, Stills", 3331107306, 57.856, 89.368
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 76 ,0.984 ,28.808,"Crosby, Stills", 3331107306, 62.424, 90.248
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 72 ,62.432 ,90.464,"Crosby, Stills", 3331107306, 0.984, 29.016
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 64 ,0.984 ,26.064,"Crosby, Stills", 3331107306, 66.264, 91.344
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 61 ,66.264 ,91.344,"Crosby, Stills", 3331107306, 0.984, 26.064
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 58 ,0.984 ,22.224,"Crosby, Stills", 3331107306, 70.104, 91.344
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 54 ,70.104 ,91.344,"Crosby, Stills", 3331107306, 0.984, 22.224
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 1457 ,4.096 ,91.464,"Crosby, Stills", 3331107306, 0.256, 87.624
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 1433 ,0.256 ,88.024,"Crosby, Stills", 3331107306, 4.096, 91.864
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 1038 ,7.936 ,91.808,"Crosby, Stills", 3331107306, 0.256, 84.128
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 1011 ,0.256 ,84.128,"Crosby, Stills", 3331107306, 7.936, 91.808
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 628 ,31.712 ,90.464,"Crosby, Stills", 3331107306, 0.984, 59.736
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 594 ,0.984 ,59.528,"Crosby, Stills", 3331107306, 31.704, 90.248
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 496 ,11.776 ,91.464,"Crosby, Stills", 3331107306, 0.256, 79.944
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 487 ,0.256 ,80.344,"Crosby, Stills", 3331107306, 11.776, 91.864
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 469 ,27.136 ,91.344,"Crosby, Stills", 3331107306, 0.256, 64.464
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 448 ,0.256 ,59.528,"Crosby, Stills", 3331107306, 27.136, 86.408
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 423 ,35.544 ,91.344,"Crosby, Stills", 3331107306, 0.984, 56.784
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 402 ,0.992 ,57.128,"Crosby, Stills", 3331107306, 35.544, 91.680
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 385 ,23.368 ,82.784,"Crosby, Stills", 3331107306, 0.320, 59.736
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 371 ,0.256 ,59.528,"Crosby, Stills", 3331107306, 23.296, 82.568
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 348 ,39.384 ,91.344,"Crosby, Stills", 3331107306, 0.984, 52.944
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 345 ,0.992 ,53.288,"Crosby, Stills", 3331107306, 39.384, 91.680
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 254 ,19.520 ,91.344,"Crosby, Stills", 3331107306, 0.320, 72.144
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 246 ,0.256 ,70.216,"Crosby, Stills", 3331107306, 19.456, 89.416
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 214 ,0.992 ,49.448,"Crosby, Stills", 3331107306, 43.224, 91.680
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 207 ,15.680 ,89.416,"Crosby, Stills", 3331107306, 0.320, 74.056
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 203 ,0.320 ,74.056,"Crosby, Stills", 3331107306, 15.680, 89.416
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 202 ,43.224 ,91.344,"Crosby, Stills", 3331107306, 0.984, 49.104
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 144 ,0.416 ,35.544,"Crosby, Stills", 3331107306, 46.496, 81.624
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 136 ,46.712 ,88.584,"Crosby, Stills", 3331107306, 0.624, 42.496
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 109 ,0.256 ,31.704,"Crosby, Stills", 3331107306, 50.176, 81.624
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 104 ,50.240 ,91.344,"Crosby, Stills", 3331107306, 0.320, 41.424
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 93 ,0.256 ,28.808,"Crosby, Stills", 3331107306, 54.016, 82.568
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 88 ,54.024 ,88.584,"Crosby, Stills", 3331107306, 0.256, 34.816
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 72 ,0.256 ,28.808,"Crosby, Stills", 3331107306, 57.856, 86.408
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 72 ,0.984 ,28.808,"Crosby, Stills", 3331107306, 62.424, 90.248
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 70 ,57.856 ,91.344,"Crosby, Stills", 3331107306, 0.256, 33.744
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 64 ,62.432 ,90.464,"Crosby, Stills", 3331107306, 0.984, 29.016
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 62 ,0.984 ,26.064,"Crosby, Stills", 3331107306, 66.264, 91.344
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 57 ,0.984 ,22.224,"Crosby, Stills", 3331107306, 70.104, 91.344
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 57 ,66.264 ,91.344,"Crosby, Stills", 3331107306, 0.984, 26.064
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 52 ,70.104 ,91.344,"Crosby, Stills", 3331107306, 0.984, 22.224
 1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 46 ,0.984 ,18.504,"Crosby, Stills", 3331107306, 73.944, 91.464
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 44 ,0.744 ,87.544,"Crosby, Stills", 3331107306, 4.592, 91.392
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 39 ,17.728 ,59.736,"Crosby, Stills", 3331107306, 48.456, 90.464
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 43 ,0.744 ,87.544,"Crosby, Stills", 3331107306, 4.592, 91.392
 1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 39 ,6.512 ,90.688,"Crosby, Stills", 3331107306, 2.688, 86.864
 1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 37 ,73.944 ,91.464,"Crosby, Stills", 3331107306, 0.984, 18.504
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 36 ,9.056 ,53.064,"Crosby, Stills", 3331107306, 47.488, 91.496
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 35 ,13.632 ,56.904,"Crosby, Stills", 3331107306, 48.224, 91.496
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 33 ,0.744 ,83.704,"Crosby, Stills", 3331107306, 8.432, 91.392
 1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 32 ,10.360 ,91.680,"Crosby, Stills", 3331107306, 2.688, 84.008
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 31 ,0.320 ,59.736,"Crosby, Stills", 3331107306, 27.208, 86.624
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 32 ,17.728 ,59.736,"Crosby, Stills", 3331107306, 48.456, 90.464
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 31 ,0.744 ,83.704,"Crosby, Stills", 3331107306, 8.432, 91.392
 1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 29 ,10.336 ,69.744,"Crosby, Stills", 3331107306, 12.256, 71.664
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 28 ,13.632 ,56.904,"Crosby, Stills", 3331107306, 48.224, 91.496
 1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 28 ,14.176 ,71.664,"Crosby, Stills", 3331107306, 12.256, 69.744
-1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 27 ,1.392 ,65.728,"Crosby, Stills", 3331107306, 24.448, 88.784
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 27 ,0.320 ,59.736,"Crosby, Stills", 3331107306, 27.208, 86.624
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 27 ,0.416 ,14.664,"Crosby, Stills", 3331107306, 77.216, 91.464
+1 ,1 ,"<HOME>/Crosby, Stills.mp3", 0.000, 27 ,9.056 ,53.064,"Crosby, Stills", 3331107306, 47.488, 91.496
 == query csv --no-identity-match (--with-ids)
 query_index, total_queries, query_path, query_offset, match_count, query_start, query_stop, path, match_identifier, reference_start, reference_stop
 1 ,1 ,<REPO>/dataset/ref/173050.mp3, 0.000, 0 ,0.000 ,0.000, , 0, 0.000, 0.000
