@@ -115,6 +115,7 @@ pub const Config = struct {
     min_event_point_magnitude: f32 = 0.001,
     max_event_point_usages: u32 = 10,
     min_frequency_bin: u32 = 9,
+    max_frequency_bin: u32 = 470,
 
     // Debug configuration
     verbose: bool = false,
@@ -285,6 +286,7 @@ const setting_bounds = .{
     .{ "filter_size_time", 2, null },
     .{ "max_event_point_usages", 1, null },
     .{ "min_frequency_bin", 0, 511 },
+    .{ "max_frequency_bin", 9, 511 },
     .{ "number_of_eps_per_fp", 2, 3 },
     .{ "min_time_distance", 1, null },
     .{ "max_time_distance", 1, null },
@@ -695,6 +697,8 @@ pub fn validationIssue(config: *const Config) ?ValidationIssue {
             }
         }
     }
+    if (config.max_frequency_bin < config.min_frequency_bin)
+        return .{ .field = "max_frequency_bin", .requirement = "must be at least min_frequency_bin" };
     if (!std.mem.eql(u8, config.robust_lookup, "broad")) {
         if (!std.mem.eql(u8, config.robust_lookup, "anchor_window") and
             !std.mem.eql(u8, config.robust_lookup, "exact_geometry") and
@@ -743,7 +747,7 @@ pub fn validate(config: *const Config) !void {
 
 test "config validation rejects unsafe literals before C casts" {
     try validate(&Config{});
-    inline for (.{ .{ "audio_block_size", 2048 }, .{ "audio_step_size", 0 }, .{ "bytes_per_audio_sample", 8 }, .{ "max_results", 0 }, .{ "number_of_eps_per_fp", 4 }, .{ "filter_size_time", 1 }, .{ "event_point_threshold", 60 }, .{ "min_frequency_bin", 512 }, .{ "min_time_distance", 34 }, .{ "min_freq_distance", 129 }, .{ "max_fingerprints", std.math.maxInt(u32) } }) |pair| {
+    inline for (.{ .{ "audio_block_size", 2048 }, .{ "audio_step_size", 0 }, .{ "bytes_per_audio_sample", 8 }, .{ "max_results", 0 }, .{ "number_of_eps_per_fp", 4 }, .{ "filter_size_time", 1 }, .{ "event_point_threshold", 60 }, .{ "min_frequency_bin", 512 }, .{ "max_frequency_bin", 512 }, .{ "min_frequency_bin", 471 }, .{ "min_time_distance", 34 }, .{ "min_freq_distance", 129 }, .{ "max_fingerprints", std.math.maxInt(u32) } }) |pair| {
         var config = Config{};
         @field(config, pair[0]) = pair[1];
         try std.testing.expectError(error.InvalidConfigValue, validate(&config));

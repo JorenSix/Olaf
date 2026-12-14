@@ -8,6 +8,8 @@
   "fragment_duration_in_seconds": 30,
   "target_sample_rate": 16000,
   "audio_block_size": 1024,
+  "min_frequency_bin": 9,
+  "max_frequency_bin": 470,
   "audio_step_size": 128,
   "bytes_per_audio_sample": 4,
   "preset": "olaf",

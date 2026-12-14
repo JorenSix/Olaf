@@ -179,7 +179,7 @@ struct Olaf_Inspector *olaf_inspect_create(int strategy, int role) {
         olaf_geometry_observe(inspector->geometry,fingerprint_points);
     } else {
         inspector->fft_peaks = olaf_ep_extractor_new(c);
-        inspector->fft_fingerprints = olaf_fp_extractor_new(c);
+        inspector->fft_fingerprints = role ? olaf_fp_extractor_query_new(c) : olaf_fp_extractor_new(c);
         if (!inspector->fft_peaks || !inspector->fft_fingerprints) goto fail;
     }
     olaf_inspect_axis(axis->frequency_hz,axis->bin_count,sc.sample_rate,sc.hop,10);

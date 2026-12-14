@@ -195,9 +195,16 @@
     },
     "max_event_point_usages": {
       "type": "integer",
-      "description": "The amount each event point is reused. Its sum with max_fingerprints must fit a C int.",
+      "description": "Event point reuse limit for FFT pairs. Its sum with max_fingerprints must fit a C int.",
       "default": 10,
       "minimum": 1
+    },
+    "max_frequency_bin": {
+      "type": "integer",
+      "description": "Inclusive FFT cutoff for event points and their neighborhoods. Must be at least min_frequency_bin.",
+      "default": 470,
+      "minimum": 9,
+      "maximum": 511
     },
     "min_frequency_bin": {
       "type": "integer",

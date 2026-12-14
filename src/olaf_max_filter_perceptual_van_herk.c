@@ -62,7 +62,7 @@ static float olaf_max_filter_max(float a, float b){
 
 //https://github.com/lemire/runningmaxmin/blob/master/runningmaxmin.h#L80
 //This is made available under LGPL.
-static void olaf_max_filter_van_herk_gil_werman(float * array, size_t array_size, float * maxvalues){
+static void olaf_max_filter_van_herk_gil_werman(const float * array, size_t array_size, float * maxvalues){
         float R[width];
         float S[width];
     
@@ -83,22 +83,17 @@ static void olaf_max_filter_van_herk_gil_werman(float * array, size_t array_size
 }
 
 
-void olaf_max_filter(float* array, size_t array_size , size_t filter_width , float* maxvalues){
-    
-    //filter width is ignored, the frequency steps encoded in
-    //the min max freq index above are used to have a more perceptually sound distance measure over the
-    //frequceny range (of about an octave)
-    (void)(filter_width);
-
-    //this filter only works for 512 sized arrays
-    assert(array_size == 512);
+void olaf_max_filter(const float *array, size_t count, float *maxvalues){
+    assert(count >= 10 && count <= 512);
+    const size_t transition = 82, radius = width / 2;
+    const size_t stop = olaf_max_filter_min(count, transition);
 
     // Both table bounds are nondecreasing. Keep the earliest winner until
     // it leaves the window, then rescan the remaining candidates.
     size_t best = 0, end = 0;
-    for (size_t f = 9; f < 82; ++f) {
+    for (size_t f = 9; f < stop; ++f) {
         size_t lo = olaf_max_filter_perceptual_min_idx[f];
-        size_t hi = olaf_max_filter_perceptual_max_idx[f];
+        size_t hi = olaf_max_filter_min(count, olaf_max_filter_perceptual_max_idx[f]);
         if (best < lo) {
             best = lo;
             end = lo + 1;
@@ -107,5 +102,23 @@ void olaf_max_filter(float* array, size_t array_size , size_t filter_width , flo
             if (array[end] > array[best]) best = end;
         maxvalues[f] = array[best];
     }
-    olaf_max_filter_van_herk_gil_werman(array + 82, array_size - 82, maxvalues + 133);
+    if (count <= transition) return;
+
+    // Output 82 is centered on inputs 31..133. Only pass complete windows.
+    const size_t start = transition - radius;
+    if (count - start >= width)
+        olaf_max_filter_van_herk_gil_werman(array + start, count - start, maxvalues + transition);
+
+    // Every remaining center shares the same right edge. Grow one suffix
+    // maximum backwards, even when there was no complete window.
+    float peak = array[count - 1];
+    size_t left = count - 1;
+    for (size_t f = count; f > transition && f > count - radius;) {
+        --f;
+        while (left > f - radius) {
+            --left;
+            if (array[left] > peak) peak = array[left];
+        }
+        maxvalues[f] = peak;
+    }
 }

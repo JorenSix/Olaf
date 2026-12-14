@@ -1,4 +1,4 @@
-"""Check the frozen v3.4.0 ordered FFT hash and anchor stream."""
+"""Check the frozen v4.0 ordered FFT hash and anchor stream."""
 import hashlib, json, os, random, struct, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -22,6 +22,6 @@ with tempfile.TemporaryDirectory() as home:
         print(n,len(rows),digest)
         cache.unlink()
         assert digest == {
-            2: '4fd16d4926e1649bf22034804bb4413728010e0c3df3563a5dba23b7ff25f8af',
-            3: '5dade9ab1beb1c7295f59ab71d8822bc82737879e5305ab8e72cc023b741fa61',
+            2: '44cc241138f52b69f21e39735e3120d6a09e0cdcf41ebb8bd448a8862a905d2a',
+            3: 'a7c228c24ec2d237fcff3ee518cff781e36483e9f7cf8c81a782950614c16c84',
         }[n]

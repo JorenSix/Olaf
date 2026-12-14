@@ -1,6 +1,6 @@
 # Olaf v4 fingerprinting algorithms
 
-Olaf still selects the v3.4 FFT triplet algorithm by default. The desktop Zig CLI adds three constant-Q strategies. The C core uses a vendored copy of [gbr](../../src/vendored/gbr/UPSTREAM.md) and shares PFFFT with the FFT path. The Python wrapper, standard browser matcher and embedded sketches use FFT. The separate browser inspector lets you compare all five presets.
+Olaf selects FFT triplets by default. Version 4 restores continuous FFT peak coverage. The desktop Zig CLI adds three constant-Q strategies. The C core uses a vendored copy of [gbr](../../src/vendored/gbr/UPSTREAM.md) and shares PFFFT with the FFT path. The Python wrapper, standard browser matcher and embedded sketches use FFT. The separate browser inspector lets you compare all five presets.
 
 ## Try Gabor in an isolated home
 
@@ -20,7 +20,7 @@ zig build -Doptimize=fast
 )
 ```
 
-Use a separate database and cache directory for each extraction profile. Change the preset before indexing. A mismatch requires a separate index or a rebuild from source audio. Unmarked v3.4 data remains accessible in FFT mode. Its historical parameters cannot be proven from its contents. Avoid opening a new index with an older executable that ignores profiles.
+Use a separate database and cache directory for each extraction profile. Change the preset before indexing. A mismatch requires a separate index or a rebuild from source audio. Rebuild earlier FFT indexes and caches from audio, including unmarked v3.4 data. The hash layout is unchanged, but the selected peaks and fingerprint combinations have changed. Avoid opening a new index with an older executable that ignores profiles.
 
 | Preset | Spectrum | Fingerprint | Alignment | Initial support |
 |---|---|---|---|---|
@@ -34,7 +34,7 @@ Explicit settings override the preset. Start with the one-line file above becaus
 
 ## Choose a preset
 
-- **olaf** is the default for large indexes and queries at their original speed and pitch. Three peaks provide more information per fingerprint than a pair. The matcher votes for a fixed time offset, so a tempo change can spread votes across offsets.
+- **olaf** is the default for large indexes and queries at their original speed and pitch. For each anchor Olaf ranks valid triplets by the product of the two target magnitudes. It stores up to two and probes up to four when querying. This gives queries more chances to find a stored combination without doubling the index. The matcher votes for a fixed time offset, so a tempo change can spread votes across offsets.
 - **olaf-lite** uses the classic FFT pair hash. Two peaks give each key less geometric context, which can increase the number of candidate occurrences for common patterns.
 - **gabor-pair** and **gabor-triplet** run fixed-offset matching on a constant-Q spectrum with 24 bands per octave. They help isolate the effect of using logarithmic frequency bands. The conventional hashes and offset matcher are sensitive to scale changes.
 - **robust** uses a 36-band constant-Q spectrum, normalized triplets and affine verification. It allows tempo and pitch to vary independently. Searching neighboring hash cells and verifying anchors costs more work per query, especially for common geometries. Gabor analysis also buffers input before it emits frames.

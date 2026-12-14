@@ -84,7 +84,8 @@ Olaf_Stream_Processor * olaf_stream_processor_new(Olaf_Runner * runner,const cha
 #endif
 	processor->ep_extractor = olaf_ep_extractor_new(processor->config);
 	if(!processor->ep_extractor) goto failed;
-	processor->fp_extractor = olaf_fp_extractor_new(processor->config);
+	processor->fp_extractor = runner->mode == OLAF_RUNNER_MODE_QUERY
+		? olaf_fp_extractor_query_new(processor->config) : olaf_fp_extractor_new(processor->config);
 	if(!processor->fp_extractor) goto failed;
 	processor->audio_data = (float *) calloc(processor->config->audioBlockSize , sizeof(float)); //Input audio samples
 

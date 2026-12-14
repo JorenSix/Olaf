@@ -138,12 +138,14 @@ fn strategy(cfg: *const Config) c_int {
 pub fn extractionProfile(cfg: *const Config) [64:0]u8 {
     const g = strategy(cfg);
     const common = [_]u32{ 1, @intCast(g), cfg.target_sample_rate, cfg.audio_step_size, cfg.filter_size_time, cfg.filter_size_frequency, @bitCast(cfg.min_event_point_magnitude) };
-    const fft = [_]u32{ cfg.number_of_eps_per_fp, cfg.audio_block_size, cfg.min_frequency_bin, cfg.max_event_points, cfg.event_point_threshold, cfg.max_event_point_usages, cfg.min_time_distance, cfg.max_time_distance, cfg.min_freq_distance, cfg.max_freq_distance, cfg.max_fingerprints, @intFromBool(cfg.sqrt_magnitude), @intFromBool(cfg.use_magnitude_info) };
+    const fft = [_]u32{ cfg.number_of_eps_per_fp, cfg.audio_block_size, cfg.min_frequency_bin, cfg.max_frequency_bin, cfg.max_event_points, cfg.event_point_threshold, cfg.max_event_point_usages, cfg.min_time_distance, cfg.max_time_distance, cfg.min_freq_distance, cfg.max_freq_distance, cfg.max_fingerprints, @intFromBool(cfg.sqrt_magnitude), @intFromBool(cfg.use_magnitude_info) };
     const log = [_]u32{ cfg.bands_per_octave, cfg.minimum_frequency, cfg.maximum_frequency, cfg.reference_frequency };
     var hash = std.crypto.hash.sha2.Sha256.init(.{});
     for (common) |v| hash.update(&@as([4]u8, @bitCast(std.mem.nativeToLittle(u32, v))));
     const settings: []const u32 = if (g == 0) &fft else &log;
     for (settings) |v| hash.update(&@as([4]u8, @bitCast(std.mem.nativeToLittle(u32, v))));
+    // Ranked FFT triplets store the two strongest target pairs per anchor.
+    if (g == 0 and cfg.number_of_eps_per_fp == 3) hash.update("ranked-triplets-2");
     // Keep v1 byte-for-byte for the historical five hashes per anchor.
     if (g == 4 and cfg.robust_index_triplets != 5)
         hash.update(&@as([4]u8, @bitCast(std.mem.nativeToLittle(u32, cfg.robust_index_triplets))));
@@ -266,7 +268,7 @@ pub const Session = struct {
     }
 
     fn checkProfile(self: *Session, db: *c.Olaf_DB) !void {
-        if (!c.olaf_db_profile(db, &self.profile, self.gabor.strategy == 0)) return error.ExtractionProfileMismatch;
+        if (!c.olaf_db_profile(db, &self.profile, false)) return error.ExtractionProfileMismatch;
     }
 
     /// Create the database when there is none yet, so the read-only env of a
@@ -572,7 +574,7 @@ pub fn storeCachedFiles(allocator: std.mem.Allocator, entries: []const CachedFil
     var session = try Session.init(allocator, config);
     defer session.deinit();
     for (entries, results) |entry, *result| {
-        if (if (entry.meta.profile) |v| !std.mem.eql(u8, &v, &session.profile) else session.gabor.strategy != 0) {
+        if (if (entry.meta.profile) |v| !std.mem.eql(u8, &v, &session.profile) else true) {
             result.* = error.ExtractionProfileMismatch;
             continue;
         }

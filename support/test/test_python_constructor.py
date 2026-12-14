@@ -68,7 +68,7 @@ class ConstructorTests(unittest.TestCase):
 
     def test_partial_construction(self):
         for command, calls in (("QUERY", ["olaf_config_default", "olaf_fft_new", "olaf_ep_extractor_new",
-                                         "olaf_fp_extractor_new", "olaf_db_new", "olaf_fp_matcher_new"]),
+                                         "olaf_fp_extractor_query_new", "olaf_db_new", "olaf_fp_matcher_new"]),
                                ("STORE", ["olaf_fp_db_writer_new"])):
             for call in calls:
                 for code, expected in ((errno.ENOMEM, MemoryError), (errno.EINVAL, ValueError)):

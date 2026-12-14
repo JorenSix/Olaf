@@ -44,6 +44,7 @@ static inline const char * olaf_config_ep_error(const Olaf_Config * c){
 	OLAF_REQUIRE(c->filterSizeFrequency > 0, "filterSizeFrequency must be positive");
 	OLAF_REQUIRE(c->halfFilterSizeFrequency == c->filterSizeFrequency / 2, "halfFilterSizeFrequency must equal filterSizeFrequency / 2");
 	OLAF_REQUIRE(c->minFrequencyBin >= 0 && c->minFrequencyBin < c->audioBlockSize / 2, "minFrequencyBin must be within the magnitude buffer");
+	OLAF_REQUIRE(c->maxFrequencyBin >= 9 && c->maxFrequencyBin >= c->minFrequencyBin && c->maxFrequencyBin < c->audioBlockSize / 2, "maxFrequencyBin must be within 9..511 and at least minFrequencyBin");
 	OLAF_REQUIRE(isfinite(c->minEventPointMagnitude) && c->minEventPointMagnitude >= 0, "minEventPointMagnitude must be finite and nonnegative");
 	return NULL;
 }

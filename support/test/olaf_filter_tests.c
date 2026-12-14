@@ -6,7 +6,7 @@
 
 int main(void) {
     float power[512], expected[512], out[512];
-    for (int w = 1; w <= 63; w += 2) {
+    for (int w = 1; w <= 95; w += 2) {
         Olaf_Log_Peaks *s = olaf_log_peaks_new(191, w, 24, 0);
         assert(s);
         for (int trial = 0; trial < 12; ++trial) {
@@ -15,16 +15,19 @@ int main(void) {
             olaf_max_filter_naive(power, 191, w, expected);
             assert(filter(s, 0, power));
             assert(!memcmp(expected, s->maxima, 191*sizeof(float)));
+            // Sweep all upper cutoffs across the test spectra.
+            int count = 10 + (w / 2 * 12 + trial) % 503;
             for (int i = 0; i < 512; ++i) out[i] = -1;
-            olaf_max_filter(power, 512, 103, out);
-            olaf_max_filter_naive(power, 512, 103, expected);
+            olaf_max_filter(power, count, out);
+            olaf_max_filter_naive(power, count, 103, expected);
             for (int i = 0; i < 512; ++i) {
-                if (i >= 9 && i < 82) {
+                if (i < 9 || i >= count) expected[i] = -1;
+                else if (i < 82) {
                     expected[i] = 0;
                     for (int j = olaf_max_filter_perceptual_min_idx[i];
-                         j < olaf_max_filter_perceptual_max_idx[i]; ++j)
+                         j < count && j < olaf_max_filter_perceptual_max_idx[i]; ++j)
                         if (power[j] > expected[i]) expected[i] = power[j];
-                } else if (i < 133 || i > 460) expected[i] = -1;
+                }
                 assert(out[i] == expected[i]);
             }
         }

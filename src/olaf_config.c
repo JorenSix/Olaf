@@ -72,7 +72,8 @@ Olaf_Config* olaf_config_default(void){
 	config->minEventPointMagnitude = 0.001;
 	config->maxEventPointUsages = 10;
 	//only start at freqency bin 9, 9 * 16000/1024 = 140Hz 
-	config->minFrequencyBin = 9; 
+	config->minFrequencyBin = 9;
+	config->maxFrequencyBin = 470;
 	//debug statements
 	config->verbose = false;
 	

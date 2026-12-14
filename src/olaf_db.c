@@ -564,11 +564,11 @@ bool olaf_db_profile(Olaf_DB *db,const char *profile,bool legacy){
 		return false;
 	}
 	if(rc != MDB_NOTFOUND) return false;
-	if(db->readonly) return legacy;
 	MDB_stat fps, resources;
 	if(mdb_stat(db->txn,db->dbi_fps,&fps) || mdb_stat(db->txn,db->dbi_resource_map,&resources))
 		return false;
 	if(fps.ms_entries || resources.ms_entries) return legacy;
+	if(db->readonly) return true; // Empty, unmarked database.
 	MDB_val expected = {len,(void *)profile};
 	pthread_mutex_lock(&db->shared->snapshots);
 	rc = mdb_put(db->txn,db->dbi_profile,&key,&expected,MDB_NOOVERWRITE);

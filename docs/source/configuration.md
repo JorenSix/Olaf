@@ -49,3 +49,23 @@ The FFT path uses the peak count to select pairs or triplets. Both FFT presets a
 The extraction profile hashes the settings used to build the index. Changing the indexed triplet count requires a separate index. Changing the query triplet count or score threshold can reuse it. Check the effective settings with `olaf config`. An FFT-only build (`zig build -Dgabor=false`) rejects Gabor sessions.
 
 For implementation details, see [preset resolution](../../targets/cli/olaf_cli_config.zig) and [session dispatch](../../targets/cli/olaf_cli_session.zig).
+
+## FFT triplet selection
+
+The `olaf` preset keeps the two strongest triplets per anchor for indexing, caching, deletion and `print`. Queries try up to four. Both paths use the existing fingerprint buffer and respect `max_fingerprints`. The reuse setting `max_event_point_usages` applies to FFT pairs only.
+
+C callers use `olaf_fp_extractor_new` to build an index and `olaf_fp_extractor_query_new` to generate query fingerprints. Both use `olaf_fp_extractor_destroy`. The CLI, Python wrapper and browser inspector select the role automatically.
+
+## FFT frequency limits
+
+For `olaf` and `olaf-lite`, `min_frequency_bin` selects the lowest candidate bin (default 9). The perceptual filter starts at bin 9 even if the configured minimum is lower. The inclusive `max_frequency_bin` defaults to 470. It accepts 9 through 511 and must be at least the configured minimum. Bins above this limit cannot produce event points or suppress lower peaks. Gabor presets use `minimum_frequency` and `maximum_frequency` in Hz instead.
+
+Multiply the bin number by the sample rate and divide by 1024 to get Hz. At 16 kHz the default upper limit is 7,343.75 Hz. For a 6 kHz cutoff use
+
+```json
+{"min_frequency_bin": 9, "max_frequency_bin": 384}
+```
+
+The C field is `Olaf_Config.maxFrequencyBin`. Set it before constructing an extractor. Use the same cutoff for indexing and querying. After upgrading to v4 or changing the cutoff, select fresh database and cache directories, then rebuild from source audio. Regenerate custom embedded or browser reference headers with the same settings.
+
+FFT bins 9–81 use perceptual windows with exclusive upper bounds. From bin 82 onward, each window spans 51 bins on either side, clipped at the upper cutoff. The fixed-width pass uses two 103-float stack arrays. Keep fixed-window filtering allocation-free and use portable loops so embedded builds require no SIMD support.

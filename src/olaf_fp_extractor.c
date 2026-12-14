@@ -33,7 +33,7 @@
 
 
 struct Olaf_FP_Extractor{
-	int audioBlockIndex; /**< Index of the current audio block */
+	int triplet_limit; /**< Maximum combinations for each FFT anchor. */
 	struct extracted_fingerprints fingerprints; /**< The collection of extracted fingerprints */
 	Olaf_Config * config; /**< Reference to the Olaf configuration */
 	size_t total_fp_extracted; /**< Total number of fingerprints extracted so far */
@@ -47,6 +47,7 @@ Olaf_FP_Extractor * olaf_fp_extractor_new(Olaf_Config * config){
 	if(fp_extractor == NULL){ errno = ENOMEM; return NULL; }
 
 	fp_extractor->warning_given = false;
+	fp_extractor->triplet_limit = 2;
 	
 	fp_extractor->config = config;
 
@@ -61,6 +62,12 @@ Olaf_FP_Extractor * olaf_fp_extractor_new(Olaf_Config * config){
 	fp_extractor->total_fp_extracted=0;
 
 	return fp_extractor;
+}
+
+Olaf_FP_Extractor *olaf_fp_extractor_query_new(Olaf_Config *config){
+    Olaf_FP_Extractor *fp = olaf_fp_extractor_new(config);
+    if (fp) fp->triplet_limit = 4;
+    return fp;
 }
 
 void olaf_fp_extractor_destroy(Olaf_FP_Extractor * fp_extractor){
@@ -169,129 +176,63 @@ void olaf_fp_extractor_print(struct fingerprint f){
 	fprintf(stderr,"\tt3: %d, f3: %d, m3: %.3f\n", f.timeIndex3,f.frequencyBin3,f.magnitude3);
 }
 
-struct extracted_fingerprints * olaf_fp_extractor_extract_three(Olaf_FP_Extractor * fp_extractor,struct extracted_event_points * eventPoints,int audioBlockIndex){
+// Within one anchor the first magnitude is constant. Rank the two targets
+// by their product, keeping the winners in the existing output buffer.
+static void extract_triplets(Olaf_FP_Extractor *fp, struct extracted_event_points *points, int frame){
+    const Olaf_Config *c = fp->config;
+    struct extracted_fingerprints *out = &fp->fingerprints;
+    const struct eventpoint *events = points->eventPoints;
+    for (int i = 0; i < points->eventPointIndex; ++i) {
+        const struct eventpoint *a = &events[i];
+        if (a->timeIndex > frame - c->maxTimeDistance) break;
+        const size_t start = out->fingerprintIndex;
+        for (int j = i + 1; j < points->eventPointIndex; ++j) {
+            const struct eventpoint *b = &events[j];
+            const int dt = b->timeIndex - a->timeIndex;
+            if (dt > c->maxTimeDistance) break;
+            const int df = abs(b->frequencyBin - a->frequencyBin);
+            if (dt < c->minTimeDistance || df < c->minFreqDistance || df > c->maxFreqDistance) continue;
 
-	for(int i = 0; i < eventPoints->eventPointIndex ; i++){
+            for (int k = j + 1; k < points->eventPointIndex; ++k) {
+                const struct eventpoint *d = &events[k];
+                const int dt2 = d->timeIndex - b->timeIndex;
+                if (dt2 > c->maxTimeDistance) break;
+                const int df2 = abs(d->frequencyBin - b->frequencyBin);
+                if (dt2 < c->minTimeDistance || df2 < c->minFreqDistance || df2 > c->maxFreqDistance) continue;
 
-		int t1 = eventPoints->eventPoints[i].timeIndex;
-		int f1 = eventPoints->eventPoints[i].frequencyBin;
-		float m1 =  eventPoints->eventPoints[i].magnitude;
-		int u1 =  eventPoints->eventPoints[i].usages;
-
-		//do not evaluate empty points
-		if(f1==0 && t1==0)
-			break;
-
-		//do not reuse each event point to much
-		if(u1 > fp_extractor->config->maxEventPointUsages){
-			break;
-		}
-
-		//do not evaluate event points that are too recent
-		int diffToCurrentTime = audioBlockIndex-fp_extractor->config->maxTimeDistance;
-		if(t1>diffToCurrentTime)
-			break;
-
-		for(int j = i+1; j < eventPoints->eventPointIndex; j++){
-
-			int t2 =  eventPoints->eventPoints[j].timeIndex;
-			int f2 =  eventPoints->eventPoints[j].frequencyBin;
-			float m2 =  eventPoints->eventPoints[j].magnitude;
-			int u2 =  eventPoints->eventPoints[j].usages;
-
-			int fDiff = abs(f1 - f2);
-			int tDiff = t2-t1;
-
-			assert(t2>=t1);
-			assert(tDiff>=0);
-
-			//do not reuse each event point to much
-			if(u2 > fp_extractor->config->maxEventPointUsages){
-				break;
-			}
-
-			//do not evaluate points to far in the future
-			if(tDiff > fp_extractor->config->maxTimeDistance)
-				break;
-
-			if(tDiff >= fp_extractor->config->minTimeDistance && 
-				tDiff <= fp_extractor->config->maxTimeDistance && 
-				fDiff >= fp_extractor->config->minFreqDistance && 
-				fDiff <= fp_extractor->config->maxFreqDistance){
-
-				assert(t2>t1);
-
-				for(int k = j+1; k < eventPoints->eventPointIndex; k++){
-
-					int t3 =  eventPoints->eventPoints[k].timeIndex;
-					int f3 =  eventPoints->eventPoints[k].frequencyBin;
-					float m3 =  eventPoints->eventPoints[k].magnitude;
-					int u3 =  eventPoints->eventPoints[k].usages;
-
-					//do not reuse each event point to much
-					if(u3 > fp_extractor->config->maxEventPointUsages){
-						break;
-					}
-
-					//do not evaluate points to far in the future
-					if(tDiff > fp_extractor->config->maxTimeDistance)
-						break;
-
-					fDiff = abs(f2 - f3);
-					tDiff = t3-t2;
-					assert(t3>=t2);
-					assert(tDiff>=0);
-
-					if(	tDiff >= fp_extractor->config->minTimeDistance && 
-						tDiff <= fp_extractor->config->maxTimeDistance && 
-						fDiff >= fp_extractor->config->minFreqDistance && 
-						fDiff <= fp_extractor->config->maxFreqDistance){
-
-						assert(t3>t2);
-
-						if(fp_extractor->fingerprints.fingerprintIndex >=  fp_extractor->config->maxFingerprints){
-							// We have reached the max amount of fingerprints we can store in this batch
-							// This can mean a lot of fingerprints at the same time: 
-							//so not much is lost when this happens
-							if(!fp_extractor->warning_given){
-								fprintf(stderr,"Warning: Fingerprint maximum index %zu reached, fingerprints are ignored, consider increasing config->maxFingerprints if you see this often. \n",fp_extractor->fingerprints.fingerprintIndex);
-								fp_extractor->warning_given = true;
-							}
-						}else{
-
-
-							//temporarily store (do not increment fingerprint index, unless it is not yet discovered)
-							fp_extractor->fingerprints.fingerprints[fp_extractor->fingerprints.fingerprintIndex].timeIndex1 = t1;
-							fp_extractor->fingerprints.fingerprints[fp_extractor->fingerprints.fingerprintIndex].timeIndex2 = t2;
-							fp_extractor->fingerprints.fingerprints[fp_extractor->fingerprints.fingerprintIndex].timeIndex3 = t3;
-
-							fp_extractor->fingerprints.fingerprints[fp_extractor->fingerprints.fingerprintIndex].frequencyBin1 = f1;				
-							fp_extractor->fingerprints.fingerprints[fp_extractor->fingerprints.fingerprintIndex].frequencyBin2 = f2;
-							fp_extractor->fingerprints.fingerprints[fp_extractor->fingerprints.fingerprintIndex].frequencyBin3 = f3;
-							
-							fp_extractor->fingerprints.fingerprints[fp_extractor->fingerprints.fingerprintIndex].magnitude1 = m1;				
-							fp_extractor->fingerprints.fingerprints[fp_extractor->fingerprints.fingerprintIndex].magnitude2 = m2;
-							fp_extractor->fingerprints.fingerprints[fp_extractor->fingerprints.fingerprintIndex].magnitude3 = m3;
-
-							//count event point usages:
-							eventPoints->eventPoints[i].usages++;
-							eventPoints->eventPoints[j].usages++;
-							eventPoints->eventPoints[k].usages++;
-
-
-							if(fp_extractor->config->verbose){
-								fprintf(stderr,"Fingerprint at index %zu\n",fp_extractor->fingerprints.fingerprintIndex);
-								olaf_fp_extractor_print(fp_extractor->fingerprints.fingerprints[fp_extractor->fingerprints.fingerprintIndex]);
-							}
-							
-							fp_extractor->fingerprints.fingerprintIndex++;
-						}
-					}
-				}
-			}
-		}
-	}
-	return &fp_extractor->fingerprints;
+                size_t slot = out->fingerprintIndex;
+                if (slot - start < (size_t)fp->triplet_limit && slot < c->maxFingerprints) {
+                    ++out->fingerprintIndex;
+                } else {
+                    if (slot - start < (size_t)fp->triplet_limit && !fp->warning_given) {
+                        fprintf(stderr, "Warning: Fingerprint maximum index %zu reached, fingerprints are ignored.\n", slot);
+                        fp->warning_given = true;
+                    }
+                    if (slot == start) return;
+                    size_t weakest = start;
+                    float low = INFINITY;
+                    for (size_t n = start; n < slot; ++n) {
+                        const struct fingerprint *f = &out->fingerprints[n];
+                        float score = f->magnitude2 * f->magnitude3;
+                        if (score < low) {
+                            weakest = n;
+                            low = score;
+                        }
+                    }
+                    if (b->magnitude * d->magnitude <= low) continue;
+                    slot = weakest;
+                }
+                out->fingerprints[slot] = (struct fingerprint){
+                    a->frequencyBin, a->timeIndex, a->magnitude,
+                    b->frequencyBin, b->timeIndex, b->magnitude,
+                    d->frequencyBin, d->timeIndex, d->magnitude
+                };
+            }
+        }
+        if (c->verbose)
+            for (size_t n = start; n < out->fingerprintIndex; ++n)
+                olaf_fp_extractor_print(out->fingerprints[n]);
+    }
 }
 
 struct extracted_fingerprints * olaf_fp_extractor_extract_two(Olaf_FP_Extractor * fp_extractor,struct extracted_event_points * eventPoints,int audioBlockIndex){
@@ -400,7 +341,7 @@ struct extracted_fingerprints * olaf_fp_extractor_extract(Olaf_FP_Extractor * fp
 	if(fp_extractor->config->numberOfEPsPerFP == 2){
 		olaf_fp_extractor_extract_two(fp_extractor,eventPoints,audioBlockIndex);
 	}else if (fp_extractor->config->numberOfEPsPerFP == 3) {
-		olaf_fp_extractor_extract_three(fp_extractor,eventPoints,audioBlockIndex);
+		extract_triplets(fp_extractor,eventPoints,audioBlockIndex);
 	} else{
 		//fp_extractor->config->numberOfEPsPerFP should be 2 or 3
 		assert(false);

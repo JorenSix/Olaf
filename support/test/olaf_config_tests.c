@@ -57,6 +57,9 @@ static void boundaries(Olaf_Config base, const char * path){
 	INVALID(halfFilterSizeFrequency, 0);
 	INVALID(minFrequencyBin, -1);
 	INVALID(minFrequencyBin, 512);
+	INVALID(maxFrequencyBin, 8);
+	INVALID(maxFrequencyBin, 512);
+	INVALID(minFrequencyBin, 471);
 	INVALID(numberOfEPsPerFP, 4);
 	INVALID(maxEventPointUsages, 0);
 	INVALID(maxEventPointUsages, INT_MAX);
@@ -97,7 +100,7 @@ static void boundaries(Olaf_Config base, const char * path){
 	CHECK(olaf_config_error(&c) != NULL);
 	c = base; c.keepMatchesFor = 0.012f;
 	CHECK(olaf_config_duration_blocks(c.keepMatchesFor, &c) == 1);
-	c.maxEventPoints = 1; c.eventPointThreshold = 0; c.minFrequencyBin = 511;
+	c.maxEventPoints = 1; c.eventPointThreshold = 0; c.minFrequencyBin = 511; c.maxFrequencyBin = 511;
 	c.maxFingerprints = 1; c.maxEventPointUsages = INT_MAX - 1;
 	c.maxResults = 1; c.maxDBCollisions = 1; c.numberOfEPsPerFP = 2;
 	CHECK(olaf_config_error(&c) == NULL);
