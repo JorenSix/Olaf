@@ -118,7 +118,7 @@ Accepts filenames or numpy arrays (mono audio @ 16kHz sample rate).
 
 ### Configuration System
 
-**Compile-time config** (`src/olaf_config.c/.h`): Algorithm parameters that affect fingerprint compatibility
+**Core configuration** (`src/olaf_config.c/.h`): Algorithm parameters that affect fingerprint compatibility
 - Audio parameters: sample rate (16kHz), block size (1024), step size (128)
 - Event point extraction: filter sizes, minimum magnitude thresholds, max EPs per block
 - Fingerprint generation: time/frequency distance ranges, number of EPs per FP (2-3)
@@ -225,11 +225,11 @@ Zig makes cross-compilation trivial:
 Build and run in Docker container (Alpine Linux based):
 ```bash
 docker build -f targets/docker/Dockerfile -t olaf:1.0 .
-docker run -v $HOME/.olaf/docker_dbs:/root/.olaf -v $PWD:/root/audio olaf:1.0 olaf store audio.mp3
+docker run --rm -v olaf-data:/data -v "$PWD:/music:ro" olaf:1.0 store /music/audio.mp3
 
 # Or with docker compose
-docker compose -f targets/docker/compose.yml run olaf store dataset/ref/*
-docker compose -f targets/docker/compose.yml run olaf query dataset/queries/*
+docker compose -f targets/docker/compose.yml run --rm olaf store /music/dataset/ref
+docker compose -f targets/docker/compose.yml run --rm olaf query /music/dataset/queries
 ```
 
 ## Common Patterns

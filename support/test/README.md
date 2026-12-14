@@ -51,7 +51,7 @@ Other helpers: `env.expectExit(args, code)`, `env.shell(script, code)`, `env.wri
 
 ## Continuous integration
 
-`.github/workflows/make.yml` builds with `make` (default, `mem` and core), runs the legacy C tests (`make test`) and `zig build test` on Ubuntu; `.github/workflows/release.yml` cross-compiles the release targets (Linux, macOS, Windows).
+`.github/workflows/make.yml` runs `zig build` on Ubuntu. Run `make test` and `zig build test` locally for regression coverage. The release workflow `.github/workflows/release.yml` cross-compiles the release targets (Linux, macOS, Windows).
 
 ### Database ownership and writer safety
 

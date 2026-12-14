@@ -1,8 +1,6 @@
 # Experimental Cosmopolitan builds
 
-The [GitHub workflow](../../.github/workflows/cosmopolitan.yml) runs on pushes to
-`experimental/cosmopolitan`, on manual dispatch and through the tag release
-workflow. Its `olaf-cosmopolitan` artifact contains three tarballs.
+The [GitHub workflow](../../.github/workflows/cosmopolitan.yml) runs on manual dispatch and through the tag release workflow. Its `olaf-cosmopolitan` artifact contains three tarballs.
 
 * **olaf_cli-cosmopolitan.tar.gz** includes `olaf.com`, the complete Zig CLI.
   Run it from Bash with `./olaf.com help`. Audio decoding still requires

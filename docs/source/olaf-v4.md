@@ -1,13 +1,13 @@
 # Olaf v4 fingerprinting algorithms
 
-Olaf still selects the v3.4 FFT triplet algorithm by default. The desktop Zig CLI adds three constant-Q strategies. The C core uses a vendored copy of [gbr](../../src/gbr/UPSTREAM.md) and shares PFFFT with the FFT path. The Python wrapper, browser and embedded integrations retain classic FFT behavior.
+Olaf still selects the v3.4 FFT triplet algorithm by default. The desktop Zig CLI adds three constant-Q strategies. The C core uses a vendored copy of [gbr](../../src/gbr/UPSTREAM.md) and shares PFFFT with the FFT path. The Python wrapper, standard browser matcher and embedded sketches use FFT. The separate browser inspector lets you compare all five presets.
 
 ## Try Gabor in an isolated home
 
 Build with Zig 0.17.1 and install FFmpeg on the executable search path. From the repository root, replace the example paths with a recording and an excerpt of it. Run the following in a subshell. It leaves the experiment in the printed temporary directory and keeps the normal Olaf index untouched.
 
 ```sh
-zig build -Doptimize=ReleaseFast
+zig build -Doptimize=fast
 (
   export HOME="$(mktemp -d)"
   echo "$HOME"
@@ -90,7 +90,7 @@ The same 142 indexed takes included unchanged and digitally modified audio. `rob
 
 ```sh
 zig build test --summary all
-zig build -Doptimize=ReleaseFast
+zig build -Doptimize=fast
 python3 support/test/fft_baseline.py zig-out/bin/olaf
 python3 support/test/run_v4_tests.py --sanitize
 python3 -B support/test/diagnostics.py zig-out/bin/olaf

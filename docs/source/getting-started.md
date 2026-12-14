@@ -49,7 +49,7 @@ The `-a` option exports both named databases. Set `db_folder` to the new directo
 
 Zig can also be invoked directly. Zig is a programming language which also ships with a c compiler. In this project Zig is employed as an easy to use cross-compiler.
 
-A `build.zig` file is provided. Just call "zig build" to compile for your platform. On an M1 mac it gives the following:
+`build.zig` defines the build steps. The package manifest `build.zig.zon` records the Olaf version, minimum Zig version, packaged paths and pinned dependencies. Choose the algorithm at runtime through [Olaf configuration](configuration.md). On an Apple Silicon Mac, a native build looks like this.
 
 ```bash
 zig build

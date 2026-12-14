@@ -7,3 +7,45 @@ The configuration includes the location of the database and cache folders, the a
 To print the configuration in use, and which file it came from, use `olaf config`.
 
 The `olaf rest serve` commands use the `rest_` settings described in the [REST guide](rest.md). The `microphone` command uses two more settings: `microphone_input_format` (the `ffmpeg` input format) and `microphone_device` (the device passed to `ffmpeg -i`). Their defaults depend on the platform: `avfoundation` / `:default` on macOS and `alsa` / `default` on Linux.
+
+## How Olaf selects an algorithm
+
+Start with a minimal configuration in `~/.olaf/olaf_config.json`. Use a fresh index and cache when changing presets.
+
+```json
+{"preset":"robust"}
+```
+
+```text
+olaf_config.json or built-in defaults
+                |
+                v
+Zig resolvePreset
+  preset + explicit overrides -> validate supported combination
+                |
+                v
+Session.init -> C settings + extraction profile
+                |
+                v
+Session.run -> create runner, check database profile when present
+                |
+       +--------+---------+
+       |                  |
+       v                  v
+FFT stream processor    olaf_gabor_run
+  olaf-lite  pair         gabor-pair     pair
+  olaf       triplet      gabor-triplet  triplet
+       |                  robust         invariant triplet
+       |                     |
+       +----------+----------+
+                  |
+        store hashes or query
+```
+
+The preset supplies defaults for `spectral_backend`, `fingerprint_strategy` and `matching_strategy`. Explicit fields win. The CLI maps the resulting combination back to one of the [five supported presets](olaf-v4.md). For example, setting only `spectral_backend` to `gabor` keeps the default triplet and offset matcher, selecting `gabor-triplet`. Setting only `matching_strategy` to `affine` fails because it requires Gabor invariant triplets. Legacy `number_of_eps_per_fp` can select pairs or triplets when no preset or fingerprint strategy is supplied. Contradictory counts fail validation.
+
+The FFT path uses the peak count to select pairs or triplets. Both FFT presets and both conventional Gabor presets look for a consistent time offset. The robust path uses 36 bands per octave, stores up to two triplets per anchor and probes up to five per query anchor. It estimates time scale, offset and pitch shift. The CLI chooses the processing path before it feeds audio.
+
+The extraction profile hashes the settings used to build the index. Changing the indexed triplet count requires a separate index. Changing the query triplet count or score threshold can reuse it. Check the effective settings with `olaf config`. An FFT-only build (`zig build -Dgabor=false`) rejects Gabor sessions.
+
+For implementation details, see [preset resolution](../../targets/cli/olaf_cli_config.zig) and [session dispatch](../../targets/cli/olaf_cli_session.zig).
