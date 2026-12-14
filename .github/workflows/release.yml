@@ -73,7 +73,7 @@ jobs:
           fi
           # Example only: the loader never reads olaf_config.example.json.
           # Copy it to ~/.olaf/olaf_config.json to customise settings.
-          cp cli/olaf_config.example.json cli/olaf_config.schema.json src/LMDB-COPYRIGHT src/LMDB-LICENSE release/
+          cp targets/cli/olaf_config.example.json targets/cli/olaf_config.schema.json src/LMDB-COPYRIGHT src/LMDB-LICENSE release/
           cp LICENSE release/
           mkdir -p release/vendor/gbr
           cp src/gbr/LICENSE src/gbr/NOTICE release/vendor/gbr/

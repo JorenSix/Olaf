@@ -52,9 +52,9 @@ Olaf depends on two C libraries: a key-value store and an FFT library. LMDB [@lm
 To try Olaf yourself or adapt Olaf for your needs, the code and documentation of Olaf is hosted in a [publicly-available GitHub repository](https://github.com/JorenSix/Olaf). 
 
 [^1]: A script to measure memory use can be found here:   
-https://github.com/JorenSix/Olaf/blob/main/eval/olaf_memory_use.rb
+https://github.com/JorenSix/Olaf/blob/main/support/eval/olaf_memory_use.rb
 [^2]: Panako and Olaf implement similar algorithms, one in Java and the other in C. A direct comparison shows that Olaf is more than twice as fast as Panako:   
-https://github.com/JorenSix/Olaf/tree/main/eval
+https://github.com/JorenSix/Olaf/tree/main/support/eval
 
 
 # Acknowledgements

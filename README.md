@@ -132,7 +132,7 @@ zig build -Dtarget=x86_64-windows-gnu -Doptimize=small
 file zig-out/bin/olaf.exe # PE32+ executable (console) x86-64, for MS Windows
 ```
 
-Download [olaf.com](https://github.com/JorenSix/Olaf/releases/latest/download/olaf.com) for the experimental single-file CLI. On Unix, run `chmod +x olaf.com` and `./olaf.com help`. It caches the native CLI in `~/.olaf-ape/` and requires FFmpeg for audio decoding. See [Cosmopolitan builds](ape/README.md) for platforms and build instructions.
+Download [olaf.com](https://github.com/JorenSix/Olaf/releases/latest/download/olaf.com) for the experimental single-file CLI. On Unix, run `chmod +x olaf.com` and `./olaf.com help`. It caches the native CLI in `~/.olaf-ape/` and requires FFmpeg for audio decoding. See [Cosmopolitan builds](targets/ape/README.md) for platforms and build instructions.
 
 Zig also supports WebAssembly as a target platform. The browser module, with the memory db, is built with `zig build web` (see [Olaf in the browser](#olaf-in-the-browser)). Passing a WebAssembly target installs the same module:
 
@@ -165,11 +165,11 @@ For Compose, set `OLAF_MUSIC_DIR` to your collection's absolute host path and op
 
 ```bash
 export OLAF_MUSIC_DIR=/absolute/path/to/music
-docker compose run --rm olaf store /music/sample3.mp3
-docker compose run --rm olaf query /music/sample3.mp3
-docker compose run --rm olaf stats
+docker compose -f targets/docker/compose.yml run --rm olaf store /music/sample3.mp3
+docker compose -f targets/docker/compose.yml run --rm olaf query /music/sample3.mp3
+docker compose -f targets/docker/compose.yml run --rm olaf stats
 # Build locally instead:
-docker compose build
+docker compose -f targets/docker/compose.yml build
 ```
 
 For REST service access, publish the port and listen on all container interfaces:
@@ -183,21 +183,21 @@ The [container workflow](.github/workflows/docker.yml) builds and smoke-tests bo
 Build and check locally (requires the reference fixture from `zig build test`):
 
 ```bash
-docker build -t olaf:local .
-bash docker/smoke-test.sh olaf:local linux/arm64 "$PWD/dataset/ref" # or linux/amd64
-docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/jorensix/olaf:VERSION --push .
+docker build -f targets/docker/Dockerfile -t olaf:local .
+bash targets/docker/smoke-test.sh olaf:local linux/arm64 "$PWD/dataset/ref" # or linux/amd64
+docker buildx build -f targets/docker/Dockerfile --platform linux/amd64,linux/arm64 -t ghcr.io/jorensix/olaf:VERSION --push .
 ```
 
 ## Olaf in the browser
 
-Zig compiles Olaf to a small (about 75KB) WebAssembly module, `wasm/js/olaf.wasm`, without extra tooling. The module runs in an [AudioWorklet](https://developer.mozilla.org/en-US/docs/Web/API/AudioWorklet) which resamples the audio to 16kHz with [libsamplerate-js](https://github.com/aolsenjazz/libsamplerate-js) and reports matches to the page. A prebuilt module is included; to rebuild it and try the demos:
+Zig compiles Olaf to a small (about 75KB) WebAssembly module, `targets/wasm/js/olaf.wasm`, without extra tooling. The module runs in an [AudioWorklet](https://developer.mozilla.org/en-US/docs/Web/API/AudioWorklet) which resamples the audio to 16kHz with [libsamplerate-js](https://github.com/aolsenjazz/libsamplerate-js) and reports matches to the page. A prebuilt module is included; to rebuild it and try the demos:
 
 ```bash
-zig build web                        # writes wasm/js/olaf.wasm
+zig build web                        # writes targets/wasm/js/olaf.wasm
 python3 -m http.server               # serve the repository root
-open "http://localhost:8000/wasm/basic.html"       # match microphone input
-open "http://localhost:8000/wasm/spectrogram.html" # spectrogram with event points
-open "http://localhost:8000/wasm/test.html"        # automated test with a query from the test dataset
+open "http://localhost:8000/targets/wasm/basic.html"       # match microphone input
+open "http://localhost:8000/targets/wasm/spectrogram.html" # spectrogram with event points
+open "http://localhost:8000/targets/wasm/test.html"        # automated test with a query from the test dataset
 ```
 
 With [just](https://github.com/casey/just) installed, `just demo`, `just spectrogram` and `just test-page` build the module, serve the repository and open the page; `just` lists the other tasks (build, tests, benchmarks).
@@ -218,7 +218,7 @@ Drag to pan, scroll to zoom, or use the timeline controls. Click the plot to see
 Matched tracks share reference time. Unaligned tracks show their source times, and the colored bar above a matched spectrum marks the supporting query interval. Robust mode estimates both tempo and pitch factors. The frequency axis always shows the original frequencies, so a pitch shift remains visible. The inspector handles up to eight files, with ten minutes per file and twenty minutes of audio per session.
 
 
-`node wasm/olaf_wasm_test.mjs` runs the module outside the browser; `zig build test` includes it. Note that the web version does not use a key value store but a list of hashes stored in a header-file (`src/olaf_fp_ref_mem.h`). See below for more info.
+`node targets/wasm/olaf_wasm_test.mjs` runs the module outside the browser; `zig build test` includes it. Note that the web version does not use a key value store but a list of hashes stored in a header-file (`src/olaf_fp_ref_mem.h`). See below for more info.
 
 ## Embedded Olaf
 
@@ -466,9 +466,9 @@ Every response has the same shape, even when a single database answers. `results
   "summary": { "match_count": 1, "matches": [ { "endpoint": "local", "match_count": 104, "path": "song", ... } ] } }
 ```
 
-**Web page.** With `"rest_ui": true` in the configuration, `olaf rest serve` also serves a page at `/ui` (e.g. http://127.0.0.1:8920/ui). Drop an audio file there, or pick one, and the results page lists every match with its match count and shows the verified part in green on the query timeline. It plays the query and the selected match in sync from the start of the query, with a slider that fades from only the query to only the match. All audio is inside the page (MP3, base64), so nothing else is shared, but the page grows with the query length and the number of matches. Clips are cut with ffmpeg from the files the database records, so items stored with an explicit identifier (`--with-ids`, `/api/store`) are listed without audio. The page plays excerpts of the indexed audio to anyone who can reach the port, so it is off by default. It is not available on `olaf rest serve-lb`. The page lives in `cli/ui/` and plugs into the server as an optional extension.
+**Web page.** With `"rest_ui": true` in the configuration, `olaf rest serve` also serves a page at `/ui` (e.g. http://127.0.0.1:8920/ui). Drop an audio file there, or pick one, and the results page lists every match with its match count and shows the verified part in green on the query timeline. It plays the query and the selected match in sync from the start of the query, with a slider that fades from only the query to only the match. All audio is inside the page (MP3, base64), so nothing else is shared, but the page grows with the query length and the number of matches. Clips are cut with ffmpeg from the files the database records, so items stored with an explicit identifier (`--with-ids`, `/api/store`) are listed without audio. The page plays excerpts of the indexed audio to anyone who can reach the port, so it is off by default. It is not available on `olaf rest serve-lb`. The page lives in `targets/cli/ui/` and plugs into the server as an optional extension.
 
-**Live monitoring.** The same `rest_ui` setting enables `/ui_live`. Click **Start monitoring** to recognize microphone audio continuously and automatically play the reference in sync. The page sends rolling WAV windows (up to 15 seconds) via XMLHttpRequest every 2.5 seconds, giving matches from the newest five seconds priority. Reference clips cover five seconds before through 25 seconds after the matched current position, and are replaced with a short crossfade. Capture frame timestamps and a shared AudioContext clock compensate for request and decoding delays. Playback fades after ten seconds without recent confirmation. Both web pages omit matches shorter than 0.75 seconds. Microphone access requires HTTPS or localhost; headphones avoid feeding the reference playback back into the microphone. All live HTML, CSS, JavaScript, and AudioWorklet code lives in `cli/ui/olaf_ui_live.html`.
+**Live monitoring.** The same `rest_ui` setting enables `/ui_live`. Click **Start monitoring** to recognize microphone audio continuously and automatically play the reference in sync. The page sends rolling WAV windows (up to 15 seconds) via XMLHttpRequest every 2.5 seconds, giving matches from the newest five seconds priority. Reference clips cover five seconds before through 25 seconds after the matched current position, and are replaced with a short crossfade. Capture frame timestamps and a shared AudioContext clock compensate for request and decoding delays. Playback fades after ten seconds without recent confirmation. Both web pages omit matches shorter than 0.75 seconds. Microphone access requires HTTPS or localhost; headphones avoid feeding the reference playback back into the microphone. All live HTML, CSS, JavaScript, and AudioWorklet code lives in `targets/cli/ui/olaf_ui_live.html`.
 
 
 `olaf rest store`, `olaf rest query` and `olaf rest has` do the same work through a REST endpoint instead of the local database. They take the arguments of `olaf store`, `olaf query` and `olaf has` and print the same records and result rows, so scripts don't need to change. The endpoint is the URL given as the first argument, or else the `olaf rest serve` on `rest_listen` (default `http://127.0.0.1:8920`; a `0.0.0.0` address is reached on `127.0.0.1`). The client talks to that one endpoint. To use several databases, point it at an `olaf rest serve-lb`, which combines their results and returns at most `max_results` matches per query, as one database would.
@@ -484,7 +484,7 @@ A failed endpoint has `error` instead of `data`. A rejected request, such as a m
 
 ## Configuring Olaf
 
-Olaf reads its configuration at runtime from a JSON file: `~/.olaf/olaf_config.json`, or else `olaf_config.json` next to the `olaf` executable. Without either file the built-in defaults are used. `cli/olaf_config.example.json` is an annotated starting point and `cli/olaf_config.schema.json` describes every setting, its type, default and bounds (editors can use it for completion and validation). An unknown key is reported as a warning, a value of the wrong type or out of range is an error.
+Olaf reads its configuration at runtime from a JSON file: `~/.olaf/olaf_config.json`, or else `olaf_config.json` next to the `olaf` executable. Without either file the built-in defaults are used. `targets/cli/olaf_config.example.json` is an annotated starting point and `targets/cli/olaf_config.schema.json` describes every setting, its type, default and bounds (editors can use it for completion and validation). An unknown key is reported as a warning, a value of the wrong type or out of range is an error.
 
 The configuration includes the location of the database and cache folders, the accepted audio file extensions, the amount of fingerprints extracted, matching parameters, ... Changing the fingerprint extraction settings (for example `target_sample_rate`) makes an existing index incompatible with new queries: re-index after such a change.
 
@@ -496,7 +496,7 @@ The `olaf rest serve` commands use the `rest_` settings described [above](#rest-
 
 The tests check **whether Olaf works**. The evaluation verifies **how well** Olaf works. The benchmark checks **how fast** Olaf works and how it deals with scalability.
 
-[More details on testing, evaluating and benchmarking Olaf](./eval) can be found in the separate page. There information on memory use can be found together with a comparison against Panako.
+[More details on testing, evaluating and benchmarking Olaf](./support/eval) can be found in the separate page. There information on memory use can be found together with a comparison against Panako.
 
 ### Testing Olaf
 
@@ -516,18 +516,18 @@ Less interesting are the unit tests, these are mainly of interest for developing
 In the `eval` folder there is a recognition benchmark which takes a folder as input, indexes a fraction of it and evaluates queries, optionally with several modifications. [SoX](https://sox.sourceforge.net/) needs to be available on the system for the distortions to work.
 
 ```bash
-python3 eval/olaf_recognition_benchmark.py /folder/with/music
+python3 support/eval/olaf_recognition_benchmark.py /folder/with/music
 ```
 
 ### Benchmarking Olaf
 
-With the script a folder of audio files is stored and it is registered how long it takes to store 64, 128, 256, 512,... files. If run with the [FMA full](https://github.com/mdeff/fma) dataset a total of more than 200 days of audio are stored at a rate of just under 2000 times real-time with a 96 CPU-core system. An interpretation of the graph is that indexing remains linear on larger datasets. At every doubling of the database the [query performance](./eval/olaf_benchmark/olaf_benchmark_query.svg) is also checked. Run the benchmark yourself:
+With the script a folder of audio files is stored and it is registered how long it takes to store 64, 128, 256, 512,... files. If run with the [FMA full](https://github.com/mdeff/fma) dataset a total of more than 200 days of audio are stored at a rate of just under 2000 times real-time with a 96 CPU-core system. An interpretation of the graph is that indexing remains linear on larger datasets. At every doubling of the database the [query performance](./support/eval/olaf_benchmark/olaf_benchmark_query.svg) is also checked. Run the benchmark yourself:
 
 ```bash
-python3 eval/olaf_benchmark/olaf_benchmark.py /folder/with/music
+python3 support/eval/olaf_benchmark/olaf_benchmark.py /folder/with/music
 ```
 
-![Olaf indexing](./eval/olaf_benchmark/olaf_benchmark.svg)
+![Olaf indexing](./support/eval/olaf_benchmark/olaf_benchmark.svg)
 
 ## Contribute to Olaf
 

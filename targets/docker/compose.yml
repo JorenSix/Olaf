@@ -1,0 +1,13 @@
+name: olaf
+services:
+  olaf:
+    image: ${OLAF_IMAGE:-ghcr.io/jorensix/olaf:latest}
+    build:
+      context: ../..
+      dockerfile: targets/docker/Dockerfile
+    volumes:
+      - olaf-data:/data
+      - ${OLAF_MUSIC_DIR:-../..}:/music:ro
+    working_dir: /music
+volumes:
+  olaf-data:

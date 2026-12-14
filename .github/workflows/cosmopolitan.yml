@@ -29,7 +29,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg
           ffmpeg -loglevel error -f lavfi -i 'anoisesrc=r=16000:d=25:seed=123' -f f32le "$RUNNER_TEMP/test.raw"
-          bash ape/smoke.sh zig-out "$RUNNER_TEMP/test.raw"
+          bash targets/ape/smoke.sh zig-out "$RUNNER_TEMP/test.raw"
           ffmpeg -loglevel error -f f32le -ar 16000 -ac 1 -i "$RUNNER_TEMP/test.raw" "$RUNNER_TEMP/test.wav"
           export HOME="$RUNNER_TEMP/cli-home"
           mkdir -p "$HOME"
@@ -38,7 +38,7 @@ jobs:
           grep -q 'test.wav' "$RUNNER_TEMP/results.csv"
       - name: Package archives with executable modes and hidden ARM library
         run: |
-          tar -czf olaf_cli-cosmopolitan.tar.gz -C zig-out/bin olaf.com -C "$GITHUB_WORKSPACE/cli" olaf_config.example.json olaf_config.schema.json -C "$GITHUB_WORKSPACE/src" LMDB-COPYRIGHT LMDB-LICENSE -C "$GITHUB_WORKSPACE" LICENSE src/gbr/LICENSE src/gbr/NOTICE
+          tar -czf olaf_cli-cosmopolitan.tar.gz -C zig-out/bin olaf.com -C "$GITHUB_WORKSPACE/targets/cli" olaf_config.example.json olaf_config.schema.json -C "$GITHUB_WORKSPACE/src" LMDB-COPYRIGHT LMDB-LICENSE -C "$GITHUB_WORKSPACE" LICENSE src/gbr/LICENSE src/gbr/NOTICE
           tar -czf libolaf-cosmopolitan.tar.gz -C zig-out cosmo -C "$GITHUB_WORKSPACE/src" LMDB-COPYRIGHT LMDB-LICENSE -C "$GITHUB_WORKSPACE" LICENSE src/gbr/LICENSE src/gbr/NOTICE
           unzip -p zig-out/bin/olaf.com payload/openbsd-x86_64 > "$RUNNER_TEMP/olaf"
           chmod +x "$RUNNER_TEMP/olaf"

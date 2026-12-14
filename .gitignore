@@ -1,4 +1,4 @@
-tests/olaf_test_db/*
+support/test/olaf_test_db/*
 .DS_Store
 bin/*
 *.o
@@ -12,7 +12,7 @@ zig-out/*
 zig-cache/*
 src/zig-cache/*
 sample*
-eval/dataset/*
+support/eval/dataset/*
 dataset/
 
 olaf_cffi*
@@ -39,3 +39,4 @@ zig-cache/
 .claude/scheduled_tasks.lock
 .claude/settings.local.json
 
+support/test/test_home_*/

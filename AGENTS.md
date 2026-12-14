@@ -34,7 +34,7 @@ zig build -Dcore=true                # Build core C library only
 zig build -Doptimize=small   # Optimized build
 zig build run -- [args]              # Build and run with arguments
 zig build -Dtarget=x86_64-windows-gnu  # Cross-compile for Windows
-zig build web                        # Build the browser module into wasm/js/olaf.wasm
+zig build web                        # Build the browser module into targets/wasm/js/olaf.wasm
 ```
 
 **When modifying build logic**: The Zig build is the modern approach and should be preferred for new features.
@@ -77,33 +77,33 @@ Three implementations exist depending on target platform:
   - Used for ESP32 and similar microcontrollers with limited resources
 
 - **WASM** (`olaf_wasm.c`): Similar to memory version, runs in browsers
-  - Built with `zig build web` as a WASI reactor (`wasm/js/olaf.wasm`); it exports `olaf_fingerprint_match` and imports the match callback from JavaScript
-  - `wasm/js/olaf_wasm.js` loads it (shared by the AudioWorklet `olaf_processor.js` and the node test `wasm/olaf_wasm_test.mjs`); `wasm/js/olaf.js` creates the worklet node. Demos: `wasm/basic.html` (matching), `wasm/spectrogram.html` (WebGL spectrogram of Olaf's own spectra with event points, `wasm/js/olaf_spectrogram.js`), `wasm/test.html` (automated)
+  - Built with `zig build web` as a WASI reactor (`targets/wasm/js/olaf.wasm`); it exports `olaf_fingerprint_match` and imports the match callback from JavaScript
+  - `targets/wasm/js/olaf_wasm.js` loads it (shared by the AudioWorklet `olaf_processor.js` and the node test `targets/wasm/olaf_wasm_test.mjs`); `targets/wasm/js/olaf.js` creates the worklet node. Demos: `targets/wasm/basic.html` (matching), `targets/wasm/spectrogram.html` (WebGL spectrogram of Olaf's own spectra with event points, `targets/wasm/js/olaf_spectrogram.js`), `targets/wasm/test.html` (automated)
   - Integrates with Web Audio API for microphone/file input
   - Fingerprints pre-compiled into WASM module
 
 ### CLI Interface (Zig)
 
-The CLI is implemented in Zig (`cli/olaf_cli.zig`) and calls the public C core API directly (no C glue code; `src/` is never modified by the CLI):
+The CLI is implemented in Zig (`targets/cli/olaf_cli.zig`) and calls the public C core API directly (no C glue code; `src/` is never modified by the CLI):
 
-- `olaf_cli_core.zig`: imports the C bindings generated from `cli/olaf_bindings.h`; maps the CLI config to `Olaf_Config` (one field table)
+- `olaf_cli_core.zig`: imports the C bindings generated from `targets/cli/olaf_bindings.h`; maps the CLI config to `Olaf_Config` (one field table)
 - `olaf_cli_session.zig`: the single runner/stream-processor lifecycle (`Session.run`), the store/query/delete/cache operations, the Zig result callback, and read-only DB access (`ReadDb`)
 - `olaf_cli_output.zig`: every printed record (store summaries, skip records, query CSV rows and JSON) and the CSV/JSON escaping
 - `olaf_cli_threading.zig`: `forEachParallel` (the one executor for all per-file work), `TempRaw` (temp raw audio via ffmpeg) and `fragments`
-- Command structure: Modular commands in `cli/olaf_cli_commands/`; each exports a `CommandInfo` struct and `execute` function
+- Command structure: Modular commands in `targets/cli/olaf_cli_commands/`; each exports a `CommandInfo` struct and `execute` function
 - Configuration: JSON-based (`olaf_config.json`), checked in home dir first; loaded and printed by reflection over the `Config` struct
-- REST API: `cli/rest/` is a separate Zig module (`olaf_rest`, std only: HTTP server, parameters, response envelope, load balancer `LbBackend`) imported by the CLI; `cli/olaf_cli_rest_backend.zig` implements its `Backend` interface on the session layer, and the `olaf rest` command group (`olaf_cli_cmd_rest.zig` with the subcommands `serve`, `serve-lb`, `store`, `query` in `olaf_cli_cmd_rest_*.zig`, the clients in `cli/olaf_cli_rest_client.zig`) uses it. Keep `cli/rest/` free of CLI and core imports
-- Web UI (optional extra): `cli/ui/olaf_ui.zig` with its two self-contained pages `olaf_ui_upload.html` and `olaf_ui_results.html` (inline CSS/JS; the results page gets its data, including base64 MP3 clips cut by ffmpeg, through a placeholder). It plugs into `olaf rest serve` as a `rest.server.Extension` when `rest_ui` is true and imports only std and `olaf_rest`; keep UI code in `cli/ui/`
+- REST API: `targets/cli/rest/` is a separate Zig module (`olaf_rest`, std only: HTTP server, parameters, response envelope, load balancer `LbBackend`) imported by the CLI; `targets/cli/olaf_cli_rest_backend.zig` implements its `Backend` interface on the session layer, and the `olaf rest` command group (`olaf_cli_cmd_rest.zig` with the subcommands `serve`, `serve-lb`, `store`, `query` in `olaf_cli_cmd_rest_*.zig`, the clients in `targets/cli/olaf_cli_rest_client.zig`) uses it. Keep `targets/cli/rest/` free of CLI and core imports
+- Web UI (optional extra): `targets/cli/ui/olaf_ui.zig` with its two self-contained pages `olaf_ui_upload.html` and `olaf_ui_results.html` (inline CSS/JS; the results page gets its data, including base64 MP3 clips cut by ffmpeg, through a placeholder). It plugs into `olaf rest serve` as a `rest.server.Extension` when `rest_ui` is true and imports only std and `olaf_rest`; keep UI code in `targets/cli/ui/`
 
 ### Python Wrapper (CFFI)
 
-Located in `python-wrapper/`, provides high-level Python API using CFFI:
+Located in `targets/python-wrapper/`, provides high-level Python API using CFFI:
 
 **Setup**:
 ```bash
 make lib                                     # Build libolaf.so
-pip install ./python-wrapper                  # or: uv sync --project python-wrapper
-python python-wrapper/setup.py              # Build CFFI wrapper
+pip install ./targets/python-wrapper                  # or: uv sync --project targets/python-wrapper
+python targets/python-wrapper/setup.py              # Build CFFI wrapper
 export LD_LIBRARY_PATH=$(pwd)/bin           # Set library path
 ```
 
@@ -126,7 +126,7 @@ Accepts filenames or numpy arrays (mono audio @ 16kHz sample rate).
 - **Important**: Changes to these make existing databases incompatible with new queries
 - Multiple preset configs: `olaf_config_default()`, `olaf_config_esp_32()`, `olaf_config_mem()`, `olaf_config_test()`
 
-**Runtime config** (Zig CLI): Operational settings in `olaf_config.json` (annotated example: `cli/olaf_config.example.json`, schema: `cli/olaf_config.schema.json`)
+**Runtime config** (Zig CLI): Operational settings in `olaf_config.json` (annotated example: `targets/cli/olaf_config.example.json`, schema: `targets/cli/olaf_config.schema.json`)
 - Database/cache paths (default: `~/.olaf/db/`, `~/.olaf/cache/`)
 - Audio file extensions allowlist
 - Query fragmentation settings
@@ -141,11 +141,11 @@ zig build test              # Run all Zig unit tests
 ```
 
 The Zig test suite (`build.zig` test step) runs:
-- `tests/olaf_unit_tests.zig`: C core components (config, deque, reader)
-- `tests/olaf_functional_tests.zig`: the real `olaf` binary in an isolated HOME, one test per command/behaviour, via a `Fixture` helper; plus the output snapshot `tests/golden/output_snapshot.txt` (skipped outside the environment it was generated in; regenerate with `OLAF_UPDATE_GOLDEN=1 zig build test`)
-- `cli/olaf_cli_session.zig`, `cli/olaf_cli_threading.zig` (and the modules they import): unit tests of the CLI layer, e.g. config/schema consistency and store equivalence
-- `tests/dataset_download.zig`: downloads the test dataset
-- the functional tests also run the browser module (built by the `web` step) in node via `wasm/olaf_wasm_test.mjs`
+- `support/test/olaf_unit_tests.zig`: C core components (config, deque, reader)
+- `support/test/olaf_functional_tests.zig`: the real `olaf` binary in an isolated HOME, one test per command/behaviour, via a `Fixture` helper; plus the output snapshot `support/test/golden/output_snapshot.txt` (skipped outside the environment it was generated in; regenerate with `OLAF_UPDATE_GOLDEN=1 zig build test`)
+- `targets/cli/olaf_cli_session.zig`, `targets/cli/olaf_cli_threading.zig` (and the modules they import): unit tests of the CLI layer, e.g. config/schema consistency and store equivalence
+- `support/test/dataset_download.zig`: downloads the test dataset
+- the functional tests also run the browser module (built by the `web` step) in node via `targets/wasm/olaf_wasm_test.mjs`
 
 Tests automatically skip when dependencies (ffmpeg, node, test files) are unavailable.
 
@@ -155,42 +155,42 @@ make test                   # Build C unit tests
 ./bin/olaf_tests            # Run C unit tests
 ```
 
-Legacy C tests in `tests/olaf_tests.c` test deque, max filter, and reader components.
+Legacy C tests in `support/test/olaf_tests.c` test deque, max filter, and reader components.
 
 ### Evaluation & Benchmarking
 ```bash
 # Recognition benchmark (indexes a fraction, queries random cuts; requires
 # ffmpeg/ffprobe, optionally SoX for distortions). The test dataset is
 # downloaded automatically by `zig build test`.
-python3 eval/olaf_recognition_benchmark.py /folder/with/music
+python3 support/eval/olaf_recognition_benchmark.py /folder/with/music
 
 # Benchmark indexing and query throughput (requires only olaf + ffmpeg)
-python3 eval/olaf_benchmark/olaf_benchmark.py /folder/with/music
+python3 support/eval/olaf_benchmark/olaf_benchmark.py /folder/with/music
 ```
 
 ### Remaining Ruby (to be ported in later iterations)
-A small tail of Ruby remains in `eval/` and still requires a Ruby interpreter:
+A small tail of Ruby remains in `support/eval/` and still requires a Ruby interpreter:
 ```bash
 # Olaf vs Panako timing comparison (requires panako installed)
-ruby eval/olaf_vs_panako.rb /folder/with/music
+ruby support/eval/olaf_vs_panako.rb /folder/with/music
 
 # Query memory profiler (requires `make mem` build + macOS /usr/bin/time -l)
-ruby eval/olaf_memory_use.rb /folder/with/music
+ruby support/eval/olaf_memory_use.rb /folder/with/music
 ```
 
 CSV result-line utilities (sort/filter/merge/check) have been ported to Python:
 ```bash
-cat result_output.csv | python3 eval/olaf_result_utils.py sort
+cat result_output.csv | python3 support/eval/olaf_result_utils.py sort
 ```
 
 ## Development Notes
 
 ### When Adding New Commands
 
-1. Create new file in `cli/olaf_cli_commands/olaf_cli_cmd_[name].zig`
-2. Export `CommandInfo` struct with name, description (plain prose), help (the usage synopsis), options (`types.Option` name/text pairs for the help table), flags and needs_audio_files; `olaf help` wraps it all to the terminal width (`cli/olaf_cli_help.zig`)
+1. Create new file in `targets/cli/olaf_cli_commands/olaf_cli_cmd_[name].zig`
+2. Export `CommandInfo` struct with name, description (plain prose), help (the usage synopsis), options (`types.Option` name/text pairs for the help table), flags and needs_audio_files; `olaf help` wraps it all to the terminal width (`targets/cli/olaf_cli_help.zig`)
 3. Implement `execute(allocator: std.mem.Allocator, args: *types.Args) !void`
-4. Register in `cli/olaf_cli.zig` commands array
+4. Register in `targets/cli/olaf_cli.zig` commands array
 
 ### When Modifying Core Algorithm
 
@@ -201,7 +201,7 @@ cat result_output.csv | python3 eval/olaf_result_utils.py sort
 
 ### Embedded Development
 
-For ESP32/embedded targets:
+For targets/ESP32/embedded targets:
 1. Build memory version: `make mem`
 2. Generate header file index:
    ```bash
@@ -224,12 +224,12 @@ Zig makes cross-compilation trivial:
 
 Build and run in Docker container (Alpine Linux based):
 ```bash
-docker build -t olaf:1.0 .
+docker build -f targets/docker/Dockerfile -t olaf:1.0 .
 docker run -v $HOME/.olaf/docker_dbs:/root/.olaf -v $PWD:/root/audio olaf:1.0 olaf store audio.mp3
 
 # Or with docker compose
-docker compose run olaf olaf store dataset/ref/*
-docker compose run olaf olaf query dataset/queries/*
+docker compose -f targets/docker/compose.yml run olaf store dataset/ref/*
+docker compose -f targets/docker/compose.yml run olaf query dataset/queries/*
 ```
 
 ## Common Patterns
@@ -266,11 +266,11 @@ The C code uses OOP-inspired patterns:
 - `src/mdb.c`, `src/midl.c`: LMDB implementation (embedded)
 
 **CLI and Wrappers**:
-- `cli/olaf_cli.zig`: Main CLI entry point
-- `cli/olaf_cli_session.zig`, `cli/olaf_cli_core.zig`: Zig layer over the C core
-- `cli/rest/olaf_rest.zig`: REST API server and load balancer (`olaf rest serve`, `olaf rest serve-lb`)
-- `python-wrapper/olaf.py`: Python CFFI wrapper
-- `python-wrapper/setup.py`: CFFI build script
+- `targets/cli/olaf_cli.zig`: Main CLI entry point
+- `targets/cli/olaf_cli_session.zig`, `targets/cli/olaf_cli_core.zig`: Zig layer over the C core
+- `targets/cli/rest/olaf_rest.zig`: REST API server and load balancer (`olaf rest serve`, `olaf rest serve-lb`)
+- `targets/python-wrapper/olaf.py`: Python CFFI wrapper
+- `targets/python-wrapper/setup.py`: CFFI build script
 
 **Build System**:
 - `build.zig`: Zig build configuration (preferred for new features)
@@ -284,8 +284,8 @@ The C code uses OOP-inspired patterns:
 - **ffmpeg**: External tool for audio decode/resample (not linked, invoked as subprocess)
 - **Python 3**: For evaluation/benchmark scripts (stdlib only, desktop only)
 - **Ruby**: Only for the remaining un-ported eval scripts (`olaf_vs_panako.rb`, `olaf_memory_use.rb`); being phased out
-- **libsamplerate-js**: Audio resampling for browser version (MIT/BSD license), vendored as `wasm/js/libsamplerate.worklet.js`
-- **Node.js**: Optional, runs the browser module test (`wasm/olaf_wasm_test.mjs`)
+- **libsamplerate-js**: Audio resampling for browser version (MIT/BSD license), vendored as `targets/wasm/js/libsamplerate.worklet.js`
+- **Node.js**: Optional, runs the browser module test (`targets/wasm/olaf_wasm_test.mjs`)
 
 ## Patent Notice
 

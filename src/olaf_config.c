@@ -118,7 +118,7 @@ Olaf_Config* olaf_config_test(void){
 		free((void*)config->dbFolder);
 	}
 
-	const char* dbDir = "tests/olaf_test_db";
+	const char* dbDir = "support/test/olaf_test_db";
 	config->dbFolder = strdup(dbDir);
 	if(config->dbFolder == NULL){ free(config); errno = ENOMEM; return NULL; }
 

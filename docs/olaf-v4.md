@@ -58,7 +58,7 @@ Both Gabor paths use mono 16 kHz audio, an 8 ms hop (128 samples), a 440 Hz refe
 | Time filter | 24 | 32 |
 | Minimum peak power | 0.0001 | 0.00001 |
 
-The [full robust configuration](../eval/robustness/rc.json) stores up to two triplets per anchor and probes up to five at query time. Changing `robust_index_triplets`, resolution or peak filters requires a fresh database and cache. Adjust `robust_query_triplets`, `robust_lookup`, `min_match_count` or `min_score` without rebuilding.
+The [full robust configuration](../support/eval/robustness/rc.json) stores up to two triplets per anchor and probes up to five at query time. Changing `robust_index_triplets`, resolution or peak filters requires a fresh database and cache. Adjust `robust_query_triplets`, `robust_lookup`, `min_match_count` or `min_score` without rebuilding.
 
 The invariant key groups two relative frequency displacements and a normalized time ratio above the anchor band and span. Adaptive LMDB lookup first searches nearby time ratios and widens the search to adjacent frequency shapes when few occurrences return. The matcher checks all three points and refines an affine model from distinct anchor frames. A repeated passage can produce two plausible offsets. Check `ambiguous` and `alternative_reference_offset` when locating excerpts.
 
@@ -78,24 +78,24 @@ The 36-band `robust` profile identified and localized **2,398 of 2,700** queries
 
 ![Median and p95 query latency by index size, with counts of false accepts](v4-query-scaling.svg)
 
-At 5,000 references (333 hours of audio), the index used **1.84 GB** and processed **5.31 queries/s** with a **284 ms p95**. The matcher accepted **3 of 1,000** withheld queries (0.30%, one-sided 95% upper bound 0.77%). These results describe the separate four-minute benchmark. A reserved 40-second cohort was excluded during source-overlap screening before querying. See the [benchmark guide](../eval/robustness/README.md) for reproduction.
+At 5,000 references (333 hours of audio), the index used **1.84 GB** and processed **5.31 queries/s** with a **284 ms p95**. The matcher accepted **3 of 1,000** withheld queries (0.30%, one-sided 95% upper bound 0.77%). These results describe the separate four-minute benchmark. A reserved 40-second cohort was excluded during source-overlap screening before querying. See the [benchmark guide](../support/eval/robustness/README.md) for reproduction.
 
 ### Physical playback
 
 ![Localized recognition counts for digital and microphone queries](v4-physical-playback.svg)
 
-The same 142 indexed takes included unchanged and digitally modified audio. `robust` localized **116/142** digital stimuli and **51/142** microphone recordings. The default `olaf` localized **25/142** and **18/142**, respectively, in this mixed set. The playback run used a MacBook microphone and mostly a quiet external speaker. Of 38 withheld acoustic takes, `robust` accepted zero and `olaf` accepted two. Several takes shared source material, so these counts describe the capture set. See the [capture guide](../eval/robustness/OTA_MAC.md).
+The same 142 indexed takes included unchanged and digitally modified audio. `robust` localized **116/142** digital stimuli and **51/142** microphone recordings. The default `olaf` localized **25/142** and **18/142**, respectively, in this mixed set. The playback run used a MacBook microphone and mostly a quiet external speaker. Of 38 withheld acoustic takes, `robust` accepted zero and `olaf` accepted two. Several takes shared source material, so these counts describe the capture set. See the [capture guide](../support/eval/robustness/OTA_MAC.md).
 
 ## Verification
 
 ```sh
 zig build test --summary all
 zig build -Doptimize=ReleaseFast
-python3 tests/fft_baseline.py zig-out/bin/olaf
-python3 tests/run_v4_tests.py --sanitize
-python3 -B tests/diagnostics.py zig-out/bin/olaf
-python3 tests/olaf_v4_smoke.py zig-out/bin/olaf
-python3 -B -m unittest discover -s eval/robustness/tests
+python3 support/test/fft_baseline.py zig-out/bin/olaf
+python3 support/test/run_v4_tests.py --sanitize
+python3 -B support/test/diagnostics.py zig-out/bin/olaf
+python3 support/test/olaf_v4_smoke.py zig-out/bin/olaf
+python3 -B -m unittest discover -s support/eval/robustness/tests
 ```
 
 The CLI smoke test uses the Olaf test dataset and requires FFmpeg with Rubber Band. Pass `--transform-ffmpeg /path/to/ffmpeg` if a separate build provides the filter.
