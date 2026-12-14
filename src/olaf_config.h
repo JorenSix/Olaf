@@ -94,6 +94,9 @@
 		/**Frequency bins below this value are not used in ep extraction.*/
 		int minFrequencyBin;
 
+		/** Inclusive FFT upper bin for both peak selection and neighborhood maxima. */
+		int maxFrequencyBin;
+
 		/**the amount each event point is reused*/
 		int maxEventPointUsages;
 

@@ -362,7 +362,7 @@ const QueryExpectation = struct {
     expected_ref: []const u8,
     /// Expected start second of the match in the *reference* track.
     expected_ref_start: f32,
-    /// Expected match duration in seconds.
+    /// Span of matching anchors, which can be shorter than the source excerpt.
     expected_duration: f32,
     /// Per-entry tolerance (seconds) for ref_start and duration. Most entries
     /// are tight (0.2s); raise it for queries that legitimately drift more.
@@ -376,15 +376,15 @@ const QueryExpectation = struct {
 const QUERY_EXPECTATIONS = [_]QueryExpectation{
     .{ .query_file = "dataset/queries/1051039_34s-54s.mp3", .expected_ref = "dataset/ref/1051039.mp3", .expected_ref_start = 34.0, .expected_duration = 20.0, .tolerance_s = 2.5 },
     .{ .query_file = "dataset/queries/1071559_60s-80s.mp3", .expected_ref = "dataset/ref/1071559.mp3", .expected_ref_start = 60.0, .expected_duration = 20.0, .tolerance_s = 2.5 },
-    .{ .query_file = "dataset/queries/1075784_78s-98s.mp3", .expected_ref = "dataset/ref/1075784.mp3", .expected_ref_start = 78.0, .expected_duration = 20.0, .tolerance_s = 1.0 },
+    .{ .query_file = "dataset/queries/1075784_78s-98s.mp3", .expected_ref = "dataset/ref/1075784.mp3", .expected_ref_start = 78.0, .expected_duration = 18.92, .tolerance_s = 1.0 },
     .{ .query_file = "dataset/queries/11266_69s-89s.mp3", .expected_ref = "dataset/ref/11266.mp3", .expected_ref_start = 69.0, .expected_duration = 20.0, .tolerance_s = 3.5 },
     .{ .query_file = "dataset/queries/147199_115s-135s.mp3", .expected_ref = "dataset/ref/147199.mp3", .expected_ref_start = 115.0, .expected_duration = 20.0, .tolerance_s = 1.5 },
     .{ .query_file = "dataset/queries/173050_86s-106s.mp3", .expected_ref = "dataset/ref/173050.mp3", .expected_ref_start = 86.0, .expected_duration = 20.0, .tolerance_s = 2.5 },
-    .{ .query_file = "dataset/queries/189211_60s-80s.mp3", .expected_ref = "dataset/ref/189211.mp3", .expected_ref_start = 60.0, .expected_duration = 20.0, .tolerance_s = 1.0 },
+    .{ .query_file = "dataset/queries/189211_60s-80s.mp3", .expected_ref = "dataset/ref/189211.mp3", .expected_ref_start = 60.0, .expected_duration = 18.68, .tolerance_s = 1.0 },
     .{ .query_file = "dataset/queries/295781_88s-108s.mp3", .expected_ref = "dataset/ref/295781.mp3", .expected_ref_start = 88.0, .expected_duration = 20.0 },
-    .{ .query_file = "dataset/queries/297888_45s-65s.mp3", .expected_ref = "dataset/ref/297888.mp3", .expected_ref_start = 45.0, .expected_duration = 20.0, .tolerance_s = 1.5 },
+    .{ .query_file = "dataset/queries/297888_45s-65s.mp3", .expected_ref = "dataset/ref/297888.mp3", .expected_ref_start = 45.0, .expected_duration = 15.128, .tolerance_s = 1.5 },
     .{ .query_file = "dataset/queries/612409_73s-93s.mp3", .expected_ref = "dataset/ref/612409.mp3", .expected_ref_start = 73.0, .expected_duration = 20.0, .tolerance_s = 2.5 },
-    .{ .query_file = "dataset/queries/852601_43s-63s.mp3", .expected_ref = "dataset/ref/852601.mp3", .expected_ref_start = 43.0, .expected_duration = 20.0, .tolerance_s = 1.0 },
+    .{ .query_file = "dataset/queries/852601_43s-63s.mp3", .expected_ref = "dataset/ref/852601.mp3", .expected_ref_start = 43.0, .expected_duration = 18.448, .tolerance_s = 1.0 },
 };
 
 const REF_FILES_FOR_QUERY = [_][]const u8{
@@ -519,6 +519,8 @@ test "functional: query against stored references" {
             return error.WrongReferenceMatched;
         }
 
+        // The aligned offset should stay accurate even if edge anchors change.
+        try testing.expect(@abs(top.ref_start - top.query_start - exp.expected_ref_start) <= 0.1);
         if (@abs(top.ref_start - exp.expected_ref_start) > exp.tolerance_s) {
             std.debug.print("\n{s}: ref_start {d:.2} not within {d:.2}s of expected {d:.2}\n", .{ exp.query_file, top.ref_start, exp.tolerance_s, exp.expected_ref_start });
             return error.RefStartOutOfTolerance;
@@ -1931,7 +1933,19 @@ test "functional: store_cached reports a malformed cache file and stores the res
     defer allocator.free(tdb);
     const meta = try std.fmt.allocPrint(allocator, "{s}/1.meta", .{env.cache_dir});
     defer allocator.free(meta);
-    for ([_][2][]const u8{ .{ tdb, "fp_hash, t1\nnot-a-number, x\n" }, .{ meta, "path=corrupt\nduration=1.0\nfingerprints=1\n" } }) |pair| {
+    var dir = try Io.Dir.cwd().openDir(io, env.cache_dir, .{ .iterate = true });
+    defer dir.close(io);
+    var iter = dir.iterate();
+    const valid = while (try iter.next(io)) |entry| {
+        if (std.mem.endsWith(u8, entry.name, ".meta"))
+            break try dir.readFileAlloc(io, entry.name, allocator, .limited(4096));
+    } else return error.MissingCacheMeta;
+    defer allocator.free(valid);
+    const profile = std.mem.sliceTo(valid, '\n');
+    try testing.expect(std.mem.startsWith(u8, profile, "profile="));
+    const corrupt = try std.fmt.allocPrint(allocator, "{s}\npath=corrupt\nduration=1.0\nfingerprints=1\n", .{profile});
+    defer allocator.free(corrupt);
+    for ([_][2][]const u8{ .{ tdb, "fp_hash, t1\nnot-a-number, x\n" }, .{ meta, corrupt } }) |pair| {
         const f = try Io.Dir.cwd().createFile(io, pair[0], .{});
         defer f.close(io);
         try f.writeStreamingAll(io, pair[1]);

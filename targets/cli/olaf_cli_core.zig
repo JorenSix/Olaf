@@ -76,6 +76,7 @@ const c_fields = .{
     .{ "min_event_point_magnitude", "minEventPointMagnitude" },
     .{ "max_event_point_usages", "maxEventPointUsages" },
     .{ "min_frequency_bin", "minFrequencyBin" },
+    .{ "max_frequency_bin", "maxFrequencyBin" },
     .{ "verbose", "verbose" },
     // Fingerprints
     .{ "number_of_eps_per_fp", "numberOfEPsPerFP" },
@@ -168,7 +169,7 @@ test "Zig and C configuration safety rules agree" {
     try std.testing.expectEqual(@as(usize, 9 * @sizeOf(c_int)), @sizeOf(c.struct_fingerprint));
     const ptr = c.olaf_config_default() orelse return error.OutOfMemory;
     defer c.olaf_config_destroy(ptr);
-    inline for (.{ .{ "audio_block_size", 2048 }, .{ "audio_step_size", 0 }, .{ "bytes_per_audio_sample", 8 }, .{ "max_results", 0 }, .{ "number_of_eps_per_fp", 4 }, .{ "filter_size_time", 1 }, .{ "event_point_threshold", 60 }, .{ "min_frequency_bin", 512 }, .{ "min_time_distance", 34 }, .{ "min_freq_distance", 129 }, .{ "max_event_point_usages", std.math.maxInt(c_int) } }) |pair| {
+    inline for (.{ .{ "audio_block_size", 2048 }, .{ "audio_step_size", 0 }, .{ "bytes_per_audio_sample", 8 }, .{ "max_results", 0 }, .{ "number_of_eps_per_fp", 4 }, .{ "filter_size_time", 1 }, .{ "event_point_threshold", 60 }, .{ "min_frequency_bin", 512 }, .{ "max_frequency_bin", 512 }, .{ "min_frequency_bin", 471 }, .{ "min_time_distance", 34 }, .{ "min_freq_distance", 129 }, .{ "max_event_point_usages", std.math.maxInt(c_int) } }) |pair| {
         var config = olaf_cli_config.Config{};
         @field(config, pair[0]) = pair[1];
         copyConfig(&config, ptr);

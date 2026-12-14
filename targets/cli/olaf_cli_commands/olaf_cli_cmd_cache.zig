@@ -103,7 +103,7 @@ fn cacheAudioFile(
         defer allocator.free(meta.identifier);
         if (meta.profile) |profile| {
             if (!std.mem.eql(u8, &profile, &olaf_cli_session.extractionProfile(config))) return error.ExtractionProfileMismatch;
-        } else if (std.mem.eql(u8, config.spectral_backend, "gabor")) return error.ExtractionProfileMismatch;
+        } else return error.ExtractionProfileMismatch;
         print("{d}/{d}, {s}, {s}, SKIPPED: cache file already present\n", .{ index + 1, total, audio_file.path, cache_file_path });
         return;
     }

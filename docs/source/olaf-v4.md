@@ -1,6 +1,6 @@
 # Olaf v4 fingerprinting algorithms
 
-Olaf still selects the v3.4 FFT triplet algorithm by default. The desktop Zig CLI adds three constant-Q strategies. The C core uses a vendored copy of [gbr](../../src/vendored/gbr/UPSTREAM.md) and shares PFFFT with the FFT path. The Python wrapper, standard browser matcher and embedded sketches use FFT. The separate browser inspector lets you compare all five presets.
+Olaf selects FFT triplets by default. Version 4 restores continuous FFT peak coverage. The desktop Zig CLI adds three constant-Q strategies. The C core uses a vendored copy of [gbr](../../src/vendored/gbr/UPSTREAM.md) and shares PFFFT with the FFT path. The Python wrapper, standard browser matcher and embedded sketches use FFT. The separate browser inspector lets you compare all five presets.
 
 ## Try Gabor in an isolated home
 
@@ -20,7 +20,7 @@ zig build -Doptimize=fast
 )
 ```
 
-Use a separate database and cache directory for each extraction profile. Change the preset before indexing. A mismatch requires a separate index or a rebuild from source audio. Unmarked v3.4 data remains accessible in FFT mode. Its historical parameters cannot be proven from its contents. Avoid opening a new index with an older executable that ignores profiles.
+Use a separate database and cache directory for each extraction profile. Change the preset before indexing. A mismatch requires a separate index or a rebuild from source audio. Rebuild earlier FFT indexes and caches from audio, including unmarked v3.4 data. The hash layout is unchanged, but the selected peaks and fingerprint combinations have changed. Avoid opening a new index with an older executable that ignores profiles.
 
 | Preset | Spectrum | Fingerprint | Alignment | Initial support |
 |---|---|---|---|---|

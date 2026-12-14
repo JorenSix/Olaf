@@ -4,7 +4,7 @@ All notable changes to Olaf. The release notes on GitHub are taken from the sect
 
 ## [4.0.0]
 
-- Keep classic FFT triplets and fixed-offset matching as the default. Compatible Olaf 3.4 FFT indexes and caches still work.
+- **Rebuild FFT indexes and caches from audio.** The default FFT triplets and the lightweight pairs now include peaks in bins 82–132 and 461–470. The new inclusive `max_frequency_bin` setting defaults to 470 (7,344 Hz at 16 kHz). Regenerate embedded reference headers and rebuild native bindings.
 - Add opt-in constant-Q pair and triplet presets and a [robust Gabor preset](docs/source/olaf-v4.md) for speed, tempo and pitch changes. Robust uses 36 bands per octave, up to two stored triplets and five query triplets per anchor. Use a separate database and cache when switching extraction profiles.
 - Document the five presets, [measured retrieval and playback results](docs/source/olaf-v4.md#measured-retrieval), and the C streaming and matching APIs. Include the vendored gbr license and notice in desktop release archives.
 - Move third-party C code (LMDB, PFFFT, c-algorithms, gbr) into [`src/vendored/`](src/vendored/README.md), record their pinned versions and local patches, and limit the Doxygen reference to Olaf's own code.

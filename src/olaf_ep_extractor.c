@@ -148,22 +148,18 @@ void olaf_ep_extractor_print_ep(struct eventpoint e){
 	fprintf(stderr,"t:%d, f:%d, u:%d, mag:%.4f\n",e.timeIndex,e.frequencyBin,e.usages,e.magnitude);
 }
 
-void olaf_ep_extractor_max_filter_frequency(float* data, float * max, int length,int half_filter_size ){
-	size_t filterSize = half_filter_size + half_filter_size + 1;
-	olaf_max_filter(data,length,filterSize , max);
-}
-
 void extract_internal(Olaf_EP_Extractor * ep_extractor){
 
 	size_t filterSizeTime = (size_t) ep_extractor->config->filterSizeTime;
 	size_t halfFilterSizeTime = ep_extractor->config->halfFilterSizeTime;
-	size_t halfAudioBlockSize = ep_extractor->config->audioBlockSize/2;
+	size_t last = ep_extractor->config->maxFrequencyBin;
 	struct eventpoint * eventPoints = ep_extractor->eventPoints.eventPoints;
 	int eventPointIndex = ep_extractor->eventPoints.eventPointIndex;
-	int minFreqencyBin = ep_extractor->config->minFrequencyBin;
+	size_t first = ep_extractor->config->minFrequencyBin;
+	if (first < 9) first = 9;
 
 	//do not start at zero 
-	for(size_t j = minFreqencyBin ; j < halfAudioBlockSize - 1 ; j++){
+	for(size_t j = first ; j <= last ; j++){
 
 		float currentVal = ep_extractor->mags[halfFilterSizeTime][j];
     //the vertically filtered max value
@@ -245,7 +241,8 @@ static struct extracted_event_points *process_magnitudes(Olaf_EP_Extractor *ep_e
 	ep_extractor->audioBlockIndex = audioBlockIndex;
 
 	//process the fft frame in frequency (vertically)
-	olaf_ep_extractor_max_filter_frequency(ep_extractor->mags[filterIndex],ep_extractor->maxes[filterIndex],ep_extractor->config->audioBlockSize/2,ep_extractor->config->halfFilterSizeFrequency);
+	olaf_max_filter(ep_extractor->mags[filterIndex], ep_extractor->config->maxFrequencyBin + 1,
+	                ep_extractor->maxes[filterIndex]);
 	
 	if(filterIndex==ep_extractor->config->filterSizeTime-1){
 		//enough history to extract event points

@@ -4,7 +4,38 @@
 #include "olaf_db_mem_pack.h"
 #include "olaf_fp_extractor.h"
 
+static void check_peak(int bin, int limit) {
+    Olaf_Config *config = olaf_config_default();
+    assert(config && config->maxFrequencyBin == 470);
+    config->maxFrequencyBin = limit;
+    Olaf_EP_Extractor *ep = olaf_ep_extractor_new(config);
+    assert(ep);
+    float power[512] = {0};
+    struct extracted_event_points *points = NULL;
+    for (int i = 0; i < config->filterSizeTime; ++i) {
+        power[bin] = i == config->halfFilterSizeTime ? 1 : 0;
+        if (limit < 511 && bin == limit) power[limit + 1] = 10;
+        points = olaf_ep_extractor_extract_power(ep, power, i);
+    }
+    assert(points->eventPointIndex == (bin >= 9 && bin <= limit));
+    if (points->eventPointIndex) assert(points->eventPoints[0].frequencyBin == bin);
+    olaf_ep_extractor_destroy(ep);
+    olaf_config_destroy(config);
+}
+
 int main(void) {
+    const int bins[] = {8,9,81,82,100,132,133,460,461,470,471,510,511};
+    for (size_t i = 0; i < sizeof bins / sizeof bins[0]; ++i) {
+        check_peak(bins[i], 470);
+        check_peak(bins[i], 511);
+    }
+    check_peak(9, 9);
+    check_peak(82, 82);
+    struct fingerprint edge = {.frequencyBin1=511, .frequencyBin2=383, .frequencyBin3=511};
+    uint64_t hash = olaf_fp_extractor_hash(edge);
+    assert(((hash >> 14) & 255) == 255);
+    assert(((hash >> 22) & 63) == 32 && ((hash >> 28) & 63) == 32);
+
     uint64_t packed = 0;
     assert(olaf_db_mem_try_pack(UINT64_MAX >> 16, UINT16_MAX, &packed));
     assert(packed == UINT64_MAX);

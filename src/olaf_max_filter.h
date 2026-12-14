@@ -24,17 +24,13 @@
 #ifndef OLAF_MAX_FILTER
 #define OLAF_MAX_FILTER
 
-#include <stdio.h>
-#include <math.h>
+#include <stddef.h>
 
-/**
- * @brief      An other, preferably faster, implementation.
- *
- * @param      array         The array.
- * @param[in]  array_size    The array size.
- * @param[in]  filter_width  The filter width.
- * @param      maxvalues     The array of values to filter.
+/** Compute FFT neighborhood maxima for bins [9, count).
+ * @param array Nonnegative magnitudes, disjoint from maxvalues.
+ * @param count Number of active bins including DC (10 through 512).
+ * @param maxvalues Output buffer of at least count floats. Bins below 9 are untouched.
  */
-void olaf_max_filter(float* array, size_t array_size , size_t filter_width , float* maxvalues );
+void olaf_max_filter(const float *array, size_t count, float *maxvalues);
 
-#endif // OLAF_MAX_FILTER
+#endif
