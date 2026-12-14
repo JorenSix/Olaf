@@ -35,33 +35,6 @@ test "olaf_config: esp32 config creation" {
     c.olaf_config_destroy(config);
 }
 
-test "olaf_deque: basic operations" {
-    const deque = c.olaf_deque_new(100);
-    try testing.expect(deque != null);
-
-    c.olaf_deque_push_back(deque, 5);
-    c.olaf_deque_push_back(deque, 6);
-    c.olaf_deque_push_back(deque, 7);
-    c.olaf_deque_push_back(deque, 9);
-
-    try testing.expectEqual(@as(c_uint, 5), c.olaf_deque_front(deque));
-    try testing.expectEqual(@as(c_uint, 9), c.olaf_deque_back(deque));
-
-    c.olaf_deque_pop_back(deque);
-    try testing.expectEqual(@as(c_uint, 7), c.olaf_deque_back(deque));
-
-    c.olaf_deque_pop_front(deque);
-    try testing.expectEqual(@as(c_uint, 6), c.olaf_deque_front(deque));
-
-    try testing.expect(!c.olaf_deque_empty(deque));
-
-    c.olaf_deque_pop_front(deque);
-    c.olaf_deque_pop_front(deque);
-
-    try testing.expect(c.olaf_deque_empty(deque));
-    c.olaf_deque_destroy(deque);
-}
-
 test "olaf_reader: read raw audio file" {
     const audio_file_name = "support/test/16k_samples.raw";
     const io = testing.io;

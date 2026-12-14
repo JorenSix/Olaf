@@ -16,6 +16,5 @@
 #include "olaf_diagnostics.h"
 #ifdef OLAF_TEST_BINDINGS
 #include "olaf_reader.h"
-#include "olaf_deque.h"
 #include "olaf_config_parity.h"
 #endif
