@@ -12,6 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+enum { DIRECT_RADIUS = 16 };
+
 /** Per-stream peak detector state on a logarithmic frequency axis. */
 struct Olaf_Log_Peaks {
     size_t bins, radius, length, before, after;
@@ -45,18 +47,33 @@ Olaf_Log_Peaks *olaf_log_peaks_new(size_t bins, int width, int time, float thres
     s->after = s->length - 1 - s->before;
     s->threshold = threshold;
     s->indices = calloc(s->length, sizeof(int64_t));
-    s->deque = calloc(bins, sizeof(size_t));
+    if (s->radius > DIRECT_RADIUS) s->deque = calloc(bins, sizeof(size_t));
     s->power = calloc(s->length * bins, sizeof(float));
     s->maxima = calloc(s->length * bins, sizeof(float));
-    if (!s->indices || !s->deque || !s->power || !s->maxima) {
+    if (!s->indices || (s->radius > DIRECT_RADIUS && !s->deque) || !s->power || !s->maxima) {
         olaf_log_peaks_destroy(s);
         return NULL;
     }
     return s;
 }
 
-/* Monotone queue of maximum candidates in the clipped frequency window. */
+/* Use contiguous passes for small windows and a monotone queue for wide ones. */
 static bool filter(Olaf_Log_Peaks *s, size_t row, const float *power) {
+    if (s->radius <= DIRECT_RADIUS) {
+        const size_t n = s->bins;
+        float *restrict out = s->maxima + row * n;
+        for (size_t i = 0; i < n; ++i)
+            if (!isfinite(power[i]) || power[i] < 0) return false;
+        memcpy(out, power, n * sizeof(float));
+        // Each offset is an independent contiguous pass over the existing row.
+        for (size_t k = 1; k <= s->radius; ++k) {
+            for (size_t i = k; i < n; ++i)
+                out[i] = out[i] < power[i-k] ? power[i-k] : out[i];
+            for (size_t i = 0; i < n-k; ++i)
+                out[i] = out[i] < power[i+k] ? power[i+k] : out[i];
+        }
+        return true;
+    }
     size_t head = 0, tail = 0, right = 0;
     for (size_t i = 0; i < s->bins; ++i) {
         while (head < tail && s->deque[head] + s->radius < i) ++head;

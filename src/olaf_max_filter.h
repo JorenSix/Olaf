@@ -27,19 +27,6 @@
 #include <stdio.h>
 #include <math.h>
 
-/** Initial max filter output value: lower than any magnitude in the input. */
-#define OLAF_MAX_FILTER_INITIAL_MAX (-100000.0f)
-
-/**
- * @brief      A naive max filter implementation for reference.
- *
- * @param      array         The array.
- * @param[in]  array_size    The array size.
- * @param[in]  filter_width  The max filter width.
- * @param      maxvalues     The array of values to filter.
- */
-void olaf_max_filter_naive(float* array, size_t array_size , size_t filter_width , float* maxvalues );
-
 /**
  * @brief      An other, preferably faster, implementation.
  *

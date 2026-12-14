@@ -22,7 +22,7 @@
 
 #include <stdbool.h>
 
-#include "olaf_max_filter.h"
+#include "olaf_max_filter_naive.h"
 
 void olaf_max_filter_naive(float* array, size_t array_size , size_t filter_width , float* maxvalues){
     int half_filter_width = filter_width / 2;
@@ -30,15 +30,10 @@ void olaf_max_filter_naive(float* array, size_t array_size , size_t filter_width
         //guard against unsigned underflow when i < half_filter_width
         size_t startIndex = i > (size_t) half_filter_width ? i - half_filter_width : 0;
         size_t stopIndex = i + half_filter_width < array_size ? i + half_filter_width + 1: array_size;
-        maxvalues[i] = OLAF_MAX_FILTER_INITIAL_MAX;
+        maxvalues[i] = array[startIndex];
         for(size_t j = startIndex ; j < stopIndex; j++){
             if(array[j]>maxvalues[i])
                 maxvalues[i]=array[j];
         }
     }
 }
-
-void olaf_max_filter(float* array, size_t array_size , size_t filter_width , float* maxvalues){
-    olaf_max_filter_naive(array, array_size , filter_width , maxvalues);
-}
-

@@ -32,13 +32,13 @@ INC = -Isrc -Isrc/vendored/lmdb -Isrc/vendored/pffft -Isrc/vendored/c-algorithms
 #Compiles the default olaf version for use on traditional computers
 # Only link the objects built by this recipe. The desktop, memory and
 # test targets share a working directory but use different database backends.
-COMMON_OBJECTS = pffft.o hash-table.o queue.o olaf_deque.o olaf_max_filter_perceptual_van_herk.o \
+COMMON_OBJECTS = pffft.o hash-table.o olaf_max_filter_perceptual_van_herk.o \
     olaf.o olaf_fp_file_writer.o olaf_db_id.o olaf_fp_db_writer_cache.o olaf_runner.o \
     olaf_stream_processor.o olaf_ep_extractor.o olaf_fp_extractor.o olaf_reader_stream.o \
     olaf_fp_matcher.o olaf_config.o
 DESKTOP_OBJECTS = $(COMMON_OBJECTS) midl.o mdb.o olaf_db.o olaf_fp_db_writer.o
 MEM_OBJECTS = $(COMMON_OBJECTS) olaf_db_mem.o olaf_fp_db_writer_mem.o
-TEST_OBJECTS = olaf_config.o olaf_reader_stream.o queue.o olaf_deque.o olaf_max_filter_naive.o \
+TEST_OBJECTS = olaf_config.o olaf_reader_stream.o olaf_max_filter_naive.o \
     olaf_tests.o midl.o mdb.o olaf_db.o
 
 GABOR ?= true
@@ -54,8 +54,6 @@ compile_core:
 	gcc -c $(INC) src/vendored/lmdb/midl.c 					-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/vendored/lmdb/mdb.c 					-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/vendored/c-algorithms/hash-table.c     		-W -Wall -std=c11 -pedantic -O2
-	gcc -c $(INC) src/vendored/c-algorithms/queue.c  		   		-W -Wall -std=c11 -pedantic -O2
-	gcc -c $(INC) src/olaf_deque.c  	   		-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_max_filter_perceptual_van_herk.c	-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf.c 					-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_file_writer.c 	-W -Wall -std=c11 -pedantic -O2
@@ -85,8 +83,6 @@ lib:
 	gcc -c $(INC) src/vendored/lmdb/midl.c 					-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c $(INC) src/vendored/lmdb/mdb.c 					-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c $(INC) src/vendored/c-algorithms/hash-table.c     		-W -Wall -fPIC -std=c11 -pedantic -O2
-	gcc -c $(INC) src/vendored/c-algorithms/queue.c  		   		-W -Wall -fPIC -std=c11 -pedantic -O2
-	gcc -c $(INC) src/olaf_deque.c  	   		-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_max_filter_perceptual_van_herk.c	-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf.c 					-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_file_writer.c 	-W -Wall -fPIC -std=c11 -pedantic -O2
@@ -111,8 +107,6 @@ compile_gprof:
 	gcc -c $(INC) src/vendored/lmdb/midl.c 					-pg -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/vendored/lmdb/mdb.c 					-pg -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/vendored/c-algorithms/hash-table.c     		-pg -W -Wall -std=c11 -pedantic -O2
-	gcc -c $(INC) src/vendored/c-algorithms/queue.c  		   		-pg -W -Wall -std=c11 -pedantic -O2
-	gcc -c $(INC) src/olaf_deque.c  	   		-pg -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_max_filter_perceptual_van_herk.c	-pg -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf.c 					-pg -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_file_writer.c 	-pg -W -Wall -std=c11 -pedantic -O2
@@ -135,8 +129,6 @@ compile_gprof:
 mem:
 	gcc -c $(INC) src/vendored/pffft/pffft.c 					 -Dmem -W -Wall -std=gnu11 -pedantic -O2 #pfft needs M_PI and other constants not in the ANSI c standard
 	gcc -c $(INC) src/vendored/c-algorithms/hash-table.c     	 	 -Dmem -W -Wall -std=c11 -pedantic -O2
-	gcc -c $(INC) src/vendored/c-algorithms/queue.c  		   		 -Dmem -W -Wall -std=c11 -pedantic -O2
-	gcc -c $(INC) src/olaf_deque.c  	   		 -Dmem -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_max_filter_perceptual_van_herk.c  -Dmem -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf.c 					 -Dmem -W -Wall -std=gnu11 -pedantic -O2
 	gcc -c $(INC) src/olaf_db_mem.c 			 -Dmem -W -Wall -std=c11 -pedantic -O2
@@ -171,9 +163,7 @@ destroy_db:
 test:
 	gcc -c $(INC) src/olaf_config.c -W -Wall -std=c11 -D_POSIX_C_SOURCE=200809L -pedantic -O2
 	gcc -c $(INC) src/olaf_reader_stream.c -W -Wall -std=c11 -pedantic -O2
-	gcc -c $(INC) src/vendored/c-algorithms/queue.c  		   		-W -Wall -std=c11 -pedantic -O2
-	gcc -c $(INC) src/olaf_deque.c  	   		-W -Wall -std=c11 -pedantic -O2
-	gcc -c $(INC) src/olaf_max_filter_naive.c -W -Wall -std=c11 -pedantic -O2
+	gcc -c $(INC) support/test/olaf_max_filter_naive.c -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) support/test/olaf_tests.c	-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/vendored/lmdb/midl.c 					-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/vendored/lmdb/mdb.c 					-W -Wall -std=c11 -pedantic -O2
