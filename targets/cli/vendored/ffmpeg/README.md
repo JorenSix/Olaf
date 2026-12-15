@@ -1,7 +1,10 @@
 # FFmpeg for the desktop CLI
 
 Olaf statically links the audio subset of [FFmpeg n9.1](https://github.com/FFmpeg/FFmpeg/tree/74e4393595cf2b5857f0da925c4e0dd74ea306e5)
-from the official Git submodule. See upstream/COPYING.LGPLv2.1 and upstream/LICENSE.md.
+from the official Git submodule. FFmpeg is the work of Fabrice Bellard and the
+[FFmpeg contributors](https://github.com/FFmpeg/FFmpeg/commits/n9.1/).
+This build uses the GNU Lesser General Public License version 2.1 or later.
+See COPYING.LGPLv2.1 and the [upstream notices](https://github.com/FFmpeg/FFmpeg/blob/n9.1/LICENSE.md).
 This profile enables no GPL, nonfree or external codecs.
 
 From the Olaf checkout, use Zig 0.17.1.

@@ -2,6 +2,20 @@
 
 All notable changes to Olaf. The release notes on GitHub are taken from the section of the released version.
 
+## [4.1.1] - 2026-12-15
+
+### Desktop audio
+
+- The desktop CLI includes FFmpeg 9.1 for decoding, resampling, metadata and previews. Files and REST uploads stream into the fingerprint pipeline without temporary audio files. Existing 4.1.0 indexes remain usable.
+- Read compressed audio from stdin with `olaf query -` or `olaf print -`. For store and cache, supply an identifier with `--with-ids - track-42`. Some MP4 files require seekable input.
+- **The microphone command has been removed.** Pipe external capture into `olaf query --stdin-format f32le -` using mono samples at the configured rate. See the [CLI guide](https://github.com/JorenSix/Olaf/blob/v4.1.1/docs/source/cli.md#audio-from-standard-input).
+- Fragmented queries now use 30-second windows with five seconds of overlap by default. Set `fragment_overlap_in_seconds` to zero for adjacent windows. Storage still processes each recording once.
+- REST previews use AAC in MP4. Live monitoring uses WAV.
+
+### Building from source
+
+Run `git submodule update --init --depth 1` before `zig build` to fetch the pinned FFmpeg sources. The browser, ESP32 and Python wrapper continue to accept decoded samples.
+
 ## [4.1.0] - 2026-12-15
 
 ### Index compatibility
