@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FFT triplets · Olaf evaluation</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:32px 4vw;max-width:1450px;background:#f6f7f4;color:#142e38;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.toolbar,.controls,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #cad6d5;padding-bottom:15px}
+header b,small{font:600 12px monospace;letter-spacing:.09em;text-transform:uppercase}
+a,header b{color:#006e65}
+h1,h2,p{margin:0}
+h1{font-size:clamp(29px,4vw,47px);letter-spacing:-.045em;line-height:1.15;margin:28px 0 10px}
+h2{font-size:19px;letter-spacing:-.02em}
+p,footer{color:#4b6067}
+section{margin-top:22px;border:1px solid #d5dfdd;background:white;border-radius:12px;padding:20px}
+select,button{color:inherit;font:inherit;cursor:pointer}
+select{border:1px solid #c1cfce;border-radius:6px;padding:6px;background:white;margin-left:4px}
+.controls,section p,footer{font-size:13px}
+.scroll{overflow:auto;margin:14px 0}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}
+th,td{text-align:right;border-bottom:1px solid #e6eceb;padding:7px 10px}
+th{font-size:12px;font-weight:600;color:#52666c;background:#f3f6f5}
+:first-child:is(td,th){text-align:left;position:sticky;left:0;background:inherit}
+thead tr{background:#f3f6f5}
+tbody tr{background:white}
+#rows tr{cursor:pointer}
+#rows tr:hover{background:#f3f8f6}
+#rows tr.active{background:#ddf4ef;box-shadow:inset 4px 0 #087c71}
+button{border:none;background:none;padding:0;text-align:left}
+.active button{font-weight:650}
+.bar{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.track{width:100%;min-width:110px;height:10px;background:#e8eeed;border-radius:2px;overflow:hidden}
+i{display:block;height:100%;background:#0b867a}
+.bar span{min-width:48px}
+.loss{color:#ae3d1c;font-weight:600}
+.gain{color:#006f62;font-weight:600}
+svg{display:block;width:100%;min-width:630px;font:12px system-ui;fill:#445c65}
+circle{cursor:pointer;stroke:white;stroke-width:1.6}
+circle:hover{stroke:#142e38;stroke-width:3}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid section{min-width:0}
+.strip{display:flex;gap:3px;margin:18px 0 10px}
+.strip span{flex:1;height:30px;background:#cbd6da;border-radius:2px}
+.strip .tp{background:#0b867a}
+.strip .tn{background:#4b67a5}
+.strip .fp{background:#db642c}
+.strip .changed{outline:2px solid #192c3c;outline-offset:1px}
+.strip .start{margin-left:8px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
+.legend b:before{content:"";display:inline-block;width:10px;height:10px;background:var(--color);margin-right:5px;border-radius:2px}
+#detail{font-size:16px;margin:12px 0;color:#163943}
+footer,section p{margin-top:12px}
+@media(max-width:950px){.grid{display:block}section{padding:14px}body{padding:18px 3vw}}
+@media print{body{padding:0;print-color-adjust:exact}section{break-inside:avoid;padding:8px}td,th{padding:4px;font-size:11px}.track{min-width:55px}.grid{display:block}.scroll{overflow:visible}}
+</style>
+<header><b>Olaf &nbsp; / &nbsp; FFT triplets</b><small>Seed 42 · 1,000 queries · 49 captures</small><a id="download" download="refinement_results.json">Download JSON ↓</a></header>
+<main>
+<h1>What do extra hash bits buy?</h1>
+<p>At 5,000 recordings, all three fields cut unrelated hits by <strong>59.3%</strong> but lost three physical OTA matches.<br>
+Comparing power only within eight bins cut hits by <strong>12.8%</strong> and preserved all 49 physical decisions.</p>
+<section>
+<div class="toolbar"><h2>Collision reduction and retrieval</h2>
+<div class="controls">
+<label>Recordings <select id="size"><option value="5000">5,000</option><option>500</option><option>100</option></select></label>
+<label>Replay votes ≥ <select id="votes"><option>6</option><option>5</option><option>4</option><option>3</option></select></label>
+<label>Order by <select id="order"><option>Experiment</option><option>Fewer hits</option><option>Localized</option><option>Lowest FP</option><option>Physical OTA</option></select></label>
+</div></div>
+<p>Select a row to inspect its physical captures and scaling results. The bar shows the reduction in unrelated hits before the 2,000-result cap.</p>
+<div class="scroll"><table>
+<thead><tr><th>Hash fields</th><th style="width:25%">Fewer hits · 0–100%</th><th>Hits / s</th><th>Localized /800</th><th>Identified /800</th><th>FP /200</th><th>Acoustic /80</th><th>OTA /38</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<p>Localization requires the correct recording within 64 ms. Identification ignores the offset. Acoustic queries are simulated. Acoustic and physical OTA scores stay at six votes. Colored counts show changes from the control.</p>
+</section>
+<section>
+<h2>How much localization accuracy does each reduction cost?</h2>
+<p>Each point represents one variant. The dashed line marks control accuracy. Select a point or table row for details. Some variants overlap.</p>
+<div class="scroll"><svg id="plot" viewBox="0 0 960 246" role="img" aria-label="Reduction in unrelated hits versus change in localized recall in percentage points"></svg></div>
+<div class="legend"><b style="--color:#0b867a">Physical OTA matches held or increased</b><b style="--color:#db642c">Physical OTA matches fell</b><b style="--color:#142e38">Selected</b></div>
+</section>
+<div class="grid">
+<section><small>Selected hash</small><h2 id="selected"></h2>
+<p id="definition"></p>
+<div class="scroll"><table><thead><tr><th>Index</th><th>Hits / s</th><th>TP</th><th>TN</th><th>FP</th><th>FN</th></tr></thead><tbody id="scale"></tbody></table></div>
+<p>Only 11 of the 26 variants ran at 5,000 recordings. Smaller indexes show the full sweep.</p></section>
+<section><small>Physical playback · six votes</small><h2>Over-the-air decisions</h2>
+<div class="strip" id="strip"></div><div class="legend" id="legend"></div>
+<p id="detail" aria-live="polite"></p>
+<p>Each block is one capture. Gaps separate three sessions with their own small indexes. Outlines mark changed decisions. These captures informed variant selection, so independent validation is still needed.</p>
+</section></div>
+<section><h2>CLI verification · 100 recordings</h2>
+<div class="scroll"><table><thead><tr><th>Hash fields</th><th>Fingerprints</th><th>LMDB MB/min</th><th>TP</th><th>TN</th><th>FP</th><th>FN</th><th>OTA /38</th></tr></thead><tbody id="cli"></tbody></table></div>
+<p>Separate CLI runs used fresh databases and six votes. Replay and CLI can resolve ties differently. The additional fields did not reduce storage.</p></section>
+</main>
+<footer><span id="source"></span><span>Offline experiment · Production defaults unchanged</span></footer>
+<script id="data" type="application/json">
+{
+  "revision": "0efd68d",
+  "cli": {
+    "control": {
+      "binary_sha256": "1495c49c1b63a5d6f8480dbf70bf4b5179c611e56c3cbd9a92f498dbd710345c",
+      "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1",
+      "seed": 42,
+      "indexed_fingerprints": 305589,
+      "summary": {
+        "false_positive_rate": 0.005,
+        "fn": 101,
+        "fp": 1,
+        "no_hit": 49,
+        "queries": 1000,
+        "query_fingerprints": 406468,
+        "recall": 0.87375,
+        "recording_recall": 0.9375,
+        "tn": 199,
+        "tp": 699,
+        "wrong_offset": 51,
+        "wrong_work": 1
+      },
+      "conditions": {
+        "acoustic": {
+          "false_positive_rate": 0.0,
+          "fn": 12,
+          "fp": 0,
+          "no_hit": 12,
+          "queries": 100,
+          "query_fingerprints": 35072,
+          "recall": 0.85,
+          "recording_recall": 0.85,
+          "tn": 20,
+          "tp": 68,
+          "wrong_offset": 0,
+          "wrong_work": 0
+        },
+        "clean": {
+          "false_positive_rate": 0.0,
+          "fn": 1,
+          "fp": 0,
+          "no_hit": 0,
+          "queries": 100,
+          "query_fingerprints": 42545,
+          "recall": 0.9875,
+          "recording_recall": 1.0,
+          "tn": 20,
+          "tp": 79,
+          "wrong_offset": 1,
+          "wrong_work": 0
+        },
+        "highpass": {
+          "false_positive_rate": 0.0,
+          "fn": 1,
+          "fp": 0,
+          "no_hit": 1,
+          "queries": 100,
+          "query_fingerprints": 35890,
+          "recall": 0.9875,
+          "recording_recall": 0.9875,
+          "tn": 20,
+          "tp": 79,
+          "wrong_offset": 0,
+          "wrong_work": 0
+        },
+        "lowpass": {
+          "false_positive_rate": 0.0,
+          "fn": 1,
+          "fp": 0,
+          "no_hit": 0,
+          "queries": 100,
+          "query_fingerprints": 29487,
+          "recall": 0.9875,
+          "recording_recall": 1.0,
+          "tn": 20,
+          "tp": 79,
+          "wrong_offset": 1,
+          "wrong_work": 0
+        },
+        "mp3": {
+          "false_positive_rate": 0.0,
+          "fn": 1,
+          "fp": 0,
+          "no_hit": 1,
+          "queries": 100,
+          "query_fingerprints": 40901,
+          "recall": 0.9875,
+          "recording_recall": 0.9875,
+          "tn": 20,
+          "tp": 79,
+          "wrong_offset": 0,
+          "wrong_work": 0
+        },
+        "noise": {
+          "false_positive_rate": 0.0,
+          "fn": 6,
+          "fp": 0,
+          "no_hit": 5,
+          "queries": 100,
+          "query_fingerprints": 80270,
+          "recall": 0.925,
+          "recording_recall": 0.925,
+          "tn": 20,
+          "tp": 74,
+          "wrong_offset": 0,
+          "wrong_work": 1
+        },
+        "pitch": {
+          "false_positive_rate": 0.05,
+          "fn": 11,
+          "fp": 1,
+          "no_hit": 11,
+          "queries": 100,
+          "query_fingerprints": 41114,
+          "recall": 0.8625,
+          "recording_recall": 0.8625,
+          "tn": 19,
+          "tp": 69,
+          "wrong_offset": 0,
+          "wrong_work": 0
+        },
+        "short": {
+          "false_positive_rate": 0.0,
+          "fn": 3,
+          "fp": 0,
+          "no_hit": 2,
+          "queries": 100,
+          "query_fingerprints": 14688,
+          "recall": 0.9625,
+          "recording_recall": 0.975,
+          "tn": 20,
+          "tp": 77,
+          "wrong_offset": 1,
+          "wrong_work": 0
+        },
+        "speed": {
+          "false_positive_rate": 0.0,
+          "fn": 38,
+          "fp": 0,
+          "no_hit": 17,
+          "queries": 100,
+          "query_fingerprints": 41589,
+          "recall": 0.525,
+          "recording_recall": 0.7875,
+          "tn": 20,
+          "tp": 42,
+          "wrong_offset": 21,
+          "wrong_work": 0
+        },
+        "tempo": {
+          "false_positive_rate": 0.0,
+          "fn": 27,
+          "fp": 0,
+          "no_hit": 0,
+          "queries": 100,
+          "query_fingerprints": 44912,
+          "recall": 0.6625,
+          "recording_recall": 1.0,
+          "tn": 20,
+          "tp": 53,
+          "wrong_offset": 27,
+          "wrong_work": 0
+        }
+      },
+      "store": {
+        "binary": "1495c49c1b63a5d6f8480dbf70bf4b5179c611e56c3cbd9a92f498dbd710345c",
+        "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1",
+        "bytes": 32931840,
+        "mb_min": 0.1686957474519109
+      },
+      "physical_ota": {
+        "tp": 29,
+        "tn": 10,
+        "fp": 1,
+        "fn": 9,
+        "changes_vs_control": 0
+      }
+    },
+    "within8-mag3+span8": {
+      "binary_sha256": "a6092355d8500a8b9fa2b82efe4354b105e78f97d8e148465626ba9ed356fe5b",
+      "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1",
+      "seed": 42,
+      "indexed_fingerprints": 305589,
+      "summary": {
+        "false_positive_rate": 0.005,
+        "fn": 104,
+        "fp": 1,
+        "no_hit": 53,
+        "queries": 1000,
+        "query_fingerprints": 406468,
+        "recall": 0.87,
+        "recording_recall": 0.9325,
+        "tn": 199,
+        "tp": 696,
+        "wrong_offset": 50,
+        "wrong_work": 1
+      },
+      "conditions": {
+        "acoustic": {
+          "false_positive_rate": 0.0,
+          "fn": 15,
+          "fp": 0,
+          "no_hit": 15,
+          "queries": 100,
+          "query_fingerprints": 35072,
+          "recall": 0.8125,
+          "recording_recall": 0.8125,
+          "tn": 20,
+          "tp": 65,
+          "wrong_offset": 0,
+          "wrong_work": 0
+        },
+        "clean": {
+          "false_positive_rate": 0.0,
+          "fn": 1,
+          "fp": 0,
+          "no_hit": 0,
+          "queries": 100,
+          "query_fingerprints": 42545,
+          "recall": 0.9875,
+          "recording_recall": 1.0,
+          "tn": 20,
+          "tp": 79,
+          "wrong_offset": 1,
+          "wrong_work": 0
+        },
+        "highpass": {
+          "false_positive_rate": 0.0,
+          "fn": 1,
+          "fp": 0,
+          "no_hit": 1,
+          "queries": 100,
+          "query_fingerprints": 35890,
+          "recall": 0.9875,
+          "recording_recall": 0.9875,
+          "tn": 20,
+          "tp": 79,
+          "wrong_offset": 0,
+          "wrong_work": 0
+        },
+        "lowpass": {
+          "false_positive_rate": 0.0,
+          "fn": 1,
+          "fp": 0,
+          "no_hit": 0,
+          "queries": 100,
+          "query_fingerprints": 29487,
+          "recall": 0.9875,
+          "recording_recall": 1.0,
+          "tn": 20,
+          "tp": 79,
+          "wrong_offset": 1,
+          "wrong_work": 0
+        },
+        "mp3": {
+          "false_positive_rate": 0.0,
+          "fn": 1,
+          "fp": 0,
+          "no_hit": 1,
+          "queries": 100,
+          "query_fingerprints": 40901,
+          "recall": 0.9875,
+          "recording_recall": 0.9875,
+          "tn": 20,
+          "tp": 79,
+          "wrong_offset": 0,
+          "wrong_work": 0
+        },
+        "noise": {
+          "false_positive_rate": 0.0,
+          "fn": 6,
+          "fp": 0,
+          "no_hit": 5,
+          "queries": 100,
+          "query_fingerprints": 80270,
+          "recall": 0.925,
+          "recording_recall": 0.925,
+          "tn": 20,
+          "tp": 74,
+          "wrong_offset": 0,
+          "wrong_work": 1
+        },
+        "pitch": {
+          "false_positive_rate": 0.05,
+          "fn": 11,
+          "fp": 1,
+          "no_hit": 11,
+          "queries": 100,
+          "query_fingerprints": 41114,
+          "recall": 0.8625,
+          "recording_recall": 0.8625,
+          "tn": 19,
+          "tp": 69,
+          "wrong_offset": 0,
+          "wrong_work": 0
+        },
+        "short": {
+          "false_positive_rate": 0.0,
+          "fn": 3,
+          "fp": 0,
+          "no_hit": 2,
+          "queries": 100,
+          "query_fingerprints": 14688,
+          "recall": 0.9625,
+          "recording_recall": 0.975,
+          "tn": 20,
+          "tp": 77,
+          "wrong_offset": 1,
+          "wrong_work": 0
+        },
+        "speed": {
+          "false_positive_rate": 0.0,
+          "fn": 38,
+          "fp": 0,
+          "no_hit": 18,
+          "queries": 100,
+          "query_fingerprints": 41589,
+          "recall": 0.525,
+          "recording_recall": 0.775,
+          "tn": 20,
+          "tp": 42,
+          "wrong_offset": 20,
+          "wrong_work": 0
+        },
+        "tempo": {
+          "false_positive_rate": 0.0,
+          "fn": 27,
+          "fp": 0,
+          "no_hit": 0,
+          "queries": 100,
+          "query_fingerprints": 44912,
+          "recall": 0.6625,
+          "recording_recall": 1.0,
+          "tn": 20,
+          "tp": 53,
+          "wrong_offset": 27,
+          "wrong_work": 0
+        }
+      },
+      "store": {
+        "binary": "a6092355d8500a8b9fa2b82efe4354b105e78f97d8e148465626ba9ed356fe5b",
+        "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1",
+        "bytes": 33210368,
+        "mb_min": 0.17012252740548425
+      },
+      "physical_ota": {
+        "tp": 29,
+        "tn": 10,
+        "fp": 1,
+        "fn": 9,
+        "changes_vs_control": 0
+      }
+    }
+  },
+  "replay": [
+    {"references": 100, "name": "control", "policy": [2, 4, 0, 0, 128, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300022, "unrelated": 876560, "unrelated_per_second": 89.93, "truncated": 0, "probes": 406468, "summary": {"tp": 700, "tn": 199, "fp": 1, "fn": 100, "identified": 750, "wrong": 1}, "acoustic": {"tp": 68, "tn": 20, "fp": 0, "fn": 12, "identified": 68, "wrong": 0}, "thresholds": {"3": {"tp": 721, "tn": 163, "fp": 37, "fn": 79, "identified": 780, "wrong": 3}, "4": {"tp": 719, "tn": 186, "fp": 14, "fn": 81, "identified": 777, "wrong": 3}, "5": {"tp": 712, "tn": 197, "fp": 3, "fn": 88, "identified": 765, "wrong": 2}, "6": {"tp": 700, "tn": 199, "fp": 1, "fn": 100, "identified": 750, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.0},
+    {"references": 100, "name": "tail24", "policy": [2, 4, 0, 0, 192, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300062, "unrelated": 734407, "unrelated_per_second": 75.35, "truncated": 0, "probes": 406468, "summary": {"tp": 699, "tn": 199, "fp": 1, "fn": 101, "identified": 749, "wrong": 0}, "acoustic": {"tp": 68, "tn": 20, "fp": 0, "fn": 12, "identified": 68, "wrong": 0}, "thresholds": {"3": {"tp": 721, "tn": 165, "fp": 35, "fn": 79, "identified": 781, "wrong": 2}, "4": {"tp": 717, "tn": 188, "fp": 12, "fn": 83, "identified": 776, "wrong": 2}, "5": {"tp": 710, "tn": 198, "fp": 2, "fn": 90, "identified": 763, "wrong": 0}, "6": {"tp": 699, "tn": 199, "fp": 1, "fn": 101, "identified": 749, "wrong": 0}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.162171},
+    {"references": 100, "name": "span16", "policy": [2, 4, 0, 0, 160, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300022, "unrelated": 859509, "unrelated_per_second": 88.18, "truncated": 0, "probes": 406468, "summary": {"tp": 700, "tn": 199, "fp": 1, "fn": 100, "identified": 749, "wrong": 1}, "acoustic": {"tp": 68, "tn": 20, "fp": 0, "fn": 12, "identified": 68, "wrong": 0}, "thresholds": {"3": {"tp": 721, "tn": 163, "fp": 37, "fn": 79, "identified": 780, "wrong": 3}, "4": {"tp": 719, "tn": 186, "fp": 14, "fn": 81, "identified": 777, "wrong": 3}, "5": {"tp": 709, "tn": 197, "fp": 3, "fn": 91, "identified": 762, "wrong": 2}, "6": {"tp": 700, "tn": 199, "fp": 1, "fn": 100, "identified": 749, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.019452},
+    {"references": 100, "name": "span16+tail24", "policy": [2, 4, 0, 0, 224, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300062, "unrelated": 720319, "unrelated_per_second": 73.9, "truncated": 0, "probes": 406468, "summary": {"tp": 700, "tn": 199, "fp": 1, "fn": 100, "identified": 748, "wrong": 0}, "acoustic": {"tp": 68, "tn": 20, "fp": 0, "fn": 12, "identified": 68, "wrong": 0}, "thresholds": {"3": {"tp": 722, "tn": 166, "fp": 34, "fn": 78, "identified": 781, "wrong": 2}, "4": {"tp": 718, "tn": 188, "fp": 12, "fn": 82, "identified": 776, "wrong": 2}, "5": {"tp": 708, "tn": 198, "fp": 2, "fn": 92, "identified": 760, "wrong": 0}, "6": {"tp": 700, "tn": 199, "fp": 1, "fn": 100, "identified": 748, "wrong": 0}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.178243},
+    {"references": 100, "name": "mag6", "policy": [2, 4, 0, 0, 130, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300025, "unrelated": 426147, "unrelated_per_second": 43.72, "truncated": 0, "probes": 406468, "summary": {"tp": 687, "tn": 200, "fp": 0, "fn": 113, "identified": 739, "wrong": 1}, "acoustic": {"tp": 61, "tn": 20, "fp": 0, "fn": 19, "identified": 61, "wrong": 0}, "thresholds": {"3": {"tp": 716, "tn": 189, "fp": 11, "fn": 84, "identified": 777, "wrong": 2}, "4": {"tp": 713, "tn": 195, "fp": 5, "fn": 87, "identified": 773, "wrong": 2}, "5": {"tp": 701, "tn": 200, "fp": 0, "fn": 99, "identified": 756, "wrong": 1}, "6": {"tp": 687, "tn": 200, "fp": 0, "fn": 113, "identified": 739, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.513842},
+    {"references": 100, "name": "mag6+tail24", "policy": [2, 4, 0, 0, 194, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300062, "unrelated": 357838, "unrelated_per_second": 36.71, "truncated": 0, "probes": 406468, "summary": {"tp": 685, "tn": 200, "fp": 0, "fn": 115, "identified": 738, "wrong": 0}, "acoustic": {"tp": 60, "tn": 20, "fp": 0, "fn": 20, "identified": 60, "wrong": 0}, "thresholds": {"3": {"tp": 715, "tn": 191, "fp": 9, "fn": 85, "identified": 778, "wrong": 1}, "4": {"tp": 709, "tn": 197, "fp": 3, "fn": 91, "identified": 770, "wrong": 1}, "5": {"tp": 698, "tn": 200, "fp": 0, "fn": 102, "identified": 754, "wrong": 0}, "6": {"tp": 685, "tn": 200, "fp": 0, "fn": 115, "identified": 738, "wrong": 0}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.59177},
+    {"references": 100, "name": "mag6+span16", "policy": [2, 4, 0, 0, 162, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300025, "unrelated": 417153, "unrelated_per_second": 42.8, "truncated": 0, "probes": 406468, "summary": {"tp": 687, "tn": 200, "fp": 0, "fn": 113, "identified": 738, "wrong": 1}, "acoustic": {"tp": 61, "tn": 20, "fp": 0, "fn": 19, "identified": 61, "wrong": 0}, "thresholds": {"3": {"tp": 716, "tn": 189, "fp": 11, "fn": 84, "identified": 777, "wrong": 2}, "4": {"tp": 713, "tn": 195, "fp": 5, "fn": 87, "identified": 773, "wrong": 2}, "5": {"tp": 699, "tn": 200, "fp": 0, "fn": 101, "identified": 754, "wrong": 1}, "6": {"tp": 687, "tn": 200, "fp": 0, "fn": 113, "identified": 738, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.524102},
+    {"references": 100, "name": "mag6+span16+tail24", "policy": [2, 4, 0, 0, 226, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300062, "unrelated": 350389, "unrelated_per_second": 35.95, "truncated": 0, "probes": 406468, "summary": {"tp": 685, "tn": 200, "fp": 0, "fn": 115, "identified": 737, "wrong": 0}, "acoustic": {"tp": 60, "tn": 20, "fp": 0, "fn": 20, "identified": 60, "wrong": 0}, "thresholds": {"3": {"tp": 715, "tn": 191, "fp": 9, "fn": 85, "identified": 778, "wrong": 1}, "4": {"tp": 709, "tn": 197, "fp": 3, "fn": 91, "identified": 770, "wrong": 1}, "5": {"tp": 696, "tn": 200, "fp": 0, "fn": 104, "identified": 752, "wrong": 0}, "6": {"tp": 685, "tn": 200, "fp": 0, "fn": 115, "identified": 737, "wrong": 0}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.600268},
+    {"references": 100, "name": "mag3", "policy": [2, 4, 0, 0, 129, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300025, "unrelated": 330614, "unrelated_per_second": 33.92, "truncated": 0, "probes": 406468, "summary": {"tp": 689, "tn": 200, "fp": 0, "fn": 111, "identified": 736, "wrong": 0}, "acoustic": {"tp": 60, "tn": 20, "fp": 0, "fn": 20, "identified": 60, "wrong": 0}, "thresholds": {"3": {"tp": 716, "tn": 196, "fp": 4, "fn": 84, "identified": 777, "wrong": 1}, "4": {"tp": 709, "tn": 198, "fp": 2, "fn": 91, "identified": 768, "wrong": 1}, "5": {"tp": 701, "tn": 200, "fp": 0, "fn": 99, "identified": 754, "wrong": 0}, "6": {"tp": 689, "tn": 200, "fp": 0, "fn": 111, "identified": 736, "wrong": 0}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.622828},
+    {"references": 100, "name": "mag9", "policy": [2, 4, 0, 0, 131, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300023, "unrelated": 568344, "unrelated_per_second": 58.31, "truncated": 0, "probes": 406468, "summary": {"tp": 696, "tn": 200, "fp": 0, "fn": 104, "identified": 742, "wrong": 1}, "acoustic": {"tp": 63, "tn": 20, "fp": 0, "fn": 17, "identified": 63, "wrong": 0}, "thresholds": {"3": {"tp": 723, "tn": 185, "fp": 15, "fn": 77, "identified": 779, "wrong": 2}, "4": {"tp": 719, "tn": 196, "fp": 4, "fn": 81, "identified": 774, "wrong": 2}, "5": {"tp": 709, "tn": 199, "fp": 1, "fn": 91, "identified": 759, "wrong": 1}, "6": {"tp": 696, "tn": 200, "fp": 0, "fn": 104, "identified": 742, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.35162},
+    {"references": 100, "name": "mag12", "policy": [2, 4, 0, 0, 132, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300025, "unrelated": 691033, "unrelated_per_second": 70.9, "truncated": 0, "probes": 406468, "summary": {"tp": 697, "tn": 200, "fp": 0, "fn": 103, "identified": 746, "wrong": 1}, "acoustic": {"tp": 66, "tn": 20, "fp": 0, "fn": 14, "identified": 66, "wrong": 0}, "thresholds": {"3": {"tp": 719, "tn": 176, "fp": 24, "fn": 81, "identified": 779, "wrong": 2}, "4": {"tp": 717, "tn": 192, "fp": 8, "fn": 83, "identified": 776, "wrong": 2}, "5": {"tp": 709, "tn": 198, "fp": 2, "fn": 91, "identified": 763, "wrong": 2}, "6": {"tp": 697, "tn": 200, "fp": 0, "fn": 103, "identified": 746, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.211654},
+    {"references": 100, "name": "within32-mag3", "policy": [2, 4, 0, 0, 133, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300024, "unrelated": 431269, "unrelated_per_second": 44.25, "truncated": 0, "probes": 406468, "summary": {"tp": 692, "tn": 200, "fp": 0, "fn": 108, "identified": 740, "wrong": 0}, "acoustic": {"tp": 62, "tn": 20, "fp": 0, "fn": 18, "identified": 62, "wrong": 0}, "thresholds": {"3": {"tp": 718, "tn": 190, "fp": 10, "fn": 82, "identified": 779, "wrong": 1}, "4": {"tp": 715, "tn": 197, "fp": 3, "fn": 85, "identified": 774, "wrong": 1}, "5": {"tp": 703, "tn": 200, "fp": 0, "fn": 97, "identified": 757, "wrong": 0}, "6": {"tp": 692, "tn": 200, "fp": 0, "fn": 108, "identified": 740, "wrong": 0}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.507998},
+    {"references": 100, "name": "within32-mag6", "policy": [2, 4, 0, 0, 134, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300024, "unrelated": 531288, "unrelated_per_second": 54.51, "truncated": 0, "probes": 406468, "summary": {"tp": 694, "tn": 200, "fp": 0, "fn": 106, "identified": 743, "wrong": 1}, "acoustic": {"tp": 63, "tn": 20, "fp": 0, "fn": 17, "identified": 63, "wrong": 0}, "thresholds": {"3": {"tp": 721, "tn": 183, "fp": 17, "fn": 79, "identified": 779, "wrong": 2}, "4": {"tp": 718, "tn": 194, "fp": 6, "fn": 82, "identified": 775, "wrong": 2}, "5": {"tp": 708, "tn": 200, "fp": 0, "fn": 92, "identified": 760, "wrong": 1}, "6": {"tp": 694, "tn": 200, "fp": 0, "fn": 106, "identified": 743, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.393894},
+    {"references": 100, "name": "within32-mag9", "policy": [2, 4, 0, 0, 135, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300022, "unrelated": 660204, "unrelated_per_second": 67.73, "truncated": 0, "probes": 406468, "summary": {"tp": 697, "tn": 200, "fp": 0, "fn": 103, "identified": 744, "wrong": 1}, "acoustic": {"tp": 64, "tn": 20, "fp": 0, "fn": 16, "identified": 64, "wrong": 0}, "thresholds": {"3": {"tp": 721, "tn": 178, "fp": 22, "fn": 79, "identified": 780, "wrong": 1}, "4": {"tp": 719, "tn": 194, "fp": 6, "fn": 81, "identified": 777, "wrong": 1}, "5": {"tp": 709, "tn": 199, "fp": 1, "fn": 91, "identified": 760, "wrong": 1}, "6": {"tp": 697, "tn": 200, "fp": 0, "fn": 103, "identified": 744, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.246824},
+    {"references": 100, "name": "within32-mag12", "policy": [2, 4, 0, 0, 136, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300023, "unrelated": 760315, "unrelated_per_second": 78.0, "truncated": 0, "probes": 406468, "summary": {"tp": 698, "tn": 200, "fp": 0, "fn": 102, "identified": 749, "wrong": 1}, "acoustic": {"tp": 67, "tn": 20, "fp": 0, "fn": 13, "identified": 67, "wrong": 0}, "thresholds": {"3": {"tp": 719, "tn": 170, "fp": 30, "fn": 81, "identified": 779, "wrong": 2}, "4": {"tp": 718, "tn": 190, "fp": 10, "fn": 82, "identified": 777, "wrong": 2}, "5": {"tp": 710, "tn": 198, "fp": 2, "fn": 90, "identified": 764, "wrong": 2}, "6": {"tp": 698, "tn": 200, "fp": 0, "fn": 102, "identified": 749, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.132615},
+    {"references": 100, "name": "span8", "policy": [2, 4, 0, 0, 144, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300022, "unrelated": 844917, "unrelated_per_second": 86.68, "truncated": 0, "probes": 406468, "summary": {"tp": 699, "tn": 199, "fp": 1, "fn": 101, "identified": 748, "wrong": 1}, "acoustic": {"tp": 67, "tn": 20, "fp": 0, "fn": 13, "identified": 67, "wrong": 0}, "thresholds": {"3": {"tp": 721, "tn": 163, "fp": 37, "fn": 79, "identified": 780, "wrong": 3}, "4": {"tp": 719, "tn": 187, "fp": 13, "fn": 81, "identified": 776, "wrong": 3}, "5": {"tp": 708, "tn": 197, "fp": 3, "fn": 92, "identified": 761, "wrong": 2}, "6": {"tp": 699, "tn": 199, "fp": 1, "fn": 101, "identified": 748, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.036099},
+    {"references": 100, "name": "span32", "policy": [2, 4, 0, 0, 176, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300022, "unrelated": 869313, "unrelated_per_second": 89.19, "truncated": 0, "probes": 406468, "summary": {"tp": 700, "tn": 199, "fp": 1, "fn": 100, "identified": 750, "wrong": 1}, "acoustic": {"tp": 68, "tn": 20, "fp": 0, "fn": 12, "identified": 68, "wrong": 0}, "thresholds": {"3": {"tp": 721, "tn": 163, "fp": 37, "fn": 79, "identified": 780, "wrong": 3}, "4": {"tp": 719, "tn": 186, "fp": 14, "fn": 81, "identified": 777, "wrong": 3}, "5": {"tp": 710, "tn": 197, "fp": 3, "fn": 90, "identified": 763, "wrong": 2}, "6": {"tp": 700, "tn": 199, "fp": 1, "fn": 100, "identified": 750, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.008268},
+    {"references": 100, "name": "within16-mag3", "policy": [2, 4, 0, 0, 389, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300023, "unrelated": 612408, "unrelated_per_second": 62.83, "truncated": 0, "probes": 406468, "summary": {"tp": 695, "tn": 200, "fp": 0, "fn": 105, "identified": 745, "wrong": 0}, "acoustic": {"tp": 64, "tn": 20, "fp": 0, "fn": 16, "identified": 64, "wrong": 0}, "thresholds": {"3": {"tp": 720, "tn": 179, "fp": 21, "fn": 80, "identified": 781, "wrong": 1}, "4": {"tp": 718, "tn": 191, "fp": 9, "fn": 82, "identified": 778, "wrong": 1}, "5": {"tp": 708, "tn": 199, "fp": 1, "fn": 92, "identified": 762, "wrong": 0}, "6": {"tp": 695, "tn": 200, "fp": 0, "fn": 105, "identified": 745, "wrong": 0}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.301351},
+    {"references": 100, "name": "within16-mag6", "policy": [2, 4, 0, 0, 390, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300022, "unrelated": 691904, "unrelated_per_second": 70.99, "truncated": 0, "probes": 406468, "summary": {"tp": 692, "tn": 200, "fp": 0, "fn": 108, "identified": 743, "wrong": 1}, "acoustic": {"tp": 63, "tn": 20, "fp": 0, "fn": 17, "identified": 63, "wrong": 0}, "thresholds": {"3": {"tp": 720, "tn": 174, "fp": 26, "fn": 80, "identified": 781, "wrong": 1}, "4": {"tp": 718, "tn": 190, "fp": 10, "fn": 82, "identified": 778, "wrong": 1}, "5": {"tp": 710, "tn": 199, "fp": 1, "fn": 90, "identified": 764, "wrong": 1}, "6": {"tp": 692, "tn": 200, "fp": 0, "fn": 108, "identified": 743, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.21066},
+    {"references": 100, "name": "within16-mag9", "policy": [2, 4, 0, 0, 391, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300022, "unrelated": 770128, "unrelated_per_second": 79.01, "truncated": 0, "probes": 406468, "summary": {"tp": 697, "tn": 200, "fp": 0, "fn": 103, "identified": 747, "wrong": 1}, "acoustic": {"tp": 66, "tn": 20, "fp": 0, "fn": 14, "identified": 66, "wrong": 0}, "thresholds": {"3": {"tp": 720, "tn": 172, "fp": 28, "fn": 80, "identified": 780, "wrong": 2}, "4": {"tp": 718, "tn": 191, "fp": 9, "fn": 82, "identified": 777, "wrong": 2}, "5": {"tp": 710, "tn": 198, "fp": 2, "fn": 90, "identified": 764, "wrong": 1}, "6": {"tp": 697, "tn": 200, "fp": 0, "fn": 103, "identified": 747, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.12142},
+    {"references": 100, "name": "within16-mag12", "policy": [2, 4, 0, 0, 392, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300023, "unrelated": 823799, "unrelated_per_second": 84.52, "truncated": 0, "probes": 406468, "summary": {"tp": 699, "tn": 200, "fp": 0, "fn": 101, "identified": 750, "wrong": 1}, "acoustic": {"tp": 68, "tn": 20, "fp": 0, "fn": 12, "identified": 68, "wrong": 0}, "thresholds": {"3": {"tp": 720, "tn": 169, "fp": 31, "fn": 80, "identified": 780, "wrong": 2}, "4": {"tp": 718, "tn": 189, "fp": 11, "fn": 82, "identified": 777, "wrong": 2}, "5": {"tp": 711, "tn": 198, "fp": 2, "fn": 89, "identified": 765, "wrong": 2}, "6": {"tp": 699, "tn": 200, "fp": 0, "fn": 101, "identified": 750, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.060191},
+    {"references": 100, "name": "within8-mag3", "policy": [2, 4, 0, 0, 645, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300022, "unrelated": 771212, "unrelated_per_second": 79.12, "truncated": 0, "probes": 406468, "summary": {"tp": 700, "tn": 199, "fp": 1, "fn": 100, "identified": 748, "wrong": 1}, "acoustic": {"tp": 66, "tn": 20, "fp": 0, "fn": 14, "identified": 66, "wrong": 0}, "thresholds": {"3": {"tp": 723, "tn": 169, "fp": 31, "fn": 77, "identified": 781, "wrong": 1}, "4": {"tp": 721, "tn": 187, "fp": 13, "fn": 79, "identified": 778, "wrong": 1}, "5": {"tp": 713, "tn": 198, "fp": 2, "fn": 87, "identified": 764, "wrong": 1}, "6": {"tp": 700, "tn": 199, "fp": 1, "fn": 100, "identified": 748, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.120183},
+    {"references": 100, "name": "within8-mag6", "policy": [2, 4, 0, 0, 646, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300022, "unrelated": 811936, "unrelated_per_second": 83.3, "truncated": 0, "probes": 406468, "summary": {"tp": 697, "tn": 199, "fp": 1, "fn": 103, "identified": 747, "wrong": 1}, "acoustic": {"tp": 66, "tn": 20, "fp": 0, "fn": 14, "identified": 66, "wrong": 0}, "thresholds": {"3": {"tp": 721, "tn": 167, "fp": 33, "fn": 79, "identified": 781, "wrong": 1}, "4": {"tp": 719, "tn": 187, "fp": 13, "fn": 81, "identified": 778, "wrong": 1}, "5": {"tp": 711, "tn": 198, "fp": 2, "fn": 89, "identified": 764, "wrong": 1}, "6": {"tp": 697, "tn": 199, "fp": 1, "fn": 103, "identified": 747, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.073725},
+    {"references": 100, "name": "within8-mag9", "policy": [2, 4, 0, 0, 647, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300022, "unrelated": 842117, "unrelated_per_second": 86.4, "truncated": 0, "probes": 406468, "summary": {"tp": 699, "tn": 199, "fp": 1, "fn": 101, "identified": 749, "wrong": 1}, "acoustic": {"tp": 67, "tn": 20, "fp": 0, "fn": 13, "identified": 67, "wrong": 0}, "thresholds": {"3": {"tp": 721, "tn": 167, "fp": 33, "fn": 79, "identified": 780, "wrong": 2}, "4": {"tp": 719, "tn": 187, "fp": 13, "fn": 81, "identified": 777, "wrong": 2}, "5": {"tp": 711, "tn": 197, "fp": 3, "fn": 89, "identified": 764, "wrong": 2}, "6": {"tp": 699, "tn": 199, "fp": 1, "fn": 101, "identified": 749, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.039293},
+    {"references": 100, "name": "within8-mag12", "policy": [2, 4, 0, 0, 648, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300023, "unrelated": 860584, "unrelated_per_second": 88.29, "truncated": 0, "probes": 406468, "summary": {"tp": 700, "tn": 199, "fp": 1, "fn": 100, "identified": 750, "wrong": 1}, "acoustic": {"tp": 68, "tn": 20, "fp": 0, "fn": 12, "identified": 68, "wrong": 0}, "thresholds": {"3": {"tp": 721, "tn": 166, "fp": 34, "fn": 79, "identified": 780, "wrong": 2}, "4": {"tp": 719, "tn": 187, "fp": 13, "fn": 81, "identified": 777, "wrong": 2}, "5": {"tp": 712, "tn": 197, "fp": 3, "fn": 88, "identified": 765, "wrong": 2}, "6": {"tp": 700, "tn": 199, "fp": 1, "fn": 100, "identified": 750, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.018226},
+    {"references": 100, "name": "within8-mag3+span8", "policy": [2, 4, 0, 0, 661, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 305589, "occurrences": 300022, "unrelated": 745244, "unrelated_per_second": 76.46, "truncated": 0, "probes": 406468, "summary": {"tp": 697, "tn": 199, "fp": 1, "fn": 103, "identified": 746, "wrong": 1}, "acoustic": {"tp": 65, "tn": 20, "fp": 0, "fn": 15, "identified": 65, "wrong": 0}, "thresholds": {"3": {"tp": 721, "tn": 169, "fp": 31, "fn": 79, "identified": 781, "wrong": 1}, "4": {"tp": 719, "tn": 188, "fp": 12, "fn": 81, "identified": 777, "wrong": 1}, "5": {"tp": 708, "tn": 198, "fp": 2, "fn": 92, "identified": 761, "wrong": 1}, "6": {"tp": 697, "tn": 199, "fp": 1, "fn": 103, "identified": 746, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.149808},
+    {"references": 500, "name": "control", "policy": [2, 4, 0, 0, 128, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854303, "unrelated": 8810963, "unrelated_per_second": 903.95, "truncated": 0, "probes": 406468, "summary": {"tp": 699, "tn": 196, "fp": 4, "fn": 101, "identified": 749, "wrong": 2}, "acoustic": {"tp": 67, "tn": 20, "fp": 0, "fn": 13, "identified": 67, "wrong": 1}, "thresholds": {"3": {"tp": 720, "tn": 79, "fp": 121, "fn": 80, "identified": 778, "wrong": 11}, "4": {"tp": 718, "tn": 132, "fp": 68, "fn": 82, "identified": 775, "wrong": 8}, "5": {"tp": 711, "tn": 182, "fp": 18, "fn": 89, "identified": 764, "wrong": 4}, "6": {"tp": 699, "tn": 196, "fp": 4, "fn": 101, "identified": 749, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.0},
+    {"references": 500, "name": "tail24", "policy": [2, 4, 0, 0, 192, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854747, "unrelated": 7417402, "unrelated_per_second": 760.98, "truncated": 0, "probes": 406468, "summary": {"tp": 699, "tn": 197, "fp": 3, "fn": 101, "identified": 748, "wrong": 1}, "acoustic": {"tp": 67, "tn": 20, "fp": 0, "fn": 13, "identified": 67, "wrong": 1}, "thresholds": {"3": {"tp": 721, "tn": 87, "fp": 113, "fn": 79, "identified": 780, "wrong": 7}, "4": {"tp": 717, "tn": 141, "fp": 59, "fn": 83, "identified": 775, "wrong": 5}, "5": {"tp": 710, "tn": 185, "fp": 15, "fn": 90, "identified": 762, "wrong": 3}, "6": {"tp": 699, "tn": 197, "fp": 3, "fn": 101, "identified": 748, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.158162},
+    {"references": 500, "name": "span16", "policy": [2, 4, 0, 0, 160, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854303, "unrelated": 8647297, "unrelated_per_second": 887.16, "truncated": 0, "probes": 406468, "summary": {"tp": 699, "tn": 196, "fp": 4, "fn": 101, "identified": 748, "wrong": 2}, "acoustic": {"tp": 67, "tn": 20, "fp": 0, "fn": 13, "identified": 67, "wrong": 1}, "thresholds": {"3": {"tp": 720, "tn": 82, "fp": 118, "fn": 80, "identified": 778, "wrong": 11}, "4": {"tp": 718, "tn": 134, "fp": 66, "fn": 82, "identified": 775, "wrong": 8}, "5": {"tp": 708, "tn": 183, "fp": 17, "fn": 92, "identified": 761, "wrong": 4}, "6": {"tp": 699, "tn": 196, "fp": 4, "fn": 101, "identified": 748, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.018575},
+    {"references": 500, "name": "span16+tail24", "policy": [2, 4, 0, 0, 224, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854747, "unrelated": 7281906, "unrelated_per_second": 747.08, "truncated": 0, "probes": 406468, "summary": {"tp": 700, "tn": 197, "fp": 3, "fn": 100, "identified": 747, "wrong": 1}, "acoustic": {"tp": 67, "tn": 20, "fp": 0, "fn": 13, "identified": 67, "wrong": 1}, "thresholds": {"3": {"tp": 722, "tn": 89, "fp": 111, "fn": 78, "identified": 780, "wrong": 7}, "4": {"tp": 718, "tn": 142, "fp": 58, "fn": 82, "identified": 775, "wrong": 5}, "5": {"tp": 708, "tn": 186, "fp": 14, "fn": 92, "identified": 759, "wrong": 3}, "6": {"tp": 700, "tn": 197, "fp": 3, "fn": 100, "identified": 747, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.17354},
+    {"references": 500, "name": "mag6", "policy": [2, 4, 0, 0, 130, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854327, "unrelated": 4252891, "unrelated_per_second": 436.32, "truncated": 0, "probes": 406468, "summary": {"tp": 688, "tn": 197, "fp": 3, "fn": 112, "identified": 739, "wrong": 1}, "acoustic": {"tp": 61, "tn": 20, "fp": 0, "fn": 19, "identified": 61, "wrong": 0}, "thresholds": {"3": {"tp": 717, "tn": 137, "fp": 63, "fn": 83, "identified": 777, "wrong": 8}, "4": {"tp": 714, "tn": 172, "fp": 28, "fn": 86, "identified": 773, "wrong": 4}, "5": {"tp": 702, "tn": 193, "fp": 7, "fn": 98, "identified": 756, "wrong": 1}, "6": {"tp": 688, "tn": 197, "fp": 3, "fn": 112, "identified": 739, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.517318},
+    {"references": 500, "name": "mag6+tail24", "policy": [2, 4, 0, 0, 194, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854747, "unrelated": 3586659, "unrelated_per_second": 367.97, "truncated": 0, "probes": 406468, "summary": {"tp": 687, "tn": 198, "fp": 2, "fn": 113, "identified": 738, "wrong": 0}, "acoustic": {"tp": 60, "tn": 20, "fp": 0, "fn": 20, "identified": 60, "wrong": 0}, "thresholds": {"3": {"tp": 717, "tn": 147, "fp": 53, "fn": 83, "identified": 778, "wrong": 4}, "4": {"tp": 711, "tn": 177, "fp": 23, "fn": 89, "identified": 770, "wrong": 2}, "5": {"tp": 700, "tn": 195, "fp": 5, "fn": 100, "identified": 754, "wrong": 1}, "6": {"tp": 687, "tn": 198, "fp": 2, "fn": 113, "identified": 738, "wrong": 0}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.592932},
+    {"references": 500, "name": "mag6+span16", "policy": [2, 4, 0, 0, 162, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854327, "unrelated": 4166823, "unrelated_per_second": 427.49, "truncated": 0, "probes": 406468, "summary": {"tp": 688, "tn": 197, "fp": 3, "fn": 112, "identified": 738, "wrong": 1}, "acoustic": {"tp": 61, "tn": 20, "fp": 0, "fn": 19, "identified": 61, "wrong": 0}, "thresholds": {"3": {"tp": 717, "tn": 140, "fp": 60, "fn": 83, "identified": 777, "wrong": 8}, "4": {"tp": 714, "tn": 175, "fp": 25, "fn": 86, "identified": 773, "wrong": 4}, "5": {"tp": 700, "tn": 193, "fp": 7, "fn": 100, "identified": 754, "wrong": 1}, "6": {"tp": 688, "tn": 197, "fp": 3, "fn": 112, "identified": 738, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.527087},
+    {"references": 500, "name": "mag6+span16+tail24", "policy": [2, 4, 0, 0, 226, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854747, "unrelated": 3515209, "unrelated_per_second": 360.64, "truncated": 0, "probes": 406468, "summary": {"tp": 687, "tn": 198, "fp": 2, "fn": 113, "identified": 737, "wrong": 0}, "acoustic": {"tp": 60, "tn": 20, "fp": 0, "fn": 20, "identified": 60, "wrong": 0}, "thresholds": {"3": {"tp": 717, "tn": 150, "fp": 50, "fn": 83, "identified": 778, "wrong": 4}, "4": {"tp": 711, "tn": 180, "fp": 20, "fn": 89, "identified": 770, "wrong": 2}, "5": {"tp": 698, "tn": 195, "fp": 5, "fn": 102, "identified": 752, "wrong": 1}, "6": {"tp": 687, "tn": 198, "fp": 2, "fn": 113, "identified": 737, "wrong": 0}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.601041},
+    {"references": 500, "name": "mag3", "policy": [2, 4, 0, 0, 129, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854343, "unrelated": 3306245, "unrelated_per_second": 339.2, "truncated": 0, "probes": 406468, "summary": {"tp": 688, "tn": 198, "fp": 2, "fn": 112, "identified": 736, "wrong": 0}, "acoustic": {"tp": 60, "tn": 20, "fp": 0, "fn": 20, "identified": 60, "wrong": 0}, "thresholds": {"3": {"tp": 716, "tn": 153, "fp": 47, "fn": 84, "identified": 777, "wrong": 4}, "4": {"tp": 709, "tn": 177, "fp": 23, "fn": 91, "identified": 768, "wrong": 1}, "5": {"tp": 701, "tn": 195, "fp": 5, "fn": 99, "identified": 754, "wrong": 0}, "6": {"tp": 688, "tn": 198, "fp": 2, "fn": 112, "identified": 736, "wrong": 0}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.624758},
+    {"references": 500, "name": "mag9", "policy": [2, 4, 0, 0, 131, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854312, "unrelated": 5715031, "unrelated_per_second": 586.33, "truncated": 0, "probes": 406468, "summary": {"tp": 695, "tn": 198, "fp": 2, "fn": 105, "identified": 742, "wrong": 2}, "acoustic": {"tp": 63, "tn": 20, "fp": 0, "fn": 17, "identified": 63, "wrong": 1}, "thresholds": {"3": {"tp": 720, "tn": 115, "fp": 85, "fn": 80, "identified": 779, "wrong": 6}, "4": {"tp": 716, "tn": 163, "fp": 37, "fn": 84, "identified": 774, "wrong": 3}, "5": {"tp": 707, "tn": 192, "fp": 8, "fn": 93, "identified": 758, "wrong": 3}, "6": {"tp": 695, "tn": 198, "fp": 2, "fn": 105, "identified": 742, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.351373},
+    {"references": 500, "name": "mag12", "policy": [2, 4, 0, 0, 132, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854313, "unrelated": 6951770, "unrelated_per_second": 713.21, "truncated": 0, "probes": 406468, "summary": {"tp": 697, "tn": 199, "fp": 1, "fn": 103, "identified": 745, "wrong": 2}, "acoustic": {"tp": 65, "tn": 20, "fp": 0, "fn": 15, "identified": 65, "wrong": 1}, "thresholds": {"3": {"tp": 719, "tn": 96, "fp": 104, "fn": 81, "identified": 778, "wrong": 8}, "4": {"tp": 717, "tn": 149, "fp": 51, "fn": 83, "identified": 775, "wrong": 5}, "5": {"tp": 709, "tn": 189, "fp": 11, "fn": 91, "identified": 762, "wrong": 4}, "6": {"tp": 697, "tn": 199, "fp": 1, "fn": 103, "identified": 745, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.211009},
+    {"references": 500, "name": "within32-mag3", "policy": [2, 4, 0, 0, 133, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854329, "unrelated": 4310076, "unrelated_per_second": 442.19, "truncated": 0, "probes": 406468, "summary": {"tp": 692, "tn": 198, "fp": 2, "fn": 108, "identified": 740, "wrong": 0}, "acoustic": {"tp": 62, "tn": 20, "fp": 0, "fn": 18, "identified": 62, "wrong": 0}, "thresholds": {"3": {"tp": 718, "tn": 133, "fp": 67, "fn": 82, "identified": 779, "wrong": 4}, "4": {"tp": 715, "tn": 173, "fp": 27, "fn": 85, "identified": 774, "wrong": 1}, "5": {"tp": 703, "tn": 194, "fp": 6, "fn": 97, "identified": 757, "wrong": 0}, "6": {"tp": 692, "tn": 198, "fp": 2, "fn": 108, "identified": 740, "wrong": 0}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.510828},
+    {"references": 500, "name": "within32-mag6", "policy": [2, 4, 0, 0, 134, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854315, "unrelated": 5307014, "unrelated_per_second": 544.47, "truncated": 0, "probes": 406468, "summary": {"tp": 692, "tn": 197, "fp": 3, "fn": 108, "identified": 743, "wrong": 1}, "acoustic": {"tp": 63, "tn": 20, "fp": 0, "fn": 17, "identified": 63, "wrong": 0}, "thresholds": {"3": {"tp": 718, "tn": 123, "fp": 77, "fn": 82, "identified": 779, "wrong": 7}, "4": {"tp": 716, "tn": 166, "fp": 34, "fn": 84, "identified": 776, "wrong": 3}, "5": {"tp": 706, "tn": 193, "fp": 7, "fn": 94, "identified": 760, "wrong": 1}, "6": {"tp": 692, "tn": 197, "fp": 3, "fn": 108, "identified": 743, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.397681},
+    {"references": 500, "name": "within32-mag9", "policy": [2, 4, 0, 0, 135, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854309, "unrelated": 6631070, "unrelated_per_second": 680.31, "truncated": 0, "probes": 406468, "summary": {"tp": 697, "tn": 198, "fp": 2, "fn": 103, "identified": 744, "wrong": 2}, "acoustic": {"tp": 64, "tn": 20, "fp": 0, "fn": 16, "identified": 64, "wrong": 1}, "thresholds": {"3": {"tp": 720, "tn": 105, "fp": 95, "fn": 80, "identified": 779, "wrong": 6}, "4": {"tp": 718, "tn": 151, "fp": 49, "fn": 82, "identified": 776, "wrong": 3}, "5": {"tp": 708, "tn": 191, "fp": 9, "fn": 92, "identified": 759, "wrong": 3}, "6": {"tp": 697, "tn": 198, "fp": 2, "fn": 103, "identified": 744, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.247407},
+    {"references": 500, "name": "within32-mag12", "policy": [2, 4, 0, 0, 136, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854306, "unrelated": 7637796, "unrelated_per_second": 783.59, "truncated": 0, "probes": 406468, "summary": {"tp": 699, "tn": 198, "fp": 2, "fn": 101, "identified": 748, "wrong": 2}, "acoustic": {"tp": 66, "tn": 20, "fp": 0, "fn": 14, "identified": 66, "wrong": 1}, "thresholds": {"3": {"tp": 720, "tn": 91, "fp": 109, "fn": 80, "identified": 778, "wrong": 9}, "4": {"tp": 719, "tn": 138, "fp": 62, "fn": 81, "identified": 776, "wrong": 5}, "5": {"tp": 711, "tn": 188, "fp": 12, "fn": 89, "identified": 763, "wrong": 4}, "6": {"tp": 699, "tn": 198, "fp": 2, "fn": 101, "identified": 748, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.133149},
+    {"references": 500, "name": "span8", "policy": [2, 4, 0, 0, 144, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854303, "unrelated": 8513532, "unrelated_per_second": 873.44, "truncated": 0, "probes": 406468, "summary": {"tp": 699, "tn": 196, "fp": 4, "fn": 101, "identified": 747, "wrong": 2}, "acoustic": {"tp": 66, "tn": 20, "fp": 0, "fn": 14, "identified": 66, "wrong": 1}, "thresholds": {"3": {"tp": 721, "tn": 82, "fp": 118, "fn": 79, "identified": 778, "wrong": 11}, "4": {"tp": 719, "tn": 135, "fp": 65, "fn": 81, "identified": 775, "wrong": 8}, "5": {"tp": 708, "tn": 183, "fp": 17, "fn": 92, "identified": 760, "wrong": 4}, "6": {"tp": 699, "tn": 196, "fp": 4, "fn": 101, "identified": 747, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.033757},
+    {"references": 500, "name": "span32", "policy": [2, 4, 0, 0, 176, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854303, "unrelated": 8737021, "unrelated_per_second": 896.37, "truncated": 0, "probes": 406468, "summary": {"tp": 699, "tn": 196, "fp": 4, "fn": 101, "identified": 749, "wrong": 2}, "acoustic": {"tp": 67, "tn": 20, "fp": 0, "fn": 13, "identified": 67, "wrong": 1}, "thresholds": {"3": {"tp": 720, "tn": 80, "fp": 120, "fn": 80, "identified": 778, "wrong": 11}, "4": {"tp": 718, "tn": 132, "fp": 68, "fn": 82, "identified": 775, "wrong": 8}, "5": {"tp": 709, "tn": 183, "fp": 17, "fn": 91, "identified": 762, "wrong": 4}, "6": {"tp": 699, "tn": 196, "fp": 4, "fn": 101, "identified": 749, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.008392},
+    {"references": 500, "name": "within16-mag3", "policy": [2, 4, 0, 0, 389, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854317, "unrelated": 6092057, "unrelated_per_second": 625.01, "truncated": 0, "probes": 406468, "summary": {"tp": 695, "tn": 197, "fp": 3, "fn": 105, "identified": 745, "wrong": 1}, "acoustic": {"tp": 64, "tn": 20, "fp": 0, "fn": 16, "identified": 64, "wrong": 1}, "thresholds": {"3": {"tp": 719, "tn": 114, "fp": 86, "fn": 81, "identified": 779, "wrong": 6}, "4": {"tp": 717, "tn": 159, "fp": 41, "fn": 83, "identified": 776, "wrong": 3}, "5": {"tp": 707, "tn": 190, "fp": 10, "fn": 93, "identified": 761, "wrong": 1}, "6": {"tp": 695, "tn": 197, "fp": 3, "fn": 105, "identified": 745, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.308582},
+    {"references": 500, "name": "within16-mag6", "policy": [2, 4, 0, 0, 390, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854308, "unrelated": 6885412, "unrelated_per_second": 706.4, "truncated": 0, "probes": 406468, "summary": {"tp": 694, "tn": 196, "fp": 4, "fn": 106, "identified": 743, "wrong": 2}, "acoustic": {"tp": 63, "tn": 20, "fp": 0, "fn": 17, "identified": 63, "wrong": 1}, "thresholds": {"3": {"tp": 721, "tn": 100, "fp": 100, "fn": 79, "identified": 778, "wrong": 9}, "4": {"tp": 719, "tn": 149, "fp": 51, "fn": 81, "identified": 775, "wrong": 6}, "5": {"tp": 711, "tn": 187, "fp": 13, "fn": 89, "identified": 763, "wrong": 2}, "6": {"tp": 694, "tn": 196, "fp": 4, "fn": 106, "identified": 743, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.21854},
+    {"references": 500, "name": "within16-mag9", "policy": [2, 4, 0, 0, 391, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854303, "unrelated": 7716384, "unrelated_per_second": 791.66, "truncated": 0, "probes": 406468, "summary": {"tp": 698, "tn": 197, "fp": 3, "fn": 102, "identified": 747, "wrong": 2}, "acoustic": {"tp": 66, "tn": 20, "fp": 0, "fn": 14, "identified": 66, "wrong": 1}, "thresholds": {"3": {"tp": 720, "tn": 90, "fp": 110, "fn": 80, "identified": 778, "wrong": 9}, "4": {"tp": 718, "tn": 142, "fp": 58, "fn": 82, "identified": 775, "wrong": 6}, "5": {"tp": 710, "tn": 184, "fp": 16, "fn": 90, "identified": 763, "wrong": 3}, "6": {"tp": 698, "tn": 197, "fp": 3, "fn": 102, "identified": 747, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.124229},
+    {"references": 500, "name": "within16-mag12", "policy": [2, 4, 0, 0, 392, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854305, "unrelated": 8262589, "unrelated_per_second": 847.69, "truncated": 0, "probes": 406468, "summary": {"tp": 699, "tn": 197, "fp": 3, "fn": 101, "identified": 749, "wrong": 2}, "acoustic": {"tp": 67, "tn": 20, "fp": 0, "fn": 13, "identified": 67, "wrong": 1}, "thresholds": {"3": {"tp": 720, "tn": 86, "fp": 114, "fn": 80, "identified": 778, "wrong": 10}, "4": {"tp": 718, "tn": 135, "fp": 65, "fn": 82, "identified": 775, "wrong": 7}, "5": {"tp": 711, "tn": 184, "fp": 16, "fn": 89, "identified": 764, "wrong": 4}, "6": {"tp": 699, "tn": 197, "fp": 3, "fn": 101, "identified": 749, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.062238},
+    {"references": 500, "name": "within8-mag3", "policy": [2, 4, 0, 0, 645, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854311, "unrelated": 7715663, "unrelated_per_second": 791.58, "truncated": 0, "probes": 406468, "summary": {"tp": 698, "tn": 196, "fp": 4, "fn": 102, "identified": 748, "wrong": 2}, "acoustic": {"tp": 66, "tn": 20, "fp": 0, "fn": 14, "identified": 66, "wrong": 1}, "thresholds": {"3": {"tp": 720, "tn": 97, "fp": 103, "fn": 80, "identified": 779, "wrong": 7}, "4": {"tp": 718, "tn": 147, "fp": 53, "fn": 82, "identified": 776, "wrong": 5}, "5": {"tp": 710, "tn": 186, "fp": 14, "fn": 90, "identified": 763, "wrong": 3}, "6": {"tp": 698, "tn": 196, "fp": 4, "fn": 102, "identified": 748, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.124311},
+    {"references": 500, "name": "within8-mag6", "policy": [2, 4, 0, 0, 646, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854307, "unrelated": 8109828, "unrelated_per_second": 832.02, "truncated": 0, "probes": 406468, "summary": {"tp": 698, "tn": 196, "fp": 4, "fn": 102, "identified": 747, "wrong": 2}, "acoustic": {"tp": 66, "tn": 20, "fp": 0, "fn": 14, "identified": 66, "wrong": 1}, "thresholds": {"3": {"tp": 721, "tn": 90, "fp": 110, "fn": 79, "identified": 778, "wrong": 9}, "4": {"tp": 719, "tn": 142, "fp": 58, "fn": 81, "identified": 775, "wrong": 7}, "5": {"tp": 711, "tn": 185, "fp": 15, "fn": 89, "identified": 763, "wrong": 3}, "6": {"tp": 698, "tn": 196, "fp": 4, "fn": 102, "identified": 747, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.079575},
+    {"references": 500, "name": "within8-mag9", "policy": [2, 4, 0, 0, 647, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854303, "unrelated": 8433312, "unrelated_per_second": 865.21, "truncated": 0, "probes": 406468, "summary": {"tp": 699, "tn": 196, "fp": 4, "fn": 101, "identified": 749, "wrong": 2}, "acoustic": {"tp": 67, "tn": 20, "fp": 0, "fn": 13, "identified": 67, "wrong": 1}, "thresholds": {"3": {"tp": 720, "tn": 86, "fp": 114, "fn": 80, "identified": 778, "wrong": 10}, "4": {"tp": 718, "tn": 140, "fp": 60, "fn": 82, "identified": 775, "wrong": 7}, "5": {"tp": 710, "tn": 183, "fp": 17, "fn": 90, "identified": 763, "wrong": 4}, "6": {"tp": 699, "tn": 196, "fp": 4, "fn": 101, "identified": 749, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.042861},
+    {"references": 500, "name": "within8-mag12", "policy": [2, 4, 0, 0, 648, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854304, "unrelated": 8634238, "unrelated_per_second": 885.82, "truncated": 0, "probes": 406468, "summary": {"tp": 699, "tn": 196, "fp": 4, "fn": 101, "identified": 749, "wrong": 2}, "acoustic": {"tp": 67, "tn": 20, "fp": 0, "fn": 13, "identified": 67, "wrong": 1}, "thresholds": {"3": {"tp": 720, "tn": 83, "fp": 117, "fn": 80, "identified": 778, "wrong": 10}, "4": {"tp": 718, "tn": 133, "fp": 67, "fn": 82, "identified": 775, "wrong": 7}, "5": {"tp": 711, "tn": 183, "fp": 17, "fn": 89, "identified": 764, "wrong": 4}, "6": {"tp": 699, "tn": 196, "fp": 4, "fn": 101, "identified": 749, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.020057},
+    {"references": 500, "name": "within8-mag3+span8", "policy": [2, 4, 0, 0, 661, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 2909166, "occurrences": 2854311, "unrelated": 7473480, "unrelated_per_second": 766.74, "truncated": 0, "probes": 406468, "summary": {"tp": 696, "tn": 196, "fp": 4, "fn": 104, "identified": 746, "wrong": 2}, "acoustic": {"tp": 65, "tn": 20, "fp": 0, "fn": 15, "identified": 65, "wrong": 1}, "thresholds": {"3": {"tp": 719, "tn": 98, "fp": 102, "fn": 81, "identified": 779, "wrong": 7}, "4": {"tp": 717, "tn": 147, "fp": 53, "fn": 83, "identified": 776, "wrong": 5}, "5": {"tp": 706, "tn": 187, "fp": 13, "fn": 94, "identified": 760, "wrong": 3}, "6": {"tp": 696, "tn": 196, "fp": 4, "fn": 104, "identified": 746, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.151798},
+    {"references": 5000, "name": "control", "policy": [2, 4, 0, 0, 128, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 32238657, "occurrences": 31626003, "unrelated": 97301550, "unrelated_per_second": 9982.57, "truncated": 10110, "probes": 406468, "summary": {"tp": 701, "tn": 175, "fp": 25, "fn": 99, "identified": 744, "wrong": 2}, "acoustic": {"tp": 66, "tn": 17, "fp": 3, "fn": 14, "identified": 66, "wrong": 0}, "thresholds": {"3": {"tp": 717, "tn": 32, "fp": 168, "fn": 83, "identified": 767, "wrong": 26}, "4": {"tp": 715, "tn": 80, "fp": 120, "fn": 85, "identified": 765, "wrong": 16}, "5": {"tp": 711, "tn": 144, "fp": 56, "fn": 89, "identified": 758, "wrong": 8}, "6": {"tp": 701, "tn": 175, "fp": 25, "fn": 99, "identified": 744, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.0},
+    {"references": 5000, "name": "tail24", "policy": [2, 4, 0, 0, 192, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 32238657, "occurrences": 31630602, "unrelated": 82191499, "unrelated_per_second": 8432.37, "truncated": 8054, "probes": 406468, "summary": {"tp": 698, "tn": 176, "fp": 24, "fn": 102, "identified": 743, "wrong": 1}, "acoustic": {"tp": 67, "tn": 17, "fp": 3, "fn": 13, "identified": 67, "wrong": 0}, "thresholds": {"3": {"tp": 715, "tn": 38, "fp": 162, "fn": 85, "identified": 767, "wrong": 25}, "4": {"tp": 713, "tn": 84, "fp": 116, "fn": 87, "identified": 765, "wrong": 16}, "5": {"tp": 711, "tn": 148, "fp": 52, "fn": 89, "identified": 759, "wrong": 5}, "6": {"tp": 698, "tn": 176, "fp": 24, "fn": 102, "identified": 743, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.155291},
+    {"references": 5000, "name": "span16", "policy": [2, 4, 0, 0, 160, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 32238657, "occurrences": 31626003, "unrelated": 95506584, "unrelated_per_second": 9798.42, "truncated": 9973, "probes": 406468, "summary": {"tp": 702, "tn": 176, "fp": 24, "fn": 98, "identified": 744, "wrong": 2}, "acoustic": {"tp": 67, "tn": 17, "fp": 3, "fn": 13, "identified": 67, "wrong": 0}, "thresholds": {"3": {"tp": 717, "tn": 34, "fp": 166, "fn": 83, "identified": 767, "wrong": 26}, "4": {"tp": 715, "tn": 82, "fp": 118, "fn": 85, "identified": 765, "wrong": 15}, "5": {"tp": 710, "tn": 145, "fp": 55, "fn": 90, "identified": 757, "wrong": 8}, "6": {"tp": 702, "tn": 176, "fp": 24, "fn": 98, "identified": 744, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.018447},
+    {"references": 5000, "name": "span16+tail24", "policy": [2, 4, 0, 0, 224, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 32238657, "occurrences": 31630602, "unrelated": 80704133, "unrelated_per_second": 8279.77, "truncated": 8001, "probes": 406468, "summary": {"tp": 699, "tn": 176, "fp": 24, "fn": 101, "identified": 742, "wrong": 1}, "acoustic": {"tp": 67, "tn": 17, "fp": 3, "fn": 13, "identified": 67, "wrong": 0}, "thresholds": {"3": {"tp": 716, "tn": 41, "fp": 159, "fn": 84, "identified": 767, "wrong": 25}, "4": {"tp": 714, "tn": 85, "fp": 115, "fn": 86, "identified": 765, "wrong": 16}, "5": {"tp": 709, "tn": 150, "fp": 50, "fn": 91, "identified": 756, "wrong": 5}, "6": {"tp": 699, "tn": 176, "fp": 24, "fn": 101, "identified": 742, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.170577},
+    {"references": 5000, "name": "mag6", "policy": [2, 4, 0, 0, 130, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 32238657, "occurrences": 31626229, "unrelated": 47711087, "unrelated_per_second": 4894.88, "truncated": 3426, "probes": 406468, "summary": {"tp": 687, "tn": 182, "fp": 18, "fn": 113, "identified": 737, "wrong": 1}, "acoustic": {"tp": 61, "tn": 19, "fp": 1, "fn": 19, "identified": 61, "wrong": 0}, "thresholds": {"3": {"tp": 715, "tn": 60, "fp": 140, "fn": 85, "identified": 772, "wrong": 19}, "4": {"tp": 713, "tn": 113, "fp": 87, "fn": 87, "identified": 769, "wrong": 7}, "5": {"tp": 701, "tn": 161, "fp": 39, "fn": 99, "identified": 754, "wrong": 3}, "6": {"tp": 687, "tn": 182, "fp": 18, "fn": 113, "identified": 737, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.509657},
+    {"references": 5000, "name": "mag6+tail24", "policy": [2, 4, 0, 0, 194, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 32238657, "occurrences": 31630602, "unrelated": 40372319, "unrelated_per_second": 4141.96, "truncated": 2775, "probes": 406468, "summary": {"tp": 687, "tn": 184, "fp": 16, "fn": 113, "identified": 737, "wrong": 1}, "acoustic": {"tp": 60, "tn": 19, "fp": 1, "fn": 20, "identified": 60, "wrong": 0}, "thresholds": {"3": {"tp": 715, "tn": 71, "fp": 129, "fn": 85, "identified": 771, "wrong": 17}, "4": {"tp": 710, "tn": 118, "fp": 82, "fn": 90, "identified": 765, "wrong": 7}, "5": {"tp": 701, "tn": 166, "fp": 34, "fn": 99, "identified": 753, "wrong": 2}, "6": {"tp": 687, "tn": 184, "fp": 16, "fn": 113, "identified": 737, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.58508},
+    {"references": 5000, "name": "mag6+span16", "policy": [2, 4, 0, 0, 162, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 32238657, "occurrences": 31626229, "unrelated": 46750388, "unrelated_per_second": 4796.32, "truncated": 3391, "probes": 406468, "summary": {"tp": 687, "tn": 182, "fp": 18, "fn": 113, "identified": 736, "wrong": 1}, "acoustic": {"tp": 61, "tn": 19, "fp": 1, "fn": 19, "identified": 61, "wrong": 0}, "thresholds": {"3": {"tp": 715, "tn": 62, "fp": 138, "fn": 85, "identified": 772, "wrong": 19}, "4": {"tp": 712, "tn": 116, "fp": 84, "fn": 88, "identified": 768, "wrong": 7}, "5": {"tp": 700, "tn": 162, "fp": 38, "fn": 100, "identified": 753, "wrong": 3}, "6": {"tp": 687, "tn": 182, "fp": 18, "fn": 113, "identified": 736, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.519531},
+    {"references": 5000, "name": "mag6+span16+tail24", "policy": [2, 4, 0, 0, 226, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 32238657, "occurrences": 31630602, "unrelated": 39572969, "unrelated_per_second": 4059.96, "truncated": 2739, "probes": 406468, "summary": {"tp": 687, "tn": 184, "fp": 16, "fn": 113, "identified": 736, "wrong": 1}, "acoustic": {"tp": 60, "tn": 19, "fp": 1, "fn": 20, "identified": 60, "wrong": 0}, "thresholds": {"3": {"tp": 715, "tn": 73, "fp": 127, "fn": 85, "identified": 771, "wrong": 17}, "4": {"tp": 710, "tn": 123, "fp": 77, "fn": 90, "identified": 765, "wrong": 7}, "5": {"tp": 699, "tn": 167, "fp": 33, "fn": 101, "identified": 751, "wrong": 2}, "6": {"tp": 687, "tn": 184, "fp": 16, "fn": 113, "identified": 736, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.593296},
+    {"references": 5000, "name": "within32-mag3", "policy": [2, 4, 0, 0, 133, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 32238657, "occurrences": 31626225, "unrelated": 47879585, "unrelated_per_second": 4912.17, "truncated": 2677, "probes": 406468, "summary": {"tp": 692, "tn": 185, "fp": 15, "fn": 108, "identified": 738, "wrong": 1}, "acoustic": {"tp": 61, "tn": 19, "fp": 1, "fn": 19, "identified": 61, "wrong": 0}, "thresholds": {"3": {"tp": 716, "tn": 50, "fp": 150, "fn": 84, "identified": 770, "wrong": 20}, "4": {"tp": 714, "tn": 110, "fp": 90, "fn": 86, "identified": 768, "wrong": 13}, "5": {"tp": 703, "tn": 159, "fp": 41, "fn": 97, "identified": 754, "wrong": 6}, "6": {"tp": 692, "tn": 185, "fp": 15, "fn": 108, "identified": 738, "wrong": 1}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.507926},
+    {"references": 5000, "name": "within8-mag3", "policy": [2, 4, 0, 0, 645, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 32238657, "occurrences": 31626081, "unrelated": 84841515, "unrelated_per_second": 8704.24, "truncated": 8673, "probes": 406468, "summary": {"tp": 698, "tn": 178, "fp": 22, "fn": 102, "identified": 744, "wrong": 2}, "acoustic": {"tp": 65, "tn": 17, "fp": 3, "fn": 15, "identified": 65, "wrong": 0}, "thresholds": {"3": {"tp": 718, "tn": 36, "fp": 164, "fn": 82, "identified": 770, "wrong": 22}, "4": {"tp": 717, "tn": 84, "fp": 116, "fn": 83, "identified": 769, "wrong": 13}, "5": {"tp": 709, "tn": 151, "fp": 49, "fn": 91, "identified": 758, "wrong": 7}, "6": {"tp": 698, "tn": 178, "fp": 22, "fn": 102, "identified": 744, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.128056},
+    {"references": 5000, "name": "within8-mag3+span8", "policy": [2, 4, 0, 0, 661, 5, 33, 128, 11], "minimum": 6, "seconds": 9747.143, "generated": 32238657, "occurrences": 31626081, "unrelated": 82152649, "unrelated_per_second": 8428.38, "truncated": 8535, "probes": 406468, "summary": {"tp": 698, "tn": 179, "fp": 21, "fn": 102, "identified": 743, "wrong": 2}, "acoustic": {"tp": 65, "tn": 17, "fp": 3, "fn": 15, "identified": 65, "wrong": 0}, "thresholds": {"3": {"tp": 716, "tn": 42, "fp": 158, "fn": 84, "identified": 769, "wrong": 22}, "4": {"tp": 715, "tn": 85, "fp": 115, "fn": 85, "identified": 767, "wrong": 13}, "5": {"tp": 707, "tn": 151, "fp": 49, "fn": 93, "identified": 756, "wrong": 7}, "6": {"tp": 698, "tn": 179, "fp": 21, "fn": 102, "identified": 743, "wrong": 2}}, "fixture": "756a47089f90d56f4550c0efd331728344277c9f304b32ac4335b174fbfa94c1", "reduction": 0.15569}
+  ],
+  "physical_sessions": [
+    {"references": 25, "captures": 30, "results": [
+    {"policy": [2, 4, 0, 0, 128, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 19, "tn": 6, "fp": 1, "fn": 4, "identified": 19, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "tp", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "control"},
+    {"policy": [2, 4, 0, 0, 192, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 18, "tn": 6, "fp": 1, "fn": 5, "identified": 18, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "miss", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "tail24"},
+    {"policy": [2, 4, 0, 0, 160, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 19, "tn": 6, "fp": 1, "fn": 4, "identified": 19, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "tp", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "span16"},
+    {"policy": [2, 4, 0, 0, 224, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 18, "tn": 6, "fp": 1, "fn": 5, "identified": 18, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "miss", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "span16+tail24"},
+    {"policy": [2, 4, 0, 0, 130, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 18, "tn": 6, "fp": 1, "fn": 5, "identified": 18, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "miss", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "mag6"},
+    {"policy": [2, 4, 0, 0, 194, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 18, "tn": 6, "fp": 1, "fn": 5, "identified": 18, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "miss", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "mag6+tail24"},
+    {"policy": [2, 4, 0, 0, 162, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 18, "tn": 6, "fp": 1, "fn": 5, "identified": 18, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "miss", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "mag6+span16"},
+    {"policy": [2, 4, 0, 0, 226, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 18, "tn": 6, "fp": 1, "fn": 5, "identified": 18, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "miss", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "mag6+span16+tail24"},
+    {"policy": [2, 4, 0, 0, 129, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 17, "tn": 6, "fp": 1, "fn": 6, "identified": 17, "wrong": 0}, "decisions": ["tp", "tp", "tp", "miss", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "miss", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "mag3"},
+    {"policy": [2, 4, 0, 0, 131, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 17, "tn": 6, "fp": 1, "fn": 6, "identified": 17, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "miss", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "miss", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "mag9"},
+    {"policy": [2, 4, 0, 0, 132, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 18, "tn": 6, "fp": 1, "fn": 5, "identified": 18, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "tp", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "miss", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "mag12"},
+    {"policy": [2, 4, 0, 0, 133, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 18, "tn": 6, "fp": 1, "fn": 5, "identified": 18, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "miss", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "within32-mag3"},
+    {"policy": [2, 4, 0, 0, 134, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 18, "tn": 6, "fp": 1, "fn": 5, "identified": 18, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "miss", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "within32-mag6"},
+    {"policy": [2, 4, 0, 0, 135, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 18, "tn": 6, "fp": 1, "fn": 5, "identified": 18, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "tp", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "miss", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "within32-mag9"},
+    {"policy": [2, 4, 0, 0, 136, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 18, "tn": 6, "fp": 1, "fn": 5, "identified": 18, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "tp", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "miss", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "within32-mag12"},
+    {"policy": [2, 4, 0, 0, 144, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 19, "tn": 6, "fp": 1, "fn": 4, "identified": 19, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "tp", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "span8"},
+    {"policy": [2, 4, 0, 0, 176, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 19, "tn": 6, "fp": 1, "fn": 4, "identified": 19, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "tp", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "span32"},
+    {"policy": [2, 4, 0, 0, 389, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 18, "tn": 6, "fp": 1, "fn": 5, "identified": 18, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "miss", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "within16-mag3"},
+    {"policy": [2, 4, 0, 0, 390, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 19, "tn": 6, "fp": 1, "fn": 4, "identified": 19, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "tp", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "within16-mag6"},
+    {"policy": [2, 4, 0, 0, 391, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 18, "tn": 6, "fp": 1, "fn": 5, "identified": 18, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "tp", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "miss", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "within16-mag9"},
+    {"policy": [2, 4, 0, 0, 392, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 18, "tn": 6, "fp": 1, "fn": 5, "identified": 18, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "tp", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "miss", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "within16-mag12"},
+    {"policy": [2, 4, 0, 0, 645, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 19, "tn": 6, "fp": 1, "fn": 4, "identified": 19, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "tp", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "within8-mag3"},
+    {"policy": [2, 4, 0, 0, 646, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 19, "tn": 6, "fp": 1, "fn": 4, "identified": 19, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "tp", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "within8-mag6"},
+    {"policy": [2, 4, 0, 0, 647, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 19, "tn": 6, "fp": 1, "fn": 4, "identified": 19, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "tp", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "within8-mag9"},
+    {"policy": [2, 4, 0, 0, 648, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 19, "tn": 6, "fp": 1, "fn": 4, "identified": 19, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "tp", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "within8-mag12"},
+    {"policy": [2, 4, 0, 0, 661, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 23, "tn": 6, "fp": 1, "fn": 0, "identified": 23, "wrong": 0}, "ota": {"tp": 19, "tn": 6, "fp": 1, "fn": 4, "identified": 19, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "miss", "tn", "tp", "tp", "tn", "miss", "miss", "tp", "tp", "tp", "tn", "tp", "tp", "fp", "miss", "tn", "tp", "tp", "tp", "tp", "tp", "tn", "tp", "tp", "tn"], "name": "within8-mag3+span8"}
+  ]},
+    {"references": 7, "captures": 9, "results": [
+    {"policy": [2, 4, 0, 0, 128, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 2, "tn": 2, "fp": 0, "fn": 5, "identified": 2, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "tp", "miss", "miss", "tn", "tn"], "name": "control"},
+    {"policy": [2, 4, 0, 0, 192, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 2, "tn": 2, "fp": 0, "fn": 5, "identified": 2, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "tp", "miss", "miss", "tn", "tn"], "name": "tail24"},
+    {"policy": [2, 4, 0, 0, 160, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 2, "tn": 2, "fp": 0, "fn": 5, "identified": 2, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "tp", "miss", "miss", "tn", "tn"], "name": "span16"},
+    {"policy": [2, 4, 0, 0, 224, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 2, "tn": 2, "fp": 0, "fn": 5, "identified": 2, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "tp", "miss", "miss", "tn", "tn"], "name": "span16+tail24"},
+    {"policy": [2, 4, 0, 0, 130, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 0, "tn": 2, "fp": 0, "fn": 7, "identified": 0, "wrong": 0}, "decisions": ["miss", "miss", "miss", "miss", "miss", "miss", "miss", "tn", "tn"], "name": "mag6"},
+    {"policy": [2, 4, 0, 0, 194, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 0, "tn": 2, "fp": 0, "fn": 7, "identified": 0, "wrong": 0}, "decisions": ["miss", "miss", "miss", "miss", "miss", "miss", "miss", "tn", "tn"], "name": "mag6+tail24"},
+    {"policy": [2, 4, 0, 0, 162, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 0, "tn": 2, "fp": 0, "fn": 7, "identified": 0, "wrong": 0}, "decisions": ["miss", "miss", "miss", "miss", "miss", "miss", "miss", "tn", "tn"], "name": "mag6+span16"},
+    {"policy": [2, 4, 0, 0, 226, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 0, "tn": 2, "fp": 0, "fn": 7, "identified": 0, "wrong": 0}, "decisions": ["miss", "miss", "miss", "miss", "miss", "miss", "miss", "tn", "tn"], "name": "mag6+span16+tail24"},
+    {"policy": [2, 4, 0, 0, 129, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 1, "tn": 2, "fp": 0, "fn": 6, "identified": 1, "wrong": 0}, "decisions": ["miss", "miss", "miss", "miss", "tp", "miss", "miss", "tn", "tn"], "name": "mag3"},
+    {"policy": [2, 4, 0, 0, 131, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 0, "tn": 2, "fp": 0, "fn": 7, "identified": 0, "wrong": 0}, "decisions": ["miss", "miss", "miss", "miss", "miss", "miss", "miss", "tn", "tn"], "name": "mag9"},
+    {"policy": [2, 4, 0, 0, 132, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 0, "tn": 2, "fp": 0, "fn": 7, "identified": 0, "wrong": 0}, "decisions": ["miss", "miss", "miss", "miss", "miss", "miss", "miss", "tn", "tn"], "name": "mag12"},
+    {"policy": [2, 4, 0, 0, 133, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 2, "tn": 2, "fp": 0, "fn": 5, "identified": 2, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "tp", "miss", "miss", "tn", "tn"], "name": "within32-mag3"},
+    {"policy": [2, 4, 0, 0, 134, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 0, "tn": 2, "fp": 0, "fn": 7, "identified": 0, "wrong": 0}, "decisions": ["miss", "miss", "miss", "miss", "miss", "miss", "miss", "tn", "tn"], "name": "within32-mag6"},
+    {"policy": [2, 4, 0, 0, 135, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 1, "tn": 2, "fp": 0, "fn": 6, "identified": 1, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "miss", "miss", "miss", "tn", "tn"], "name": "within32-mag9"},
+    {"policy": [2, 4, 0, 0, 136, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 1, "tn": 2, "fp": 0, "fn": 6, "identified": 1, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "miss", "miss", "miss", "tn", "tn"], "name": "within32-mag12"},
+    {"policy": [2, 4, 0, 0, 144, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 2, "tn": 2, "fp": 0, "fn": 5, "identified": 2, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "tp", "miss", "miss", "tn", "tn"], "name": "span8"},
+    {"policy": [2, 4, 0, 0, 176, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 2, "tn": 2, "fp": 0, "fn": 5, "identified": 2, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "tp", "miss", "miss", "tn", "tn"], "name": "span32"},
+    {"policy": [2, 4, 0, 0, 389, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 2, "tn": 2, "fp": 0, "fn": 5, "identified": 2, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "tp", "miss", "miss", "tn", "tn"], "name": "within16-mag3"},
+    {"policy": [2, 4, 0, 0, 390, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 1, "tn": 2, "fp": 0, "fn": 6, "identified": 1, "wrong": 0}, "decisions": ["miss", "miss", "miss", "miss", "tp", "miss", "miss", "tn", "tn"], "name": "within16-mag6"},
+    {"policy": [2, 4, 0, 0, 391, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 2, "tn": 2, "fp": 0, "fn": 5, "identified": 2, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "tp", "miss", "miss", "tn", "tn"], "name": "within16-mag9"},
+    {"policy": [2, 4, 0, 0, 392, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 2, "tn": 2, "fp": 0, "fn": 5, "identified": 2, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "tp", "miss", "miss", "tn", "tn"], "name": "within16-mag12"},
+    {"policy": [2, 4, 0, 0, 645, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 2, "tn": 2, "fp": 0, "fn": 5, "identified": 2, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "tp", "miss", "miss", "tn", "tn"], "name": "within8-mag3"},
+    {"policy": [2, 4, 0, 0, 646, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 1, "tn": 2, "fp": 0, "fn": 6, "identified": 1, "wrong": 0}, "decisions": ["miss", "miss", "miss", "miss", "tp", "miss", "miss", "tn", "tn"], "name": "within8-mag6"},
+    {"policy": [2, 4, 0, 0, 647, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 2, "tn": 2, "fp": 0, "fn": 5, "identified": 2, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "tp", "miss", "miss", "tn", "tn"], "name": "within8-mag9"},
+    {"policy": [2, 4, 0, 0, 648, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 2, "tn": 2, "fp": 0, "fn": 5, "identified": 2, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "tp", "miss", "miss", "tn", "tn"], "name": "within8-mag12"},
+    {"policy": [2, 4, 0, 0, 661, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 7, "tn": 2, "fp": 0, "fn": 0, "identified": 7, "wrong": 0}, "ota": {"tp": 2, "tn": 2, "fp": 0, "fn": 5, "identified": 2, "wrong": 0}, "decisions": ["miss", "miss", "miss", "tp", "tp", "miss", "miss", "tn", "tn"], "name": "within8-mag3+span8"}
+  ]},
+    {"references": 8, "captures": 10, "results": [
+    {"policy": [2, 4, 0, 0, 128, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "control"},
+    {"policy": [2, 4, 0, 0, 192, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "tail24"},
+    {"policy": [2, 4, 0, 0, 160, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "span16"},
+    {"policy": [2, 4, 0, 0, 224, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "span16+tail24"},
+    {"policy": [2, 4, 0, 0, 130, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "mag6"},
+    {"policy": [2, 4, 0, 0, 194, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "mag6+tail24"},
+    {"policy": [2, 4, 0, 0, 162, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "mag6+span16"},
+    {"policy": [2, 4, 0, 0, 226, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "mag6+span16+tail24"},
+    {"policy": [2, 4, 0, 0, 129, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "mag3"},
+    {"policy": [2, 4, 0, 0, 131, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "mag9"},
+    {"policy": [2, 4, 0, 0, 132, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "mag12"},
+    {"policy": [2, 4, 0, 0, 133, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "within32-mag3"},
+    {"policy": [2, 4, 0, 0, 134, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "within32-mag6"},
+    {"policy": [2, 4, 0, 0, 135, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "within32-mag9"},
+    {"policy": [2, 4, 0, 0, 136, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "within32-mag12"},
+    {"policy": [2, 4, 0, 0, 144, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "span8"},
+    {"policy": [2, 4, 0, 0, 176, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "span32"},
+    {"policy": [2, 4, 0, 0, 389, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "within16-mag3"},
+    {"policy": [2, 4, 0, 0, 390, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "within16-mag6"},
+    {"policy": [2, 4, 0, 0, 391, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "within16-mag9"},
+    {"policy": [2, 4, 0, 0, 392, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "within16-mag12"},
+    {"policy": [2, 4, 0, 0, 645, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "within8-mag3"},
+    {"policy": [2, 4, 0, 0, 646, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "within8-mag6"},
+    {"policy": [2, 4, 0, 0, 647, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "within8-mag9"},
+    {"policy": [2, 4, 0, 0, 648, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "within8-mag12"},
+    {"policy": [2, 4, 0, 0, 661, 5, 33, 128, 11], "minimum": 6, "stimulus": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "ota": {"tp": 8, "tn": 2, "fp": 0, "fn": 0, "identified": 8, "wrong": 0}, "decisions": ["tp", "tp", "tp", "tp", "tp", "tp", "tp", "tp", "tn", "tn"], "name": "within8-mag3+span8"}
+  ]}
+  ]
+}
+</script>
+<script>
+const el = id => document.getElementById(id)
+const raw = el('data').textContent.trim()
+const data = JSON.parse(raw)
+el('download').href = URL.createObjectURL(new Blob([raw], {type:'application/json'}))
+el('source').textContent = 'refinement_results.json · Olaf ' + data.revision
+const format = n => n.toLocaleString('en-US', {maximumFractionDigits:1})
+const label = name => name.split('+').map(part => part
+  .replace('control','Control')
+  .replace(/within(\d+)-/, '≤$1 bins · ')
+  .replace(/mag(\d+)/, 'Power $1 dB')
+  .replace('span','Span ')
+  .replace('tail24','Asymmetry')).join(' + ')
+const sessions = name => data.physical_sessions.map(s => s.results.find(r => r.name===name))
+const ota = name => sessions(name).reduce((n,r) => n+r.ota.tp,0)
+const counts = s => [s.tp,s.tn,s.fp,s.fn].map(v=>'<td>'+v+'</td>').join('')
+const score = r => r.thresholds[el('votes').value]
+const cell = (v,base,sign=1) => {
+  const d = (v-base)*sign
+  return '<td class="'+(d<0?'loss':d>0?'gain':'')+'">'+v+'</td>'
+}
+let chosen = 'within8-mag3'
+function plot(rows,base){
+  const delta = r => (score(r).tp-base.tp)/8
+  const bottom=Math.min(-1,Math.floor(Math.min(...rows.map(delta))))
+  const top=Math.max(1,Math.ceil(Math.max(...rows.map(delta))))
+  const x = pct => 70+pct*12
+  const y = pp => 34+166*(top-pp)/(top-bottom)
+  let svg='<text x="12" y="15">Change in localized recall (percentage points)</text>'
+  for(let i=bottom;i<=top;i++){
+    svg+='<text x="54" y="'+(y(i)+4)+'" text-anchor="end">'+i+'</text><path d="M70 '+y(i)+'h840" stroke="'+(i?'#e1e9e9':'#435b65')+'" stroke-dasharray="'+(i?'none':'5 4')+'"/>'
+  }
+  for(let i=0;i<=70;i+=10){
+    svg+='<text x="'+x(i)+'" y="221" text-anchor="middle">'+i+'%</text>'
+  }
+  svg+='<text x="490" y="243" text-anchor="middle">Reduction in unrelated hits</text>'
+  const points=[...rows].sort((a,b)=>Number(a.name===chosen)-Number(b.name===chosen))
+  for(const r of points){
+    const active=r.name===chosen, cx=x(100*r.reduction), cy=y(delta(r))
+    const color=active?'#142e38':ota(r.name)<ota('control')?'#db642c':'#0b867a'
+    svg+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(active?8:6)+'" fill="'+color+'"><title>'+label(r.name)+' · '+(100*r.reduction).toFixed(1)+'% fewer hits · '+delta(r)+' pp</title></circle>'
+    if(active) svg+='<text x="'+(cx+(cx>490?-12:12))+'" y="'+(cy-12)+'" text-anchor="'+(cx>490?'end':'start')+'" font-weight="bold" stroke="white" stroke-width="4" paint-order="stroke">'+label(chosen)+' · '+delta(r)+' pp</text>'
+  }
+  el('plot').innerHTML=svg
+  el('plot').querySelectorAll('circle').forEach((c,i)=>c.onclick=()=>{chosen=points[i].name;draw()})
+}
+function draw(){
+  const rows = data.replay.filter(r=>r.references===+el('size').value)
+  const base = rows[0], b = score(base)
+  if(!rows.some(r=>r.name===chosen)) chosen='within8-mag3'
+  plot(rows,b)
+  const rank = r=>[0,r.reduction,score(r).tp,-score(r).fp,ota(r.name)][el('order').selectedIndex]
+  rows.sort((a,b)=>rank(b)-rank(a))
+  el('rows').innerHTML = rows.map(r=>{
+    const s=score(r), pct=100*r.reduction
+    return '<tr class="'+(r.name===chosen?'active':'')+'"><td><button aria-pressed="'+(r.name===chosen)+'">'+label(r.name)+'</button></td>'+
+      '<td><div class="bar"><div class="track"><i style="width:'+pct+'%"></i></div><span>'+pct.toFixed(1)+'%</span></div></td>'+
+      '<td>'+format(r.unrelated_per_second)+'</td>'+cell(s.tp,b.tp)+cell(s.identified,b.identified)+cell(s.fp,b.fp,-1)+
+      cell(r.acoustic.tp,base.acoustic.tp)+cell(ota(r.name),ota('control'))+'</tr>'
+  }).join('')
+  Array.from(el('rows').rows).forEach((tr,i)=>tr.onclick=()=>{
+    chosen=rows[i].name
+    draw()
+    el('rows').rows[i].querySelector('button').focus({preventScroll:true})
+  })
+  el('selected').textContent=label(chosen)
+  const limit=chosen.match(/within(\d+)/), span=chosen.match(/span(\d+)/)
+  el('definition').textContent=[
+    chosen==='control'?'Standard 2/4 triplets without additional fields.':'',
+    chosen.includes('mag')?'Compare target peak power'+(limit?' only within '+limit[1]+' bins':'')+' using the indicated approximate threshold.':'',
+    span?'Group the highest minus lowest bin into steps of '+span[1]+'.':'',
+    chosen.includes('tail')?'Flag adjacent gaps differing by at least 24 hops.':''
+  ].join(' ')
+  el('scale').innerHTML=data.replay.filter(r=>r.name===chosen).map(r=>
+    '<tr><td>'+format(r.references)+'</td><td>'+format(r.unrelated_per_second)+'</td>'+counts(score(r))+'</tr>').join('')
+  const control=sessions('control'), totals={tp:0,tn:0,fp:0,fn:0}
+  let changes=0
+  el('strip').innerHTML=sessions(chosen).map((r,i)=>{
+    for(const k in totals) totals[k]+=r.ota[k]
+    return r.decisions.map((d,j)=>{
+      const old=control[i].decisions[j], changed=d!==old
+      if(changed) changes++
+      return '<span class="'+d+(changed?' changed':'')+(i&&j===0?' start':'')+'" title="Session '+(i+1)+' · capture '+(j+1)+' · '+old+' → '+d+'"></span>'
+    }).join('')
+  }).join('')
+  el('legend').innerHTML=Object.entries(totals).map(([k,v],i)=>
+    '<b style="--color:'+['#0b867a','#4b67a5','#db642c','#cbd6da'][i]+'">'+k.toUpperCase()+' '+v+'</b>').join('')
+  el('detail').textContent=changes+' of 49 decisions changed from control.'
+}
+el('cli').innerHTML=Object.entries(data.cli).map(([name,r])=>
+  '<tr><td>'+label(name)+'</td><td>'+format(r.indexed_fingerprints)+'</td><td>'+r.store.mb_min.toFixed(4)+'</td>'+counts(r.summary)+'<td>'+r.physical_ota.tp+'</td></tr>').join('')
+document.querySelectorAll('select').forEach(s=>s.onchange=draw)
+draw()
+</script>
+</html>

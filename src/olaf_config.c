@@ -65,7 +65,7 @@ Olaf_Config* olaf_config_default(void){
 	config->filterSizeFrequency=103;//frequency bins 
 	config->halfFilterSizeFrequency=config->filterSizeFrequency/2;
 
-	config->filterSizeTime=24;// 25 * 128/16 = 200 ms
+	config->filterSizeTime=24;// 24 rows at 8 ms per hop
 	config->halfFilterSizeTime=config->filterSizeTime/2;
 
 	//prevent silence to register as event points
@@ -100,6 +100,7 @@ Olaf_Config* olaf_config_default(void){
 
 	//minimum aligned matches before reporting match
 	config->minMatchCount = 6;
+	config->minPairFrameRuns = 1;
 
 	//duration in seconds before a match is reported.
 	//Zero means that all matches are reported.
@@ -112,7 +113,7 @@ Olaf_Config* olaf_config_default(void){
 	config->printResultEvery = 0;//seconds
 	
 	//number of matches (hash collisions) 
-	config->maxDBCollisions = 2000;//for larger data sets use around 2000
+	config->maxDBCollisions = 2500;
 
 	return config;
 }
@@ -146,8 +147,12 @@ Olaf_Config* olaf_config_esp_32(void){
 
 	config->audioStepSize = 256;
 
-	//config->filterSizeTime=13;
-	//config->halfFilterSizeTime=config->filterSizeTime/2;
+	// At 16 ms per hop, twelve rows retain the desktop filter duration.
+	// Keep the pair interval close to the desktop 16–264 ms range.
+	config->filterSizeTime = 12;
+	config->halfFilterSizeTime = config->filterSizeTime / 2;
+	config->minTimeDistance = 1;
+	config->maxTimeDistance = 17;
 
 	//Not much results expected
 	config->maxResults = 20;
@@ -161,10 +166,12 @@ Olaf_Config* olaf_config_esp_32(void){
 	config->searchRange = 5;
 
 	//We do not expect much collisions
-	config->maxDBCollisions = 50;//for larger data sets use around 2000
+	config->maxDBCollisions = 50; // Keep the embedded collision buffer at 400 bytes.
 	
 	//report matches quicker
 	config->minMatchCount = 4;
+	// Several pairs can share one anchor. Require evidence across time.
+	config->minPairFrameRuns = 5;
 	config->minMatchTimeDiff = 1.0;
 
 	config->keepMatchesFor = 9;//seconds

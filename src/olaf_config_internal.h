@@ -70,6 +70,7 @@ static inline const char * olaf_config_matcher_error(const Olaf_Config * c){
 	OLAF_REQUIRE(c->maxResults > 0 && c->maxResults <= SIZE_MAX / sizeof(void *), "maxResults must be positive and fit a results buffer");
 	OLAF_REQUIRE(c->maxDBCollisions > 0 && c->maxDBCollisions <= SIZE_MAX / sizeof(uint64_t), "maxDBCollisions must be positive and fit a collision buffer");
 	OLAF_REQUIRE(c->searchRange >= 0, "searchRange must be nonnegative");
+	OLAF_REQUIRE(c->minPairFrameRuns <= 5, "minPairFrameRuns exceeds five");
 	OLAF_REQUIRE(c->minMatchCount >= 1, "minMatchCount must be positive");
 	OLAF_REQUIRE(isfinite(c->minMatchTimeDiff) && c->minMatchTimeDiff >= 0, "minMatchTimeDiff must be finite and nonnegative");
 	OLAF_REQUIRE(isfinite(c->keepMatchesFor) && c->keepMatchesFor >= 0 && (double)c->keepMatchesFor * c->audioSampleRate / c->audioStepSize <= INT_MAX, "keepMatchesFor must be finite, nonnegative and fit int blocks");

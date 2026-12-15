@@ -14,6 +14,8 @@
   "bytes_per_audio_sample": 4,
   "preset": "olaf",
   "search_range": 4,
+  "min_pair_frame_runs": 1,
+  "max_db_collisions": 2500,
   "bands_per_octave": 24,
   "minimum_frequency": 100,
   "maximum_frequency": 4000,

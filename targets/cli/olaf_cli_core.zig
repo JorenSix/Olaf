@@ -90,6 +90,7 @@ const c_fields = .{
     .{ "max_results", "maxResults" },
     .{ "search_range", "searchRange" },
     .{ "min_match_count", "minMatchCount" },
+    .{ "min_pair_frame_runs", "minPairFrameRuns" },
     .{ "min_match_time_diff", "minMatchTimeDiff" },
     .{ "keep_matches_for", "keepMatchesFor" },
     .{ "print_result_every", "printResultEvery" },

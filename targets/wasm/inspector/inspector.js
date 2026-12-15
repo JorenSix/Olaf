@@ -68,6 +68,11 @@ function focusMap() {
   return focused;
 }
 
+function setDetail(field, text) {
+  const element = $("detail-" + field);
+  if (element.textContent !== text) element.textContent = text;
+}
+
 function render() {
   if (pendingDraw) return;
   pendingDraw = true;
@@ -89,11 +94,17 @@ function render() {
     const hit = pinned ?? hover;
     const track = tracks.get(hit?.id);
     const point = track?.data?.peaks[hit?.point];
+    $("legend").hidden = Boolean(point);
+    $("details").hidden = !point;
     if (point) {
       const related = [...focus.entries()].reduce((sum, [id, values]) => sum + (id === hit.id ? 0 : values.size), 0);
       const time = point.frame * track.data.step;
-      $("details").textContent = `${pinned ? "Pinned" : "Event point"} · ${track.name} · ${seconds(time)} source time · ${track.data.hz[point.bin].toFixed(1)} Hz · ${related ? related + " linked peaks on other tracks" : "No linked peaks on other tracks"}`;
-    } else $("details").textContent = "";
+      // Do not reannounce the same point on every audio playback frame.
+      setDetail("label", pinned ? "Pinned" : "Event point");
+      setDetail("name", track.name);
+      setDetail("values", `${seconds(time)} · ${track.data.hz[point.bin].toFixed(1)} Hz`);
+      setDetail("links", `${related || "No"} linked ${related === 1 ? "peak" : "peaks"} on other tracks`);
+    }
     if (!player.paused) render();
   });
 }
@@ -103,9 +114,10 @@ function updateHeader() {
   $("reference").replaceChildren(...options);
   $("reference").value = reference ?? "";
   $("reference").disabled = tracks.size < 2;
-  for (const id of ["timeline", "legend"]) $(id).hidden = tracks.size === 0;
+  for (const id of ["timeline", "readout"]) $(id).hidden = tracks.size === 0;
   $("empty").hidden = tracks.size !== 0;
-  $("strategy").textContent = descriptions[strategy()];
+  $("strategy").textContent = $("preset").title = descriptions[strategy()];
+  if (!tracks.size) setFocus(false);
 }
 
 function updateTrack(track) {
@@ -123,7 +135,7 @@ function updateTrack(track) {
     const m = track.match;
     state = `${m.ambiguous ? "Ambiguous match" : "Matched"} · offset ${seconds(m.offset)} · tempo ×${m.timeFactor.toFixed(3)} · pitch ×${m.pitchFactor.toFixed(3)} · ${m.count} votes/anchors`;
   } else state = track.done ? "Unaligned · source time" : "Matching…";
-  track.state.textContent = state + suffix;
+  track.state.title = track.state.textContent = state + suffix;
   track.element.dataset.state = track.id === reference ? "reference" : track.match ? "matched" : track.done ? "unaligned" : "pending";
 }
 
@@ -327,7 +339,8 @@ function mount(id, file, pcm) {
   element.className = "track";
   element.dataset.trackId = id;
   element.innerHTML = '<div class="track-head"><strong class="track-name"></strong><small class="track-state"></small><div class="track-actions"><button class="locate">Show</button><button class="play">Play</button><button class="remove">Remove</button></div></div><div class="plot"><canvas aria-hidden="true"></canvas><canvas class="overlay" tabindex="0"></canvas></div>';
-  element.querySelector(".track-name").textContent = file.name;
+  const name = element.querySelector(".track-name");
+  name.title = name.textContent = file.name;
   $("tracks").append(element);
   const overlay = element.querySelector(".overlay");
   overlay.setAttribute("aria-label", `Spectrogram for ${file.name}. Arrow keys browse peaks. Shift and arrows pan. Enter pins.`);
@@ -415,7 +428,21 @@ $("scrub").oninput = e => {
   const { min, max } = limits();
   transition(min + Number(e.target.value) / 1000 * (max - min - view.span), view.span);
 };
+function setFocus(enabled) {
+  workspace.classList.toggle("focused", enabled);
+  $("focus").setAttribute("aria-pressed", String(enabled));
+  $("focus").querySelector("span").textContent = enabled ? "Exit focus" : "Focus";
+}
+
+$("focus").onclick = () => setFocus(!workspace.classList.contains("focused"));
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { pinned = hover = null; render(); }
+  if (e.key === "Escape") {
+    if (!pinned && !hover) setFocus(false);
+    pinned = hover = null;
+    render();
+  } else if (e.key === "f" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey &&
+             tracks.size && !e.target.matches("input, select")) {
+    $("focus").click();
+  }
 });
 updateHeader();

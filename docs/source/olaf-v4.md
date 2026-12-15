@@ -43,11 +43,23 @@ Explicit settings override the preset. Start with the one-line file above becaus
 
 When the first and last peaks occupy the same FFT bin, bits 9–10 record which has more than four times the power of the other (about 6 dB). Otherwise those bits stay zero. This uses the existing 34-bit key. Rebuild earlier FFT triplet indexes and caches from audio.
 
-Olaf encodes each adjacent frequency gap as the absolute bin difference divided by four, rounded down. Equal encoded gaps tend to return more unrelated hits. For these triplets the matcher halves `search_range`, rounding down. The default of 4 hops therefore gives ±2 hops for equal gaps and ±4 otherwise. A value of zero requests exact matching. Changing the radius alone does not require reindexing.
+Olaf groups adjacent frequency gaps into four-bin intervals. In a 5,000-recording replay, anchors in bins 9–15 accounted for 16.6% of query fingerprints and 53.5% of unrelated hits. Discarding these anchors also lost useful matches. Instead, for anchors below bin 16, bit 11 distinguishes the two halves of the first four-bin interval. For example, gaps of 8 and 10 bins both encode as 2 in bits 22–27, but bit 11 separates them. Pairs and Gabor keys keep their previous encoding.
+
+Lookup uses the two **coarse** gap codes, independently of bit 11. The table shows the default `search_range` of 4 hops.
+
+| Triplet | Radius |
+| --- | ---: |
+| Anchor below bin 16 and both absolute gaps below 32 bins | ±1 hop |
+| Other triplets with equal coarse gaps | ±2 hops |
+| All other triplets | ±4 hops |
+
+Equal coarse gaps halve the configured range, rounding down. The low-anchor rule then caps the result at one hop. Zero still requests an exact lookup. Changing the radius or collision limit alone does not require reindexing.
 
 ### FFT triplet coverage
 
 For each recording and offset, consecutive hits from the same query anchor frame count as one run. A change of frame starts another run. Olaf requires three runs, or `min_match_count` runs if that setting is lower. All hits still contribute to the reported vote count. This check is independent of the minimum match duration.
+
+The default `max_db_collisions` of 2,500 reserves 20,000 bytes for the classic matcher’s result buffer. The ESP32 preset keeps 50 entries (400 bytes). This buffer is allocated once per matcher.
 
 A lookup returning more than 1,024 occurrences can update existing triplet candidates but cannot start new ones. The comparison uses the number of hits returned after applying `max_db_collisions`. Setting that limit to 1,024 or less disables the crowded-range check.
 

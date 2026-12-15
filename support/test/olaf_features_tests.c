@@ -127,6 +127,10 @@ static void triplets(Olaf_Config c){
 int main(void){
     Olaf_Config *c = olaf_config_esp_32();
     assert(c);
+    // The following fixture uses two anchors 18 hops apart in a 24-row window.
+    c->filterSizeTime = 24;
+    c->halfFilterSizeTime = 12;
+    c->maxTimeDistance = 33;
     finite_and_live(*c);
     dense(*c);
     triplets(*c);

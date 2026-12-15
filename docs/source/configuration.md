@@ -4,6 +4,8 @@ Olaf reads its configuration at runtime from a JSON file: `~/.olaf/olaf_config.j
 
 The configuration includes the location of the database and cache folders, the accepted audio file extensions, the amount of fingerprints extracted, matching parameters, ... Changing the fingerprint extraction settings (for example `target_sample_rate`) makes an existing index incompatible with new queries: re-index after such a change.
 
+For FFT pairs, `min_pair_frame_runs` sets how many runs of query anchor timestamps must support the same offset. Consecutive hits with the same timestamp count as one run. The desktop default is 1 and the embedded preset uses 5. Values from 1 through 5 are supported. Changing this matcher setting alone requires no reindexing.
+
 To print the configuration in use, and which file it came from, use `olaf config`.
 
 The `olaf rest serve` commands use the `rest_` settings described in the [REST guide](rest.md). The `microphone` command uses two more settings: `microphone_input_format` (the `ffmpeg` input format) and `microphone_device` (the device passed to `ffmpeg -i`). Their defaults depend on the platform: `avfoundation` / `:default` on macOS and `alsa` / `default` on Linux.

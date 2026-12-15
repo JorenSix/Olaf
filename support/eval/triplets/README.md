@@ -1,5 +1,15 @@
 # FFT triplet screening
 
+## Low-anchor precision and lookup
+
+Run the current FFT triplet defaults from a prepared cohort directory with
+`"$work/replay" 2 4 0 0 126 124 33 128 11 --pressure 2500`. Code 126
+adds bit 11 for the first gap when the anchor is below bin 16. Radius
+code 124 caps the 2/4 lookup at one hop for those anchors when both
+gaps are below 32 bins. The optional argument after `--pressure` sets
+the collision limit. Omitting it preserves the historical 2,000 cap for
+earlier experiments.
+
 ## Same-bin power and adaptive lookup
 
 The [1,000 and 5,000 recording results](same_bin.json) use the seed-42
@@ -11,7 +21,7 @@ with the cohort as the working directory.
 ```sh
 "$work/replay" 2 4 0 0 0   5 33 128 11 --pressure   # original
 "$work/replay" 2 4 0 0 0  24 33 128 11 --pressure   # adaptive radius only
-"$work/replay" 2 4 0 0 127 24 33 128 11 --pressure  # new default
+"$work/replay" 2 4 0 0 127 24 33 128 11 --pressure  # previous 2/4 default
 ```
 
 Hash code 127 compares first and last peak power in the same bin.
