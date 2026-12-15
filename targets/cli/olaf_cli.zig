@@ -176,7 +176,7 @@ fn run(init: std.process.Init) !void {
         init.minimal.environ.getAlloc(allocator, "USERPROFILE") catch null;
     defer if (home) |h| allocator.free(h);
 
-    // Temp raw audio (about 3.8 MB per minute of audio, per worker) goes
+    // Temporary fingerprint records go
     // where the user points temporary files, not always to /tmp.
     // An empty value (TMPDIR=) counts as unset: it would put the temp files
     // in the current directory.

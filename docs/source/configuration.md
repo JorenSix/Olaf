@@ -8,7 +8,7 @@ For FFT pairs, `min_pair_frame_runs` sets how many runs of query anchor timestam
 
 To print the configuration in use, and which file it came from, use `olaf config`.
 
-The `olaf rest serve` commands use the `rest_` settings described in the [REST guide](rest.md). The `microphone` command uses two more settings: `microphone_input_format` (the `ffmpeg` input format) and `microphone_device` (the device passed to `ffmpeg -i`). Their defaults depend on the platform: `avfoundation` / `:default` on macOS and `alsa` / `default` on Linux.
+The `olaf rest serve` commands use the `rest_` settings described in the [REST guide](rest.md). For fragmented queries, set `fragment_duration_in_seconds` (30) and `fragment_overlap_in_seconds` (5). Overlap must be smaller than duration. Short windows of five seconds or less default to zero overlap.
 
 ## How Olaf selects an algorithm
 

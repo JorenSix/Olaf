@@ -24,7 +24,7 @@ Running `olaf` without arguments opens an interactive terminal browser: pick an 
 
 ### Store fingerprints
 
-The store command extracts fingerprints from an audio file and stores them in a reference database. The incoming audio is decoded and resampled using `ffmpeg`. `ffmpeg` needs to be installed on your system and available on the path.
+The store command extracts fingerprints from an audio file and stores them in a reference database. Olaf decodes files in process with FFmpeg 9.1, including MP3, FLAC, WAV, Ogg Vorbis, Opus and AAC in M4A. File workers stream PCM into the extractor. Only fingerprint records are staged on disk before the database transaction.
 
 ```bash
 olaf store [-f] [--threads n] [--format <human|csv|json>] audio_item...
@@ -78,25 +78,26 @@ The query command has several options.
 
 **--threads n** tells Olaf to use multiple threads to query the index. This can significantly speed up matching if multiple cores are available on your system.
 
-**--fragmented** this chops the query into fragments of `fragment_duration_in_seconds` (default 30 seconds) and matches each fragment with the reference database separately. The first fragment is matched and matches are reported, then it goes on with the next fragment and so forth. Each result reports the fragment start as `query_offset`. This is practical if an unsegmented audio file needs to be matched with the reference database.
+**--fragmented** this chops the query into fragments of `fragment_duration_in_seconds` (default 30 seconds) and matches each fragment with the reference database separately. The overlap defaults to five seconds. With 30-second windows the offsets are 0, 25, 50 and so on. The decoder reads once and retains only the overlap for replay. Set `fragment_overlap_in_seconds` to zero for adjacent windows. Storage always processes the recording once. The first fragment is matched and matches are reported, then it goes on with the next fragment and so forth. Each result reports the fragment start as `query_offset`. This is practical if an unsegmented audio file needs to be matched with the reference database.
 
 **--no-identity-match** If the query is present in the index it obviously matches itself. This option prevents identity matches to be reported. This is useful for deduplication.
 
 **--format \<csv|json>** sets the output format (default: `csv`).
 
-To query audio coming from the microphone there is the `olaf microphone` command. It spawns `ffmpeg` to capture the default microphone, streams the audio into the matcher, and prints CSV matches live as they are found.
+### Audio from standard input
 
-```bash
-olaf microphone
+Use a single dash for a compressed stream. Store and cache require a stable identifier.
+
+```sh
+olaf query - < song.mp3
+olaf print - < song.flac
+olaf store --with-ids - track-42 < song.mp3
+olaf cache --with-ids - track-42 < song.mp3
+# Optional external microphone capture on macOS, with the default 16 kHz preset
+ffmpeg -f avfoundation -i :default -ac 1 -ar 16000 -f f32le - | olaf query --stdin-format f32le -
 ```
 
-The input is captured with `ffmpeg` and configured via the `microphone_input_format` and `microphone_device` settings (see [Configuring Olaf](configuration.md)). The defaults follow the platform: `avfoundation` / `:default` on macOS and `alsa` / `default` on Linux. Any `ffmpeg` input works, see [the `ffmpeg` input devices docs](http://www.ffmpeg.org/ffmpeg-devices.html#Input-Devices); to list the macOS devices:
-
-```bash
-ffmpeg -f avfoundation -list_devices true -i ""
-```
-
-Results are printed every `print_result_every` seconds (3 by default for live input). Live capture only supports CSV output, and the command is not available on Windows. `olaf query` itself always needs audio files; it does not read standard input.
+External capture replaces the former microphone command. Raw stdin must be mono at the configured sample rate. Unfragmented raw CSV queries report live. Use files for containers that need random access. Nonseekable compressed streams can differ in end padding.
 
 ### Delete fingerprints
 
@@ -131,7 +132,7 @@ olaf dedup [-f] [--threads n] [--fragmented] [--skip-store] [--format <human|csv
 
 **--format** sets the format of the store records (on stderr, as with `store`) and of the query results (`csv` for `human`, or `json`). **-f** stores files again that are already indexed.
 
-**--fragmented** this tells Olaf to chop each query into fragments of `fragment_duration_in_seconds` (default 30 seconds) during matching. The first fragment is matched with the reference database and matches are reported, then it goes on with the next fragment and so forth. This is practical for partial matches with the reference database.
+**--fragmented** this tells Olaf to chop each query into fragments of `fragment_duration_in_seconds` (default 30 seconds) during matching. The overlap defaults to five seconds. With 30-second windows the offsets are 0, 25, 50 and so on. The decoder reads once and retains only the overlap for replay. Set `fragment_overlap_in_seconds` to zero for adjacent windows. Storage always processes the recording once. The first fragment is matched with the reference database and matches are reported, then it goes on with the next fragment and so forth. This is practical for partial matches with the reference database.
 
 **--skip-store** skips the store step. Use this when the index already contains the folder, so dedup only runs the query phase.
 
@@ -152,7 +153,7 @@ Also a default is the storage place for cached items: `~/.olaf/cache`. The confi
 
 ### Is this audio indexed?
 
-`olaf has` answers, per file, whether it is in the database. Each file is queried in fragments of `fragment_duration_in_seconds`, as with `query --fragmented`. It is a match when the best match has at least `has_min_match_count` (20) matching fingerprints, or `--threshold n`. Output is one JSON line per file. When the matched identifier is the path of an audio file on this machine, the line includes that file's tags, read with `ffprobe` (no tags if `ffprobe` isn't installed). `--format text` prints one plain line per file instead, without tags.
+`olaf has` answers, per file, whether it is in the database. Each file is queried in fragments of `fragment_duration_in_seconds`, as with `query --fragmented`. It is a match when the best match has at least `has_min_match_count` (20) matching fingerprints, or `--threshold n`. Output is one JSON line per file. When the matched identifier is the path of an audio file on this machine, the line includes that file's tags, read from the container. `--format text` prints one plain line per file instead, without tags.
 
 ```bash
 olaf has recording.mp3

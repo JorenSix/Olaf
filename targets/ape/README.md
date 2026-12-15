@@ -3,8 +3,7 @@
 The [GitHub workflow](../../.github/workflows/cosmopolitan.yml) runs on manual dispatch and through the tag release workflow. Its `olaf-cosmopolitan` artifact contains three tarballs.
 
 * **olaf_cli-cosmopolitan.tar.gz** includes `olaf.com`, the complete Zig CLI.
-  Run it from Bash with `./olaf.com help`. Audio decoding still requires
-  `ffmpeg` on PATH. The launcher includes native Linux (static musl), macOS
+  Run it from Bash with `./olaf.com help`. Audio decoding is built in. The launcher includes native Linux (static musl), macOS
   and FreeBSD binaries for x86-64 and ARM64, plus Windows, OpenBSD and
   NetBSD for x86-64. The pinned runtime limits ARM64 to the first three
   systems (see cosmocc's `libc/dce.h`). Windows, FreeBSD and NetBSD are
@@ -53,8 +52,7 @@ Avoid concurrent writers and do not share this database with the Zig CLI.
 ## OpenBSD amd64
 
 Use `./olaf.com help` from the default OpenBSD shell or `/bin/sh ./olaf.com help`
-from other shells. This works on 7.8 and 8.0 with the system tools and
-`ffmpeg` for decoding. The raw `olaf-core.com` still requires Cosmopolitan's
+from other shells. This works on 7.8 and 8.0 with the system tools. The raw `olaf-core.com` still requires Cosmopolitan's
 runtime and is unsupported on these releases.
 
 OpenBSD rejects the pinned APE loader. Before the shell encounters any NUL

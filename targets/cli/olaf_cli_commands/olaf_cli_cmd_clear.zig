@@ -25,7 +25,7 @@ fn isOlafFile(target: Target, name: []const u8) bool {
         .cache => std.mem.endsWith(u8, name, ".tdb") or
             std.mem.endsWith(u8, name, ".meta") or
             std.mem.endsWith(u8, name, ".part"), // left by an interrupted cache
-        // Temp raw audio (and store's .raw.tdb/.raw.meta) left by a crash.
+        // Fingerprint staging files or old raw audio left by a crash.
         .temp => std.mem.startsWith(u8, name, "olaf_audio_"),
     };
 }

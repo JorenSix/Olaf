@@ -25,11 +25,11 @@ const debug = std.log.scoped(.olaf_cli_threading).debug;
 // thread id in the name is only for debugging.
 var temp_path_counter: std.atomic.Value(u64) = std.atomic.Value(u64).init(0);
 
-// Directory under which temp raw audio is written; set once at startup from
+// Directory under which fingerprint records are staged; set once at startup from
 // $TMPDIR / $TEMP / $TMP (see olaf_cli.zig) before any worker runs.
 var temp_root: []const u8 = "/tmp";
 
-/// Where temp raw audio (and its .tdb/.meta while storing) is written.
+/// Keep the old directory name so clear can also remove older leftovers.
 pub fn tempAudioDir(allocator: std.mem.Allocator) ![]u8 {
     return std.fs.path.join(allocator, &.{ temp_root, "olaf_raw_audio_cache" });
 }
@@ -38,8 +38,7 @@ pub fn setTempRoot(dir: []const u8) void {
     temp_root = dir;
 }
 
-/// A unique path in the temp audio directory, ending in `suffix` (e.g. for
-/// an uploaded audio file, see olaf_cli_rest_backend.zig).
+/// Base path for a worker’s .tdb and .meta files.
 pub fn createTempPath(io: Io, allocator: std.mem.Allocator, suffix: []const u8) ![]u8 {
     const dir = try tempAudioDir(allocator);
     defer allocator.free(dir);

@@ -202,7 +202,7 @@ pub const Session = struct {
         self.config.deinit();
     }
 
-    /// Run one stream processor over `raw_path` (null = stdin).
+    /// Borrow the supplied reader for this run. A null path signals live input to Gabor.
     pub fn run(self: *Session, mode: Mode, input: ?Input, identifier: []const u8, opts: RunOptions) !RunStats {
         const files = opts.cache_files;
         // Until the core's file writer takes the cache files over (inside
@@ -342,7 +342,7 @@ pub fn store(allocator: std.mem.Allocator, input: Input, identifier: []const u8,
     // same value as match_identifier.
     const internal_id = core.nameToId(identifier);
 
-    // Phase 1: extract into <raw>.tdb / <raw>.meta (no DB, no lock).
+    // Phase 1: extract into <scratch>.tdb / <scratch>.meta (no DB, no lock).
     const io = olaf_cli_util.defaultIo();
     // Report unreadable audio as such, before creating the cache files next to it.
     if (input == .raw) Io.Dir.cwd().access(io, input.raw, .{}) catch return error.AudioOpenFailed;
@@ -383,7 +383,7 @@ fn importCache(session: *Session, path: []const u8, identifier: []const u8, dura
     c.olaf_db_destroy(db);
 }
 
-/// Query one raw audio file, printing CSV rows (as they are reported) or one
+/// Query one audio stream, printing CSV rows (as they are reported) or one
 /// JSON object per query to stdout.
 pub fn query(
     allocator: std.mem.Allocator,

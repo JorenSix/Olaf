@@ -87,14 +87,16 @@ diagnostics. An empty decode, missing store or failed command aborts the run.
 ## Desktop decoder experiment
 
 The [native decoder](../../../targets/cli/vendored/ffmpeg/README.md) provides
-an isolated CLI trial and an optional Node comparison with ffmpeg.audio.wasm.
-Build those binaries into a fresh directory first. Reuse that directory
+the built-in audio path and an optional Node comparison with ffmpeg.audio.wasm.
+Put an unmodified Olaf 4.1 CLI in `$work/control/bin/olaf`, with FFmpeg 9.1 on PATH. Reuse that directory
 for the stock replay harness and point `cache` at the existing seeded WAV cache.
 
 ```sh
 p=support/eval/acceleration
 python3 "$p/build.py" "$work" --backends stock
-python3 "$p/decoder.py" "$work" "$work/stock" dataset/ref/*.mp3 \
+zig build -Doptimize=fast --prefix "$work/native"
+zig build check-ffmpeg --prefix "$work/native"
+python3 "$p/decoder.py" "$work/native/bin" "$work/stock" dataset/ref/*.mp3 \
     --wasm ../ffmpeg.audio.wasm/dist/decode/decode.js > "$work/mp3.json"
 python3 "$p/decoder_store.py" "$work" dataset/ref/*.mp3 > "$work/store.json"
 python3 -m support.eval.acceleration.trial "$work/wav" "$cache" \
@@ -109,3 +111,25 @@ ordered FFT pairs respectively, including timestamps. Limit each input to
 ten minutes. The store test uses five paired runs with fresh indexes and
 checks per-file counts and durations. For the seeded CLI trial, use different
 output directories per worker count. Set `--queries 100` for a shorter sweep.
+
+### FFmpeg 9.1 comparison on macOS ARM64
+
+The December 2026 run compared the 4.1 CLI and built-in decoder with five
+workers and fresh databases. Times are elapsed seconds on one machine.
+The seeded WAV trial ran once. MP3 results are median paired speedups over
+five alternating runs and include database writes.
+
+| Workload | Control | Built-in | Speedup |
+| --- | ---: | ---: | ---: |
+| 100 WAV references, store | 6.36 | 2.20 | 2.90× |
+| 1,000 WAV queries | 7.93 | 1.46 | 5.45× |
+| 100 MP3 excerpts, store | 1.85 | 1.05 | 1.76× |
+| 10 full MP3 references, store | 0.90 | 0.60 | 1.50× |
+
+The seeded trial produced 305,589 fingerprints in each index and zero
+changed query classifications. A separate 135-file comparison included
+those MP3 inputs, 15 transcodes and 10 physical captures. All ordered FFT
+pair and triplet hashes and times matched. PCM differed for three Opus
+transcodes. The ten physical queries against an index built by 4.1 returned
+identical CSV rows and classified eight positives and two negatives correctly.
+Repeat these checks on other platforms before claiming cross-platform parity.
