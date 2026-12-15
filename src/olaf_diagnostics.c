@@ -107,8 +107,8 @@ bool olaf_diagnostics_print_index(Olaf_Config *config, const char *path, const c
         .maximum_frequency = high, .reference_frequency = reference
     };
     bool ok = false;
-    FILE *input = fopen(path, "rb");
-    if (!input) return false;
+    FILE *input = config->pcmRead ? NULL : fopen(path, "rb");
+    if (!input && !config->pcmRead) return false;
     Olaf_Spectral_Frontend *s = olaf_spectral_frontend_new(&settings);
     const Olaf_Frequency_Axis *axis = olaf_spectral_frontend_axis(s);
     Olaf_Feature_Reader reader = {.power = true};
@@ -158,8 +158,8 @@ bool olaf_diagnostics_print_index(Olaf_Config *config, const char *path, const c
     uint64_t sample_count = 0;
     float samples[1024];
     for (;;) {
-        size_t n = fread(samples, sizeof(float), 1024, input);
-        if (ferror(input) || !olaf_spectral_frontend_feed(s, samples, n)) goto cleanup;
+        int n = config->pcmRead ? config->pcmRead(config->pcmContext,samples,1024) : (int)fread(samples, sizeof(float), 1024, input);
+        if (n < 0 || n > 1024 || (input && ferror(input)) || !olaf_spectral_frontend_feed(s, samples, n)) goto cleanup;
         sample_count += n;
         bool done = n < 1024;
         if (done && !olaf_spectral_frontend_flush(s)) goto cleanup;
@@ -191,7 +191,7 @@ cleanup:
 #endif
     free(workspace);
     olaf_spectral_frontend_destroy(s);
-    fclose(input);
+    if (input) fclose(input);
     return ok;
 }
 

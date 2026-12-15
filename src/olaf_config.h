@@ -171,6 +171,10 @@
 		 * It can be considered as the number of times a fingerprint hash
 		 * is allowed to collide */
 		size_t maxDBCollisions;
+        /** Optional borrowed PCM source. Read fills the request except at EOF.
+         * Negative results report errors. NULL selects the raw file reader. */
+        int (*pcmRead)(void *ctx, float *samples, int count);
+        void *pcmContext; /**< Caller-owned state for pcmRead. */
 	};
 
 	/**
