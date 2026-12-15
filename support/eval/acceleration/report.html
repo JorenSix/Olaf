@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olaf · DSP benchmark</title>
+<style>
+body{font:15px/1.5 system-ui;color:#172e3c;background:#f6f7f3;margin:3vw auto;width:min(1180px,94vw)}
+h1{font-size:clamp(28px,5vw,56px);letter-spacing:-.05em;margin:0}h2{margin-bottom:5px}
+section{overflow:auto}table{background:white;border-spacing:0;border-radius:8px;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}
+td,th{padding:9px 12px;text-align:right;border-bottom:1px solid #e0e6ea}td:first-child,th:first-child{text-align:left}
+th{background:#173449;color:white;font-size:13px}tr:hover{background:#f6edd1}
+select{font:inherit;margin:5px;padding:6px;border:1px solid #aeb8bf;border-radius:5px;background:white}
+p{max-width:95ch}a,small{color:#17665b}strong{font-variant-numeric:tabular-nums}
+</style>
+<small>OLAF 4.1 · DSP EXPERIMENTS</small>
+<h1>Extraction and indexing</h1>
+<p>Throughput measures seconds of audio processed per wall second. A mismatch means at least one ordered hash or timestamp changed in a recording. <a href="results.json">Download measurements</a></p>
+<label>Mode <select id="mode"></select></label>
+<label>Audio <select id="audio"><option value="sources">Indexed tracks</option><option value="cases">Digital queries</option><option value="ota">OTA queries</option><option value="boundary">Synthetic inputs</option></select></label>
+<strong id="summary"></strong>
+<section id="extract"></section>
+<p>Extraction excludes decoding, setup and database access. Peak RSS covers the whole benchmark process including test buffers. The control uses the stock frontend. Direct reads overlapping PCM in place. Early adds temporal rejection. Wide adds a vectorized frequency filter.</p>
+<h2>Batch sizes</h2>
+<p>One warmup and five timed extractions of the first reference. Batch size is measured in frames.</p>
+<section id="batches"></section>
+<div id="extra"></div>
+<script>
+const data=__RESULTS__, el=id=>document.getElementById(id);
+const labels={stock:'Control',direct:'Direct',early:'Early',wide:'Wide',vdsp:'vDSP',mlx:'MLX GPU'};
+function table(node,headers,rows,bar=-1){
+ const t=document.createElement('table'),h=t.createTHead().insertRow();
+ headers.split('|').forEach(x=>h.appendChild(document.createElement('th')).textContent=x);
+ const b=t.createTBody(),max=Math.max(...rows.map(r=>+r[bar]));
+ for(const r of rows){
+  const tr=b.insertRow();
+  r.forEach((v,i)=>{const c=tr.insertCell();c.textContent=v;
+    if(bar===i)c.style.background='linear-gradient(to right,#b5e3d4 '+(100*v/max)+'%,transparent 0)';
+    if(h.cells[i].textContent.includes('diffs')&&v>0)c.style.color='#ba391a';
+  });
+ }
+ node.replaceChildren(t);
+}
+function section(title){
+ const h=document.createElement('h2'),s=document.createElement('section');h.textContent=title;el('extra').append(h,s);return s;
+}
+function update(){
+ const d=data[el('mode').value];
+ el('audio').options[2].disabled=!d.groups.ota;
+ if(!d.groups[el('audio').value])el('audio').value='sources';
+ const g=d.groups[el('audio').value],base=g.stock;
+ el('summary').textContent=base.records+' inputs · '+(base.seconds/60).toFixed(1)+' audio min';
+ table(el('extract'),'Backend|Batch|Speed ×|Change|Spectral share|p95 ms|Peak diffs|Hash diffs|RSS MiB',Object.entries(labels).filter(([k])=>g[k]).map(([k,l])=>{
+ const x=g[k];return [l,d.selected[k],Math.round(x.seconds/x.wall),((base.wall/x.wall-1)*100).toFixed(1)+'%',(100*x.spectral/x.wall).toFixed(1)+'%',x.p95_ms.toFixed(2),x.peak_diffs,x.fp_diffs,(x.rss/(d.metadata.platform.startsWith('macOS')?1048576:1024)).toFixed(1)]
+ }),2);
+ table(el('batches'),'Backend|Frames|Speed ×|Median ms|p95 ms|First ms',d.sweep.map(x=>[labels[x.name],x.batch,Math.round(x.seconds/x.median),...[x.median,x.p95,x.first].map(t=>(t*1000).toFixed(2))]),2)
+}
+for(const k of ['triplets','pairs'])if(data[k])el('mode').add(new Option(k,k));
+if(!data[el('mode').value].groups.ota)el('audio').options[2].disabled=true;
+el('mode').onchange=el('audio').onchange=update;update();
+if(data.profile)table(section('Stock frontend · instrumented share of extraction time'),'Operation|Spectra|Frequency filter|Other peak work|Combine|Hash',data.profile.map(x=>[(x.pair?'Pair':'Triplet')+(x.query?' query':' store'),...['spectral','frequency','peaks','combination','hashing'].map(k=>(100*x[k]/x.wall).toFixed(1)+'%')]));
+if(data.trial){
+ const trials=section('Desktop CLI · alternating filter trials');
+ const pairs=data.trial.filter(x=>x.trial).map(x=>[data.trial.find(c=>!c.trial&&c.repeat===x.repeat),x]).filter(([c])=>c);
+ function gain(key){
+   const a=pairs.map(([c,x])=>100*(c[key]/x[key]-1)).sort((a,b)=>a-b);
+   const mid=Math.floor(a.length/2);
+   return ((a[mid]+a[a.length-1-mid])/2).toFixed(1)+'%';
+ }
+ if(pairs.length){
+   const note=document.createElement('p');
+   note.textContent='Median throughput change across '+pairs.length+' paired runs including decoding and LMDB · store '+gain('store_wall')+' · query '+gain('query_wall');
+   trials.before(note);
+ }
+ table(trials,'Run|Filters|Store ×|Query ×|Queries|Decision or count diffs',data.trial.map(x=>[x.repeat+1,x.trial?'Early + wide':'Control',Math.round(x.audio_seconds/x.store_wall),Math.round(x.query_seconds/x.query_wall),x.queries,x.differences]),2);
+}
+if(data.cli)table(section('Release CLI · decoding and LMDB'),'Preset|Workers|Store ×|Query ×|p95 search ms|TP|FP',data.cli.map(x=>[x.preset,x.threads,Math.round(x.store_x),Math.round(x.query_x),Math.round(x.p95_search*1000),x.decisions.tp||0,x.decisions.fp||0]),2);
+if(data.nas){
+ const n=data.nas;
+ table(section('NAS · 20-second MP3 excerpts via SSH'),'Phase|Tracks|Seconds|Speed ×',Object.entries({ 'Local CLI store':n.store,'Pipe decode only':n.pipe_decode,'Control extraction':n.stock,'Direct extraction':n.direct,'Early extraction':n.early,'Whole experiment including repeats':n.wall}).map(([k,t])=>[k,n.records,t.toFixed(2),Math.round(n.seconds/t)]),3);
+}
+</script></html>
