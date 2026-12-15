@@ -83,6 +83,22 @@ int main(void) {
     f.timeIndex3 = f.timeIndex2;
     assert(((olaf_fp_extractor_hash(f) >> 9) & 7) == 0);
 
+    // Only bit 11 distinguishes gaps 8 and 10 with this low anchor.
+    struct fingerprint low = {.frequencyBin1=15, .frequencyBin2=23, .frequencyBin3=38,
+        .timeIndex2=8, .timeIndex3=20};
+    uint64_t coarse = olaf_fp_extractor_hash(low);
+    assert((coarse & (1u << 11)) == 0);
+    low.frequencyBin2 = 25;
+    assert(olaf_fp_extractor_hash(low) == (coarse | (1u << 11)));
+    low.frequencyBin2 = 5;
+    assert(olaf_fp_extractor_hash(low) & (1u << 11));
+    low.frequencyBin3 = low.frequencyBin2;
+    low.timeIndex3 = low.timeIndex2;
+    assert((olaf_fp_extractor_hash(low) & (1u << 11)) == 0);
+    low.timeIndex3 = 20;
+    low.frequencyBin1 = 16;
+    assert((olaf_fp_extractor_hash(low) & (1u << 11)) == 0);
+
     uint64_t packed = 0;
     assert(olaf_db_mem_try_pack(UINT64_MAX >> 16, UINT16_MAX, &packed));
     assert(packed == UINT64_MAX);

@@ -12,6 +12,35 @@ from refinement import variants
 
 
 class Refinement(unittest.TestCase):
+    @unittest.skipUnless(os.getenv("REPLAY"), "build native replay first")
+    def test_low_anchor_lookup_and_cap(self):
+        binary = Path(os.environ["REPLAY"]).resolve()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            def trace(name, middle=23, end=20):
+                data = struct.pack("ii", 60, 3)
+                for t, k in [(0, 15), (8, middle), (end, 38)]:
+                    data += struct.pack("iiff", t, k, 1, 0)
+                (root / name).write_bytes(data)
+
+            trace("same")
+            trace("fine", middle=25)
+            trace("near", end=21)
+            trace("far", end=22)
+            (root / "refs").write_text("same 16000\n" * 2501)
+            (root / "queries").write_text("same 0 0\nfine 0 0\nnear 0 0\nfar 0 0\n")
+            args = [binary, "2", "4", "0", "0", "126", "124", "33", "128", "11"]
+            lines = subprocess.check_output(
+                [*args, "--pressure", "2500"], cwd=root, text=True
+            ).splitlines()[1:]
+            # Unbounded hits, visited postings, truncated ranges.
+            counts = [
+                tuple(int(line.split()[i]) for i in (0, -3, -2)) for line in lines
+            ]
+            full = (2501, 2500, 1)
+            self.assertEqual(counts, [full, (0, 0, 0), full, (0, 0, 0)])
+
     def test_grid(self):
         grid = dict(variants())
         self.assertEqual(len(set(grid.values())), 26)

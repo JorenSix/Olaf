@@ -97,8 +97,10 @@ U key(Peak a, Peak b, Peak c, int mode) {
     prefix |= (U(f) << 8) | (U(d) << 16) | (U(e) << 22);
   else
     prefix |= (U(f) << 8) | (U(d) << 19) | (U(e) << 29);
-  if (mode == 127 && a.k == c.k)
+  if ((mode == 126 || mode == 127) && a.k == c.k)
     prefix |= U(a.m > 4 * c.m ? 1 : c.m > 4 * a.m ? 2 : 0) << 3;
+  if (mode == 126 && a.k < 16)
+    prefix |= U((x >> 1) & 1) << 5;
   if (mode >= 128)
     return refinement(a, b, c, mode) | (prefix << 6) | U(t & 63);
   return mode == 9 ? (prefix << 7) + t : (prefix << 6) + (t & 63);
@@ -289,7 +291,11 @@ int main(int argc, char **argv) {
     for (auto [k, t] : extract(file, p.store, p, stats))
       index.emplace_back(k, ((t / 512) << 32) | id);
   }
-  const bool pressure = argc == 11 && string(argv[10]) == "--pressure";
+  const bool pressure = argc >= 11 && string(argv[10]) == "--pressure";
+  // Keep the historical cap for old screens. Supply the new cap explicitly.
+  const int cap = pressure && argc == 12 ? stoi(argv[11]) : 2000;
+  if (cap < 1)
+    return 1;
   const bool coverage = argc >= 11 && string(argv[10]) == "--coverage";
   // A positive bound skips the range. A negative bound allows updates
   // to existing candidates but prevents creating new ones from that range.
@@ -349,10 +355,13 @@ int main(int argc, char **argv) {
     for (auto [k, anchor] : fps) {
       int t = anchor / 512;
       U mask = p.hash == 9 ? 127 : 63;
-      // Radius code 24 selects the production FFT triplet 2/4 lookup.
+      // 124 adds a one-hop radius for tightly grouped low anchors.
       int radius = p.radius;
-      if (radius == 24)
-        radius = ((k >> 22) & 63) == ((k >> 28) & 63) ? 2 : 4;
+      if (radius == 24 || radius == 124) {
+        int x = (k >> 22) & 63, y = (k >> 28) & 63;
+        bool tight = radius == 124 && ((k >> 14) & 255) < 8 && x < 8 && y < 8;
+        radius = tight ? 1 : (x == y ? 2 : 4);
+      }
       U lo = k - radius, hi = k + radius;
       if (p.search && !temporal) {
         lo = max(lo, k & ~mask);
@@ -364,7 +373,7 @@ int main(int argc, char **argv) {
       if (pressure)
         for (auto hit = it; hit != index.end() && hit->first <= hi; ++hit)
           unrelated += uint32_t(hit->second) != uint32_t(expected);
-      if (index.end() - it > 2000 && it[2000].first <= hi) {
+      if (index.end() - it > cap && it[cap].first <= hi) {
         full++;
         if (p.search == 2)
           continue;
@@ -388,7 +397,7 @@ int main(int argc, char **argv) {
           if (index.end() - it > cutoff && it[cutoff].first <= hi)
             --weight;
       }
-      for (int j = 0; j < 2000 && it != index.end() && it->first <= hi;
+      for (int j = 0; j < cap && it != index.end() && it->first <= hi;
            j++, it++) {
         visits++;
         int delta = int(it->second >> 32) - int(t);

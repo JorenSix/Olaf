@@ -158,7 +158,8 @@ static bool consume_anchor(Olaf_Geometry *g) {
                 /* The legacy encoder only uses relative times. */
                 struct fingerprint f = {.frequencyBin1=a.bin,.frequencyBin2=b.bin,
                     .frequencyBin3=c.bin,.timeIndex2=ab,.timeIndex3=ac};
-                key = olaf_fp_extractor_hash(f);
+                /* Bit 11 refines linear FFT gaps only. Preserve log-bin keys. */
+                key = olaf_fp_extractor_hash(f) & ~(UINT64_C(1) << 11);
             }
             offer(top,g->fanout,(struct Choice){(double)b.power*c.power*ac,key CHOICE_MEMBERS(i,j)});
         }

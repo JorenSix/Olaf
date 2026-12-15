@@ -7,14 +7,14 @@
   <link rel="stylesheet" href="inspector.css">
 </head>
 <body>
-  <header class="masthead">
-    <div><h1>Fingerprint inspector</h1><p>Explore Olaf’s spectra, fingerprints, and alignments.</p></div>
-    <label class="button primary">Add audio files<input id="files" type="file" accept="audio/*,.wav,.flac,.mp3,.ogg,.m4a,.opus" multiple></label>
-  </header>
-  <main>
-    <section id="workspace" aria-label="Audio comparison">
+  <main id="workspace" aria-label="Audio comparison">
+    <header class="masthead">
+      <h1>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-16v20m4-14v8m4-12v16m4-10v4"/></svg>
+        Fingerprint inspector
+      </h1>
       <div class="toolbar">
-        <label>Strategy <select id="preset">
+        <label>Strategy <select id="preset" aria-describedby="strategy">
           <option value="olaf">Olaf · FFT triplets</option>
           <option value="olaf-lite">Olaf Lite · FFT pairs</option>
           <option value="gabor-pair">Gabor · pairs</option>
@@ -22,35 +22,48 @@
           <option value="robust">Robust · affine triplets</option>
         </select></label>
         <label>Reference <select id="reference" aria-label="Reference track"></select></label>
-        <label><input id="points" type="checkbox" checked> Event points</label>
-        <label><input id="edges" type="checkbox" checked> Connections</label>
-        <label><input id="log" type="checkbox" checked> Log frequency</label>
-      </div>
-      <p class="strategy" id="strategy"></p>
-      <div id="timeline" hidden>
-        <div class="navigation">
-          <button id="back" title="Pan left" aria-label="Pan left">←</button>
-          <button id="forward" title="Pan right" aria-label="Pan right">→</button>
-          <button id="zoom-in" aria-label="Zoom in">+</button>
-          <button id="zoom-out" aria-label="Zoom out">−</button>
-          <button id="fit">Fit</button>
-          <output id="time-range"></output>
+        <div class="layers">
+          <label><input id="points" type="checkbox" checked> Event points</label>
+          <label><input id="edges" type="checkbox" checked> Connections</label>
+          <label><input id="log" type="checkbox" checked> Log frequency</label>
         </div>
-        <label class="scrub">Timeline position <input id="scrub" type="range" min="0" max="1000" value="0"></label>
       </div>
-      <p id="status" role="status" aria-live="polite"></p>
-      <div id="empty">
-        <strong>Drop audio files here</strong>
-        <p>Use a reference and one or more excerpts. Audio stays in this browser.</p>
+      <label class="primary"><span aria-hidden="true">+</span> Add audio files<input id="files" type="file" accept="audio/*,.wav,.flac,.mp3,.ogg,.m4a,.opus" multiple></label>
+    </header>
+    <div id="timeline" hidden>
+      <div class="navigation">
+        <button id="back" title="Pan left" aria-label="Pan left">←</button>
+        <button id="forward" title="Pan right" aria-label="Pan right">→</button>
+        <button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+        <button id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+        <button id="fit">Fit</button>
       </div>
-      <div id="tracks"></div>
-      <div class="legend" id="legend" hidden>
+      <input id="scrub" aria-label="Timeline position" type="range" min="0" max="1000" value="0">
+      <output id="time-range"></output>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div id="empty">
+      <strong>Drop audio files here</strong>
+      <p>Use a reference and one or more excerpts. Audio stays in this browser.</p>
+      <p id="strategy"></p>
+    </div>
+    <div id="tracks"></div>
+    <footer id="readout" hidden>
+      <div class="legend" id="legend">
         <span><i></i> Event point</span>
         <span class="support"><i></i> Supports match</span>
         <span class="active"><i></i> Selected or corresponding point</span>
       </div>
-      <div id="details" aria-live="polite"></div>
-    </section>
+      <div id="details" aria-live="polite" aria-atomic="true" hidden><strong id="detail-label"></strong>
+        <span id="detail-name"></span>
+        <span id="detail-values" title="Source time and frequency"></span>
+        <span id="detail-links"></span>
+      </div>
+      <button id="focus" aria-pressed="false" title="Toggle plot focus (F)">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg>
+        <span>Focus</span>
+      </button>
+    </footer>
   </main>
   <script type="module" src="inspector.js"></script>
 </body>

@@ -9,7 +9,11 @@
 #endif
 #include "olaf_config_internal.h"
 
-static_assert(sizeof(Olaf_Feature_Stream) <= 56 * 1024, "FFT storage exceeds ESP32 budget");
+#ifdef ARDUINO_ARCH_ESP32
+static_assert(sizeof(Olaf_Feature_Stream) <= 30 * 1024, "FFT storage exceeds ESP32 budget");
+#else
+static_assert(sizeof(Olaf_Feature_Stream) <= 56 * 1024, "FFT storage exceeds host budget");
+#endif
 
 // All variable-length regions have four-byte alignment and stride.
 static_assert(alignof(float) == 4 && alignof(struct eventpoint) == 4 &&

@@ -26,7 +26,11 @@ ARDUINO_TOOLCHAIN_DIR="$HOME/tools/arduino/bin" just esp32
 
 ## FFT memory and timing
 
-The microphone matcher keeps its FFT feature workspace in static storage, off the task stack. It includes a ring of 24 maximum rows, a candidate bit per bin, the latest spectrum and the peak and fingerprint buffers. The build checks a 56 KiB ceiling. The ESP32 3.1.1 toolchain reports 55,608 bytes for this object. FFT setup, microphone buffers, matching and database storage have separate costs.
+The microphone matcher keeps its FFT feature workspace in static storage, off the task stack. It includes a ring of 12 maximum rows, a candidate bit per bin, the latest spectrum and the peak and fingerprint buffers. The Arduino ESP32 build checks a 30 KiB ceiling. The workspace occupies 30,216 bytes on ESP32. FFT setup, microphone buffers, matching and database storage have separate costs.
+
+At 16 kHz the 256-sample hop advances by 16 ms. Twelve rows cover a nominal 192 ms. The extractor pairs peaks 1–17 hops apart (16–272 ms). Rebuild older reference headers with `make mem` and the store command above. Recompile after replacing the header. The classic browser demo uses the same reference and preset.
+
+The matcher groups votes by recording and offset. It requires a one-second span and five runs of query anchor timestamps before reporting a pair match. Consecutive hits with the same anchor count once toward coverage. The 50-hit lookup buffer occupies 400 bytes.
 
 Define `OLAF_PROFILE` when compiling the matcher to print the workspace size, minimum free heap and task stack, peak and fingerprint overflow counts and worst block processing time every 1,000 frames. Compare the worst time with the 16,000 µs hop. Timing includes windowing, FFT, extraction and matching, excluding the microphone read and the profiling print.
 

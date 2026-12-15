@@ -38,7 +38,12 @@ struct Olaf_Features {
 
 /** Fixed capacities shared with olaf_config_esp_32(). Desktop configurations
  * can instead bind one allocation sized at runtime with olaf_features_bytes. */
-enum { OLAF_ROWS = 24, OLAF_POINTS = 50, OLAF_PRINTS = 30 };
+#ifdef ARDUINO_ARCH_ESP32
+enum { OLAF_ROWS = 12 };
+#else
+enum { OLAF_ROWS = 24 };
+#endif
+enum { OLAF_POINTS = 50, OLAF_PRINTS = 30 };
 /** @endcond */
 
 /** Static FFT workspace. Declare one instance per stream outside the task stack.

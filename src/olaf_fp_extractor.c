@@ -84,79 +84,88 @@ size_t olaf_fp_extractor_total(Olaf_FP_Extractor * fp_extractor){
 	return fp_extractor->total_fp_extracted;
 }
 
-// Calculates a hash from a fingerprint struct. FFT triplets use 34 bits.
-//
-// The hash consists of time info and time independent info.
-// The LSB's of the hash are used to store the time information.
-// This makes it so that when the hashes are stored __in order__ matches can be 
-// found using the MSB's.
-//
-// An example: say that the MSB part is 1546 and the time info 11, 
-// combined this makes 154611
-// The reference database contains for example:
-//
-// ...
-// 1000 17
-// 1264 20
-// 1164 01
-// 1164 07
-// 1546 12 <--
-// 1546 14 <--
-// 1546 19 <--
-// 1546 77 <--
-// 1687 16
-// ...
-//
-//A binary search for 1546xx in the reference database ends up at one of the above arrows. 
-//Subsequently all the 1546xx values are identified by iteration in both directions.
-//
+/**
+ * Pack three chronological peaks A, B and C into an ordered 34-bit key.
+ * Frequencies are FFT bin indices, times are analysis hops. Absolute time
+ * belongs in the posting, so the same excerpt can start anywhere in a file.
+ *
+ * Bit positions are inclusive, numbered from the least significant bit.
+ *
+ *   Bits    Value                              Purpose
+ *    0–5    (tC - tA) mod 64                   Search nearby durations in order
+ *      6    fA > fB                            Direction of the first jump
+ *      7    fB > fC                            Direction of the second jump
+ *      8    fC > fA                            Resolve which endpoint is higher
+ *   9–10    Same-bin power relation            Distinguish decay from growth
+ *     11    Bit 1 of |fB - fA| for fA < 16    Refine common low-anchor shapes
+ *     12    (tB - tA) > (tC - tB)             Place B in the later half
+ *     13    |fB - fA| > |fC - fB|             Retain the larger jump before rounding
+ *  14–21    fA / 2                             Locate the pattern in the spectrum
+ *  22–27    |fB - fA| / 4                      First jump size
+ *  28–33    |fC - fB| / 4                      Second jump size
+ *
+ * The matcher searches a numeric interval around this key. Keep duration
+ * at the bottom so that a small timing change usually stays in the same
+ * interval. Other fields encode shape and frequency independently of
+ * absolute recording position. The radius is derived from bits 14–33 in
+ * olaf_fp_matcher_radius(). Changing their layout requires updating that
+ * decoder and the offline replay, and versioning the FFT extraction profile.
+ *
+ * Pairs repeat B as C. Gabor geometry shares the coarse packing, supplies
+ * zero magnitudes and clears the FFT-only refinement bit at its call site.
+ */
 uint64_t olaf_fp_extractor_hash(struct fingerprint f){
-	int f1 = f.frequencyBin1;
-	int f2 = f.frequencyBin2;
-	int f3 = f.frequencyBin3;
+    const int a = f.frequencyBin1, b = f.frequencyBin2, c = f.frequencyBin3;
+    const int ab = abs(b - a), bc = abs(c - b);
+    const int first = f.timeIndex2 - f.timeIndex1;
+    const int second = f.timeIndex3 - f.timeIndex2;
 
-	int t1 = f.timeIndex1;
-	int t2 = f.timeIndex2;
-	int t3 = f.timeIndex3;
+    // 0–5. Preserve the legacy six-bit duration, including wrap for spans
+    // of 64–66 hops. A wider field would move every higher field.
+    uint64_t key = (uint64_t)(first + second) & 63;
 
-	uint64_t f1LargerThanF2 = f1 > f2 ? 1 : 0;
-	uint64_t f2LargerThanF3 = f2 > f3 ? 1 : 0;
-	uint64_t f3LargerThanF1 = f3 > f1 ? 1 : 0;
+    // 6–8. Absolute gaps lose their signs. The first two comparisons
+    // restore them. On a reversal, the third separates a return above A
+    // from a return at or below A, even if both gap codes are equal.
+    key |= (uint64_t)(a > b) << 6;
+    key |= (uint64_t)(b > c) << 7;
+    key |= (uint64_t)(c > a) << 8;
 
-	// Compare power at the same frequency only. Pairs repeat the second
-	// point, and Gabor geometry passes zero magnitudes.
-	uint64_t powerRelation = 0;
-	if (t3 > t2 && f1 == f3) {
-		if (f.magnitude1 > 4.0f * f.magnitude3) powerRelation = 1;
-		else if (f.magnitude3 > 4.0f * f.magnitude1) powerRelation = 2;
-	}
+    // 9–10. Compare the same frequency at two times so a fixed microphone
+    // response largely cancels. Require strictly more than 4x power (~6 dB)
+    // to avoid unstable decisions for similar peaks. 0 = neutral or different
+    // bins, 1 = decay, 2 = growth. Multiplication avoids a divide or logarithm.
+    if (second > 0 && a == c) {
+        if (f.magnitude1 > 4.0f * f.magnitude3) key |= UINT64_C(1) << 9;
+        else if (f.magnitude3 > 4.0f * f.magnitude1) key |= UINT64_C(2) << 9;
+    }
 
-	uint64_t dt1t2LargerThant3t2 = (t2 - t1) > (t3 - t2) ? 1 : 0;
-	uint64_t df1f2LargerThanf3f2 = abs(f2 - f1) > abs(f3 - f2) ? 1 : 0;
+    // 11. Anchors in bins 9–15 produced over half of unrelated hits in
+    // the 5k replay. Split each four-bin AB group into two halves there.
+    // For example, gaps 8–9 and 10–11 both encode 2 in bits 22–27, but
+    // this bit separates them. Leave one-bin variation within each half
+    // and retain the coarser grouping elsewhere. Pairs have second == 0.
+    if (second > 0 && a < 16)
+        key |= (uint64_t)((ab >> 1) & 1) << 11;
 
-	//9 bits f in range( 0 - 512) to 8 bits
-	uint64_t f1Range = (f1 >> 1);
-		
-	//7 bits (0-128) -> 5 bits
-	uint64_t df2f1 = (abs(f2 - f1) >> 2);
-	uint64_t df3f2 = (abs(f3 - f2) >> 2);
-		
-	//6 bits max
-	uint64_t diffT = (t3 - t1);
+    // 12–13. Two inexpensive comparisons preserve the relative position
+    // of B in time and the order of the unrounded jump sizes. These can
+    // distinguish triplets with identical duration and coarse gap codes.
+    key |= (uint64_t)(first > second) << 12;
+    key |= (uint64_t)(ab > bc) << 13;
 
-	uint64_t hash = 
-				((diffT                &  ((1<<6)  -1)   ) << 0 ) +
-		        ((f1LargerThanF2       &  ((1<<1 ) -1)   ) << 6 ) +
-		        ((f2LargerThanF3       &  ((1<<1 ) -1)   ) << 7 ) +
-		        ((f3LargerThanF1       &  ((1<<1 ) -1)   ) << 8 ) +
-		        (powerRelation << 9) +
-		        ((dt1t2LargerThant3t2  &  ((1<<1 ) -1)   ) << 12) +
-		        ((df1f2LargerThanf3f2  &  ((1<<1 ) -1)   ) << 13) +
-		        ((f1Range              &  ((1<<8 ) -1)   ) << 14) +
-		        ((df2f1                &  ((1<<6 ) -1)   ) << 22) +
-		        ((df3f2                &  ((uint64_t) (1<<6 ) -1)   ) << 28) ;
-	
-	return hash;
+    // 14–21. Without an absolute anchor, shifting all peaks by the same
+    // number of bins would leave the coarse geometry unchanged. Group
+    // adjacent anchors in pairs to reduce sensitivity to peak movement.
+    key |= (uint64_t)((a >> 1) & 255) << 14;
+
+    // 22–33. Store jump sizes separately to retain the path through B.
+    // Four-bin groups tolerate small shifts within each group. Six bits
+    // per gap include the default maximum jump of 128 bins (code 32).
+    // Cast before shifting because the last field crosses bit 31.
+    key |= (uint64_t)((ab >> 2) & 63) << 22;
+    key |= (uint64_t)((bc >> 2) & 63) << 28;
+    return key;
 }
 
 void olaf_fp_extractor_print(struct fingerprint f){

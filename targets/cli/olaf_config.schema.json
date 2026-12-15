@@ -272,7 +272,7 @@
     },
     "search_range": {
       "type": "integer",
-      "description": "Lookup radius in hops. FFT triplets halve it for equal encoded frequency gaps. Other presets default to 5.",
+      "description": "Lookup radius in hops. FFT triplets halve it for equal encoded frequency gaps and cap it at one hop for anchors below bin 16 with both gaps below 32 bins. Other presets default to 5.",
       "default": 4,
       "minimum": 0
     },
@@ -281,6 +281,13 @@
       "description": "Minimum aligned matches before reporting match.",
       "default": 6,
       "minimum": 1
+    },
+    "min_pair_frame_runs": {
+      "type": "integer",
+      "description": "Minimum runs of query anchor timestamps for FFT pairs.",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 5
     },
     "min_match_time_diff": {
       "type": "number",
@@ -303,7 +310,7 @@
     "max_db_collisions": {
       "type": "integer",
       "description": "Number of matches (hash collisions) allowed.",
-      "default": 2000,
+      "default": 2500,
       "minimum": 1
     }
   },

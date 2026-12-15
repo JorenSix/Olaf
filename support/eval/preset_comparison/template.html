@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olaf · Retrieval comparison</title>
+<style>
+body{margin:3vw;background:#f5f5ee;color:#192f34;font:15px/1.5 system-ui}
+h1{font-size:clamp(28px,4vw,55px);letter-spacing:-.05em;margin:0}
+h2{letter-spacing:-.03em;margin:32px 0 8px}p{max-width:95ch}
+small,label{font-weight:650;color:#385960}select{font:inherit;padding:6px;border:1px solid #b5c7bf;border-radius:4px;background:white;margin:4px 14px 8px 4px}
+section{overflow:auto;max-height:68vh;border:1px solid #ccd9d1;border-radius:8px}
+table{width:100%;border-spacing:0;white-space:nowrap;background:white;font:14px/1.5 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:8px;border-bottom:1px solid #dde4dd}th{position:sticky;top:0;background:#163b40;color:white;font:600 13px system-ui}
+td:first-child,th:first-child{text-align:left}tr.old{color:#5d7276;background:#f5f9f8}tr.base{background:#d6f1e2}tr:hover{background:#fff1cf}
+.bar{background:linear-gradient(to right,#a9ddcb var(--p),transparent var(--p));min-width:100px}
+.bad{color:#a5361e;font-weight:bold}a{color:#006958}
+</style>
+<small>OLAF &nbsp; / &nbsp; AUDIO FINGERPRINTING</small>
+<h1>Retrieval comparison</h1>
+<p>Correct track and start within 64 ms count as a true positive. Wrong tracks, wrong offsets and misses count as false negatives. False positives count held-out queries only. <a href="comparison.json">Aggregate JSON</a></p>
+<h2>Desktop · five presets</h2>
+<label>Queries <select id="set"><option value="ota">Physical OTA</option><option value="digital">Digital</option></select></label>
+<label>Effect <select id="effect"></select></label><small id="counts"></small>
+<section id="desktop"></section>
+<p>Storage and speed cover the full selected corpus. MB/min includes LMDB pages. Store and query speeds are wall-clock multiples of real time with concurrent jobs.</p>
+<h2>ESP32 · single-reference replay</h2>
+<p>Recorded microphone audio replayed on the host. The LED needs at least five votes. “Ever” includes later correct offsets. Latency is median time to the first correct callback among successful queries. The green row uses the current defaults.</p>
+<label>Effect <select id="mic"></select></label>
+<label>Show <select id="filter"><option value="short">Selected settings</option><option value="all">Full sweep</option></select></label>
+<label>Rank by <select id="rank"><option value="tp">True positives</option><option value="fp">Fewest false positives</option><option value="median_s">Latency</option><option value="KB_min">Storage</option></select></label>
+<small id="paired"></small>
+<section id="embedded"></section>
+<p>Hop is in samples. Batch is the event point threshold. Cap reserves eight bytes per hit. kB/min covers packed reference fingerprints. Host speed excludes decoding and cannot predict device throughput. Each held-out query runs against one unrelated song. See the JSON for serial triggers and capacity counts.</p>
+<script>
+const data=__DATA__, el=id=>document.getElementById(id);
+function choose(id,group){
+ const s=el(id);s.replaceChildren(...Object.keys(data[group][0].scores).map(x=>new Option(x,x)));
+}
+function render(id,heads,rows){
+ const t=document.createElement('table'),h=t.createTHead().insertRow();
+ for(const x of heads.split('|'))h.appendChild(document.createElement('th')).textContent=x;
+ const b=t.createTBody();
+ for(const [style,values] of rows){
+  const r=b.insertRow();r.className=style;
+  values.forEach((v,i)=>{
+   const cell=r.insertCell();cell.textContent=v??'—';
+   if(h.cells[i].textContent==='Recall'&&v){cell.className='bar';cell.style.setProperty('--p',v)}
+   if(h.cells[i].textContent==='FP'&&v)cell.className='bad';
+  })
+ }
+ el(id).replaceChildren(t);
+}
+const metrics='Recall|TP|FN|FP|TN|Offset';
+function scores(s){
+ return [s.tp+s.fn?(100*s.tp/(s.tp+s.fn)).toFixed(1)+'%':null,s.tp,s.fn,s.fp,s.tn,s.offset]
+}
+function update(){
+ const d=data[el('set').value],e=el('effect').value,s=d[0].scores[e];
+ el('counts').textContent=(s.tp+s.fn)+' positives · '+(s.tn+s.fp)+' negatives';
+ render('desktop','Preset|Build|'+metrics+'|Wrong ID|Prints/s|MB/min|Store ×|Query ×',d.map(x=>{
+  const m=x.scores[e];return [x.version==='before'?'old':'',[x.preset,x.version,...scores(m),m.wrong,x.prints_s,x.MB_min,x.store_x,x.query_x]]
+ }));
+ const key=el('rank').value, base=data.embedded[0];
+ const same=(x,fields)=>fields.split(' ').every(k=>base[k]===x[k]);
+ const all=data.embedded.map(x=>({...x,...x.scores[el('mic').value]}));
+ const top=all.filter(x=>same(x,'hop bin_max reuse batch votes cap radius'));
+ const rest=all.filter(x=>!top.includes(x)&&(el('filter').value==='all'||(same(x,'votes reuse')&&
+ ((same(x,'cap')&&[2,5].includes(x.radius))||(same(x,'hop bin_max batch')&&x.cap===25)))));
+ rest.sort((a,b)=>(key==='tp'?-1:1)*((a[key]??Infinity)-(b[key]??Infinity))||a.fp-b.fp||b.tp-a.tp||a.offset-b.offset);
+ el('paired').textContent=data.changed_replays+' default replays changed';
+ render('embedded','Build|Hop|Bin|Reuse|Batch|Votes|Cap|Radius|'+metrics+'|Ever|Sec|Bytes|kB/min|Host ×',[...top,...rest].map(x=>
+ [x.version==='before'?'old':top.includes(x)?'base':'',[x.version,x.hop,x.bin_max,x.reuse,x.batch,x.votes,x.cap,x.radius,...scores(x),x.ever,x.median_s,x.buffer_bytes,x.KB_min,x.query_x]]));
+}
+choose('effect','ota');choose('mic','embedded');
+document.querySelectorAll('select').forEach(s=>s.onchange=()=>{if(s.id==='set')choose('effect',s.value);update()});update();
+</script></html>

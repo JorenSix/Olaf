@@ -47,7 +47,7 @@ struct match_result{
 	int matchCount; /**< The number of occurrences with this exact time difference */
 
 	// The low 32 bits of result_hash_table_key already hold the recording ID.
-	uint32_t frame_runs; /**< Consecutive runs of query anchor timestamps, saturated at three. */
+	uint32_t frame_runs; /**< Consecutive runs of query anchor timestamps, saturated at five. */
 
 	uint64_t result_hash_table_key; /**< The key used in the hash table */
 };
@@ -165,9 +165,9 @@ static void tally_result(Olaf_FP_Matcher *fp_matcher, int queryFingerprintT1,
 	struct match_result * match = (struct match_result *) hash_table_lookup(fp_matcher->result_hash_table,&result_hash_table_key);
 
 	if(match!=NULL){
-		// Multiple triplets and database hits from one frame count as one
+		// Multiple fingerprints and database hits from one frame count as one
 		// run for coverage. Keep the original vote count for ranking.
-		if(match->frame_runs < 3 && match->queryFingerprintT1 != queryFingerprintT1)
+		if(match->frame_runs < 5 && match->queryFingerprintT1 != queryFingerprintT1)
 			++match->frame_runs;
 		match->referenceFingerprintT1 = referenceFingerprintT1;
 		match->queryFingerprintT1 = queryFingerprintT1;
@@ -285,7 +285,7 @@ void olaf_fp_matcher_callback_print_result(int matchCount, float queryStart, flo
 //Print the final results: sort the m_results array and print
 void olaf_fp_matcher_print_results(Olaf_FP_Matcher * fp_matcher){
 	const Olaf_Config *config = fp_matcher->config;
-	const int required_runs = config->numberOfEPsPerFP == 3 ? min(3, config->minMatchCount) : 1;
+	const int required_runs = config->numberOfEPsPerFP == 3 ? min(3, config->minMatchCount) : config->minPairFrameRuns;
 	size_t match_results_index = 0;
 	size_t match_results_max = fp_matcher->config->maxResults;
 	struct match_result ** match_results = fp_matcher->match_results;

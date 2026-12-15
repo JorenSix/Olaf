@@ -133,10 +133,11 @@ pub const Config = struct {
     max_results: u32 = 50,
     search_range: u32 = 4,
     min_match_count: u32 = 6,
+    min_pair_frame_runs: u32 = 1,
     min_match_time_diff: f32 = 0,
     keep_matches_for: f32 = 0,
     print_result_every: f32 = 0,
-    max_db_collisions: u32 = 2000,
+    max_db_collisions: u32 = 2500,
 
     /// Owns every string of a loaded config (null for a `Config{}` literal).
     arena: ?std.heap.ArenaAllocator = null,
@@ -296,6 +297,7 @@ const setting_bounds = .{
     .{ "max_results", 1, null },
     .{ "search_range", 0, null },
     .{ "min_match_count", 1, null },
+    .{ "min_pair_frame_runs", 1, 5 },
     .{ "max_db_collisions", 1, null },
     .{ "has_min_match_count", 1, null },
     .{ "rest_max_body_mb", 1, 4096 },

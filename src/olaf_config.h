@@ -73,6 +73,9 @@
 		/** Print debug info. If true a lot of messages are printed to the console. */ 
 		bool verbose;
 
+		/** Minimum runs of query anchor timestamps for FFT pairs (1–5). */
+		unsigned char minPairFrameRuns;
+
 		//------ EVENT POINT Configuration
 
 		/** Max number of event points per audio block */
@@ -146,7 +149,7 @@
 		/** The maximum number of result in the matching step. */
 		size_t maxResults;
 
-		/** Lookup radius in hops. FFT triplets halve it for equal encoded frequency gaps. */
+		/** Lookup radius in hops. FFT triplets narrow it for equal gaps and clustered low bins. */
 		int searchRange;
 
 		/** The minimum number of aligned matches before reporting match */

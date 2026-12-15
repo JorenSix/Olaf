@@ -76,6 +76,7 @@ static void boundaries(Olaf_Config base, const char * path){
 	INVALID(maxDBCollisions, SIZE_MAX);
 	INVALID(searchRange, -1);
 	INVALID(minMatchCount, 0);
+	INVALID(minPairFrameRuns, 6);
 	INVALID(minEventPointMagnitude, NAN);
 	INVALID(minMatchTimeDiff, INFINITY);
 	INVALID(keepMatchesFor, -1);
@@ -200,7 +201,8 @@ static void static_stream(Olaf_Config c){
 	CHECK(olaf_features_bind(mem, bytes, &c, &in));
 	free(mem);
 	Olaf_Config bad = c;
-	bad.filterSizeTime++;
+	bad.filterSizeTime = OLAF_ROWS + 1;
+	bad.halfFilterSizeTime = bad.filterSizeTime / 2;
 	CHECK(!olaf_features_init(&a, &bad, &in));
 	bad = c; bad.maxFingerprints++;
 	CHECK(!olaf_features_init(&a, &bad, &in));
@@ -241,6 +243,15 @@ int main(int argc, char ** argv){
 	CHECK(argc == 2);
 	Olaf_Config * presets[] = {olaf_config_default(), olaf_config_test(), olaf_config_esp_32(), olaf_config_mem()};
 	for(size_t i = 0; i < 4; i++){ CHECK(presets[i] != NULL); CHECK(olaf_config_error(presets[i]) == NULL); }
+	CHECK(presets[0]->maxDBCollisions == 2500);
+	CHECK(presets[2]->maxDBCollisions == 50);
+	CHECK(presets[0]->minPairFrameRuns == 1);
+	for(int i = 2; i < 4; ++i){
+		CHECK(presets[i]->audioStepSize == 256 && presets[i]->filterSizeTime == 12);
+		CHECK(presets[i]->minTimeDistance == 1 && presets[i]->maxTimeDistance == 17);
+		CHECK(presets[i]->minPairFrameRuns == 5 && presets[i]->minMatchTimeDiff == 1);
+		CHECK(olaf_features_bytes(presets[i]) <= 30 * 1024);
+	}
 	static_stream(*presets[2]);
 	Olaf_Config base = *presets[0];
 	base.dbFolder = NULL;

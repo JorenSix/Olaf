@@ -23,7 +23,9 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory zig-out/inspector
 
 Open [the inspector](http://127.0.0.1:8000) in a browser with WebGL2. Drop a reference and one or more excerpts. Change the reference or switch among the five desktop presets from the toolbar. Olaf analyzes the files in WebAssembly in a worker and keeps the audio in the browser.
 
-Drag to pan, scroll to zoom, or use the timeline controls. Click the plot to seek and use Play on a track to hear that source. Cyan points and connections support the displayed match. Hover a point to highlight its counterparts, or click it to pin the highlight. On a focused plot, use the arrow keys to browse visible points, Enter to pin, and Escape to clear.
+The spectra share the available height and use the full width of the window. Select **Focus** or press **F** to hide the toolbar and timeline. Press **F** again to restore them. If the stack is too tall to read at once, scroll between tracks using the track headers or swipe vertically on a touchscreen.
+
+Drag to pan, scroll to zoom, or use the timeline controls. Click the plot to seek and use Play on a track to hear that source. Cyan points and connections support the displayed match. Hover a point to highlight its counterparts and see its source time and frequency in the bottom bar. Click it to pin the highlight. On a focused plot, use the arrow keys to browse visible points, Enter to pin, and Escape to clear.
 
 Matched tracks share reference time. Unaligned tracks show their source times, and the colored bar above a matched spectrum marks the supporting query interval. Robust mode estimates both tempo and pitch factors. The frequency axis always shows the original frequencies, so a pitch shift remains visible. The inspector handles up to eight files, with ten minutes per file and twenty minutes of audio per session.
 

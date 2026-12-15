@@ -115,11 +115,13 @@
 	//static methods:
 
 	/**
-	 * @brief      Calculate a hash for a fingerprint
+	 * @brief      Pack a classic FFT fingerprint into an ordered lookup key.
 	 *
-	 * @param[in]  f     The fingerprint to calculate a hash for.
+	 * @param[in]  f     Chronological FFT peaks. For pairs, repeat the second peak as the third.
 	 *
-	 * @return     A uint64_t hash for a fingerprint.
+	 * @return     A 34-bit key with the duration in its lowest six bits.
+	 * @details Store the anchor time separately for offset voting. See the
+	 * implementation in olaf_fp_extractor.c for the bit layout and rationale.
 	 */
 	uint64_t olaf_fp_extractor_hash(struct fingerprint f);
 
