@@ -6,6 +6,10 @@ pub fn build(b: *std.Build) void {
 
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
+    const check = b.addExecutable(.{ .name = "pcm", .root_module = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true }) });
+    check.root_module.addCSourceFiles(.{ .root = b.path("targets/cli/vendored/ffmpeg"), .files = &.{ "pcm.c", "decoder.c" } });
+    @import("targets/cli/vendored/ffmpeg/build.zig").link(b, check, target);
+    b.step("check-ffmpeg", "Build the native decoder probe").dependOn(&b.addInstallArtifact(check, .{}).step);
 
     const build_core = b.option(bool, "core", "Build the Olaf core and not the CLI interface  (default: false)") orelse false;
 
