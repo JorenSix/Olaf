@@ -88,4 +88,6 @@ static const FFCodec * const codec_list[] = {
     &ff_adpcm_ima_qt_decoder,
     &ff_adpcm_ima_wav_decoder,
     &ff_adpcm_ms_decoder,
+    &ff_aac_encoder,
+    &ff_pcm_s16le_encoder,
     NULL };

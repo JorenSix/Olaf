@@ -1,4 +1,21 @@
 pub const avformat = [_][]const u8{
+    "libavformat/wavenc.c",
+    "libavformat/rtpenc_chain.c",
+    "libavformat/riffenc.c",
+    "libavformat/vvc.c",
+    "libavformat/hevc.c",
+    "libavformat/avc.c",
+    "libavformat/cbs.c",
+    "libavformat/cbs_av1.c",
+    "libavformat/cbs_apv.c",
+    "libavformat/evc.c",
+    "libavformat/apv.c",
+    "libavformat/rtp.c",
+    "libavformat/rawutils.c",
+    "libavformat/movenc_ttml.c",
+    "libavformat/movenccenc.c",
+    "libavformat/movenchint.c",
+    "libavformat/movenc.c",
     "libavformat/aacdec.c",
     "libavformat/ac3dec.c",
     "libavformat/aiff.c",
@@ -110,9 +127,20 @@ pub const avformat = [_][]const u8{
     "libavformat/wvdec.c",
     "libavformat/xwma.c",
 };
-pub const avformat_arm = [_][]const u8{
-};
+pub const avformat_arm = [_][]const u8{};
 pub const avcodec = [_][]const u8{
+    "libavcodec/bsf/vp9_superframe.c",
+    "libavcodec/bsf/aac_adtstoasc.c",
+    "libavcodec/lpc.c",
+    "libavcodec/audio_frame_queue.c",
+    "libavcodec/psymodel.c",
+    "libavcodec/aacenc_tns.c",
+    "libavcodec/aacenc_is.c",
+    "libavcodec/aacencdsp.c",
+    "libavcodec/aacpsy.c",
+    "libavcodec/aacenctab.c",
+    "libavcodec/aaccoder.c",
+    "libavcodec/aacenc.c",
     "libavcodec/aac/aacdec.c",
     "libavcodec/aac/aacdec_ac.c",
     "libavcodec/aac/aacdec_float.c",
@@ -328,6 +356,8 @@ pub const avcodec = [_][]const u8{
     "libavcodec/xiph.c",
 };
 pub const avcodec_arm = [_][]const u8{
+    "libavcodec/aarch64/aacencdsp_neon.S",
+    "libavcodec/aarch64/aacencdsp_init.c",
     "libavcodec/aarch64/aacpsdsp_init_aarch64.c",
     "libavcodec/aarch64/aacpsdsp_neon.S",
     "libavcodec/aarch64/ac3dsp_init_aarch64.c",

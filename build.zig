@@ -7,7 +7,7 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
     const check = b.addExecutable(.{ .name = "pcm", .root_module = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true }) });
-    check.root_module.addCSourceFiles(.{ .root = b.path("targets/cli/vendored/ffmpeg"), .files = &.{ "pcm.c", "decoder.c" } });
+    check.root_module.addCSourceFiles(.{ .files = &.{ "targets/cli/vendored/ffmpeg/pcm.c", "targets/cli/audio/decoder.c" } });
     @import("targets/cli/vendored/ffmpeg/build.zig").link(b, check, target);
     b.step("check-ffmpeg", "Build the native decoder probe").dependOn(&b.addInstallArtifact(check, .{}).step);
 
@@ -196,6 +196,8 @@ pub fn build(b: *std.Build) void {
             tests.root_module.addImport("olaf_rest", restModule(b, target, optimize));
             tests.root_module.addOptions("functional_options", test_options);
             tests.root_module.addCSourceFile(.{ .file = b.path("support/test/olaf_config_parity.c"), .flags = &cflags });
+            @import("targets/cli/vendored/ffmpeg/build.zig").link(b, tests, target);
+            tests.root_module.addCSourceFile(.{ .file = b.path("targets/cli/audio/decoder.c"), .flags = &.{"-O3"} });
             addCoreSources(tests, b, &cflags, true, false);
             tests.root_module.link_libc = true;
 
@@ -428,6 +430,8 @@ fn cliExecutable(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.
         .netbsd => exe.root_module.addCMacro("_SEM_SEMUN_UNDEFINED", "1"),
         else => {},
     }
+    @import("targets/cli/vendored/ffmpeg/build.zig").link(b, exe, target);
+    exe.root_module.addCSourceFile(.{ .file = b.path("targets/cli/audio/decoder.c"), .flags = &.{"-O3"} });
     addCoreSources(exe, b, cflags, true, false); // true = include LMDB sources
     exe.root_module.link_libc = true;
     return exe;
