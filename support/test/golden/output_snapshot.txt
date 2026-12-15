@@ -191,11 +191,11 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
 query_index, total_queries, query_path, query_offset, match_count, query_start, query_stop, path, match_identifier, reference_start, reference_stop
 1 ,1 ,<REPO>/dataset/ref/11266.mp3, 0.000, 736 ,0.096 ,29.504, ref-a, 3517681762, 0.096, 29.504
 query_index, total_queries, query_path, query_offset, match_count, query_start, query_stop, path, match_identifier, reference_start, reference_stop
-1 ,1 ,<REPO>/dataset/ref/11266.mp3, 30.000, 695 ,0.600 ,29.376, ref-a, 3517681762, 30.600, 59.376
+1 ,1 ,<REPO>/dataset/ref/11266.mp3, 25.000, 753 ,0.104 ,29.056, ref-a, 3517681762, 25.104, 54.056
 query_index, total_queries, query_path, query_offset, match_count, query_start, query_stop, path, match_identifier, reference_start, reference_stop
-1 ,1 ,<REPO>/dataset/ref/11266.mp3, 60.000, 752 ,0.136 ,29.032, ref-a, 3517681762, 60.136, 89.032
+1 ,1 ,<REPO>/dataset/ref/11266.mp3, 50.000, 727 ,0.504 ,29.656, ref-a, 3517681762, 50.504, 79.656
 query_index, total_queries, query_path, query_offset, match_count, query_start, query_stop, path, match_identifier, reference_start, reference_stop
-1 ,1 ,<REPO>/dataset/ref/11266.mp3, 90.000, 225 ,0.088 ,7.616, ref-a, 3517681762, 90.088, 97.616
+1 ,1 ,<REPO>/dataset/ref/11266.mp3, 75.000, 633 ,0.280 ,22.616, ref-a, 3517681762, 75.280, 97.616
 == query json --fragmented
 {
   "query_index": 1,
@@ -619,192 +619,192 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
   "query_index": 1,
   "total_queries": 1,
   "query_path": "<REPO>/dataset/ref/173050.mp3",
-  "query_offset": 30.000,
-  "query_fingerprints": 1437,
+  "query_offset": 25.000,
+  "query_fingerprints": 1449,
   "query_duration_seconds": 30.000,
-  "fingerprints_per_second": 47.900,
+  "fingerprints_per_second": 48.300,
   "search_time_seconds": <T>,
   "realtime_factor": <T>,
   "matches": [
     {
-      "match_count": 933,
-      "query_start": 0.120,
-      "query_stop": 29.704,
+      "match_count": 932,
+      "query_start": 0.088,
+      "query_stop": 29.632,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 30.120,
-      "reference_stop": 59.704
+      "reference_start": 25.088,
+      "reference_stop": 54.632
     },
     {
-      "match_count": 55,
-      "query_start": 0.112,
-      "query_stop": 24.680,
+      "match_count": 46,
+      "query_start": 0.080,
+      "query_stop": 29.528,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 79.688,
-      "reference_stop": 104.256
+      "reference_start": 74.656,
+      "reference_stop": 104.104
     },
     {
-      "match_count": 51,
-      "query_start": 13.424,
-      "query_stop": 28.128,
+      "match_count": 40,
+      "query_start": 6.040,
+      "query_stop": 29.536,
       "path": "ref-b",
       "match_identifier": 3824301295,
       "reference_start": 6.256,
-      "reference_stop": 20.960
+      "reference_stop": 29.752
     },
     {
-      "match_count": 45,
-      "query_start": 13.448,
+      "match_count": 38,
+      "query_start": 6.040,
       "query_stop": 28.904,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 55.832,
-      "reference_stop": 71.288
+      "reference_start": 43.440,
+      "reference_stop": 66.304
     },
     {
-      "match_count": 36,
-      "query_start": 14.560,
-      "query_stop": 25.832,
+      "match_count": 32,
+      "query_start": 0.240,
+      "query_stop": 28.904,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 19.768,
+      "reference_start": 50.024,
+      "reference_stop": 78.688
+    },
+    {
+      "match_count": 30,
+      "query_start": 18.440,
+      "query_stop": 28.904,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 6.256,
+      "reference_stop": 16.720
+    },
+    {
+      "match_count": 21,
+      "query_start": 0.248,
+      "query_stop": 28.760,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 74.808,
+      "reference_stop": 103.320
+    },
+    {
+      "match_count": 20,
+      "query_start": 0.248,
+      "query_stop": 5.256,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 99.600,
+      "reference_stop": 104.608
+    },
+    {
+      "match_count": 19,
+      "query_start": 0.096,
+      "query_stop": 18.440,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 12.696,
       "reference_stop": 31.040
     },
     {
-      "match_count": 25,
-      "query_start": 1.288,
-      "query_stop": 28.024,
+      "match_count": 12,
+      "query_start": 0.080,
+      "query_stop": 9.368,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 56.056,
-      "reference_stop": 82.792
-    },
-    {
-      "match_count": 13,
-      "query_start": 0.128,
-      "query_stop": 28.904,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 17.736,
-      "reference_stop": 46.512
-    },
-    {
-      "match_count": 11,
-      "query_start": 0.128,
-      "query_stop": 29.168,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 17.728,
-      "reference_stop": 46.768
+      "reference_start": 62.272,
+      "reference_stop": 71.560
     },
     {
       "match_count": 10,
-      "query_start": 15.736,
-      "query_stop": 26.056,
+      "query_start": 20.392,
+      "query_stop": 28.760,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 20.960,
-      "reference_stop": 31.280
-    },
-    {
-      "match_count": 9,
-      "query_start": 1.040,
-      "query_stop": 25.048,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 55.832,
-      "reference_stop": 79.840
-    },
-    {
-      "match_count": 9,
-      "query_start": 13.440,
-      "query_stop": 28.024,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 80.608,
-      "reference_stop": 95.192
-    },
-    {
-      "match_count": 9,
-      "query_start": 16.392,
-      "query_stop": 29.560,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 6.112,
-      "reference_stop": 19.280
+      "reference_start": 8.200,
+      "reference_stop": 16.568
     },
     {
       "match_count": 8,
-      "query_start": 14.696,
-      "query_stop": 16.768,
+      "query_start": 19.704,
+      "query_stop": 21.536,
       "path": "ref-b",
       "match_identifier": 3824301295,
       "reference_start": 10.616,
-      "reference_stop": 12.688
+      "reference_stop": 12.448
     },
     {
-      "match_count": 7,
-      "query_start": 0.896,
-      "query_stop": 16.392,
+      "match_count": 8,
+      "query_start": 4.208,
+      "query_stop": 21.392,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 13.848,
+      "reference_start": 12.160,
       "reference_stop": 29.344
     },
     {
       "match_count": 7,
-      "query_start": 0.896,
-      "query_stop": 24.680,
+      "query_start": 2.528,
+      "query_stop": 5.888,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 72.712,
-      "reference_stop": 96.496
-    },
-    {
-      "match_count": 7,
-      "query_start": 8.808,
-      "query_stop": 19.512,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 88.360,
-      "reference_stop": 99.064
+      "reference_start": 9.720,
+      "reference_stop": 13.080
     },
     {
       "match_count": 6,
-      "query_start": 0.120,
-      "query_stop": 25.832,
+      "query_start": 1.256,
+      "query_stop": 23.696,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 76.584,
-      "reference_stop": 102.296
+      "reference_start": 5.344,
+      "reference_stop": 27.784
     },
     {
       "match_count": 6,
-      "query_start": 0.888,
-      "query_stop": 14.840,
+      "query_start": 11.352,
+      "query_stop": 22.560,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 3.808,
+      "reference_stop": 15.016
+    },
+    {
+      "match_count": 6,
+      "query_start": 18.448,
+      "query_stop": 21.536,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 103.848,
+      "reference_stop": 106.936
+    },
+    {
+      "match_count": 6,
+      "query_start": 4.336,
+      "query_stop": 23.080,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 75.808,
+      "reference_stop": 94.552
+    },
+    {
+      "match_count": 6,
+      "query_start": 5.120,
+      "query_stop": 6.040,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 10.752,
+      "reference_stop": 11.672
+    },
+    {
+      "match_count": 6,
+      "query_start": 5.888,
+      "query_stop": 19.840,
       "path": "ref-b",
       "match_identifier": 3824301295,
       "reference_start": 92.848,
       "reference_stop": 106.800
-    },
-    {
-      "match_count": 6,
-      "query_start": 13.432,
-      "query_stop": 25.816,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 10.896,
-      "reference_stop": 23.280
-    },
-    {
-      "match_count": 6,
-      "query_start": 20.280,
-      "query_stop": 28.784,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 67.312,
-      "reference_stop": 75.816
     }
   ]
 }
@@ -812,165 +812,255 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
   "query_index": 1,
   "total_queries": 1,
   "query_path": "<REPO>/dataset/ref/173050.mp3",
-  "query_offset": 60.000,
-  "query_fingerprints": 1509,
+  "query_offset": 50.000,
+  "query_fingerprints": 1403,
   "query_duration_seconds": 30.000,
-  "fingerprints_per_second": 50.300,
+  "fingerprints_per_second": 46.767,
   "search_time_seconds": <T>,
   "realtime_factor": <T>,
   "matches": [
     {
-      "match_count": 890,
-      "query_start": 0.088,
-      "query_stop": 29.568,
+      "match_count": 922,
+      "query_start": 0.240,
+      "query_stop": 29.704,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 60.088,
-      "reference_stop": 89.568
+      "reference_start": 50.240,
+      "reference_stop": 79.704
     },
     {
-      "match_count": 75,
-      "query_start": 0.184,
-      "query_stop": 29.016,
+      "match_count": 59,
+      "query_start": 0.816,
+      "query_stop": 21.560,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 10.616,
-      "reference_stop": 39.448
-    },
-    {
-      "match_count": 57,
-      "query_start": 0.360,
-      "query_stop": 20.608,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 47.968,
-      "reference_stop": 68.216
-    },
-    {
-      "match_count": 35,
-      "query_start": 8.224,
-      "query_stop": 19.816,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 6.256,
-      "reference_stop": 17.848
-    },
-    {
-      "match_count": 32,
-      "query_start": 0.464,
-      "query_stop": 11.560,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 23.272,
+      "reference_start": 13.624,
       "reference_stop": 34.368
     },
     {
-      "match_count": 29,
-      "query_start": 8.216,
-      "query_stop": 28.720,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 43.440,
-      "reference_stop": 63.944
-    },
-    {
-      "match_count": 27,
-      "query_start": 0.448,
-      "query_stop": 7.432,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 97.624,
-      "reference_stop": 104.608
-    },
-    {
-      "match_count": 17,
-      "query_start": 3.424,
-      "query_stop": 18.688,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 88.208,
-      "reference_stop": 103.472
-    },
-    {
-      "match_count": 14,
-      "query_start": 2.016,
-      "query_stop": 20.608,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 3.936,
-      "reference_stop": 22.528
-    },
-    {
-      "match_count": 13,
-      "query_start": 0.352,
-      "query_stop": 20.608,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 23.184,
-      "reference_stop": 43.440
-    },
-    {
-      "match_count": 10,
-      "query_start": 1.848,
-      "query_stop": 28.576,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 74.248,
-      "reference_stop": 100.976
-    },
-    {
-      "match_count": 8,
-      "query_start": 0.456,
-      "query_stop": 21.272,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 72.840,
-      "reference_stop": 93.656
-    },
-    {
-      "match_count": 7,
-      "query_start": 2.224,
-      "query_stop": 4.360,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 68.416,
-      "reference_stop": 70.552
-    },
-    {
-      "match_count": 7,
-      "query_start": 5.152,
-      "query_stop": 10.544,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 58.960,
-      "reference_stop": 64.352
-    },
-    {
-      "match_count": 6,
-      "query_start": 10.544,
-      "query_stop": 21.232,
+      "match_count": 37,
+      "query_start": 5.832,
+      "query_stop": 28.696,
       "path": "ref-b",
       "match_identifier": 3824301295,
       "reference_start": 6.256,
-      "reference_stop": 16.944
+      "reference_stop": 29.120
     },
     {
-      "match_count": 6,
-      "query_start": 6.504,
-      "query_stop": 28.360,
+      "match_count": 36,
+      "query_start": 5.832,
+      "query_stop": 28.696,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 16.952,
-      "reference_stop": 38.808
+      "reference_start": 43.440,
+      "reference_stop": 66.304
+    },
+    {
+      "match_count": 33,
+      "query_start": 7.784,
+      "query_stop": 28.904,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 45.384,
+      "reference_stop": 66.504
+    },
+    {
+      "match_count": 33,
+      "query_start": 7.792,
+      "query_stop": 16.328,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 8.200,
+      "reference_stop": 16.736
+    },
+    {
+      "match_count": 27,
+      "query_start": 1.184,
+      "query_stop": 18.216,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 63.576,
+      "reference_stop": 80.608
+    },
+    {
+      "match_count": 23,
+      "query_start": 0.400,
+      "query_stop": 28.688,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 75.184,
+      "reference_stop": 103.472
+    },
+    {
+      "match_count": 23,
+      "query_start": 2.936,
+      "query_stop": 28.688,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 28.152,
+      "reference_stop": 53.904
+    },
+    {
+      "match_count": 22,
+      "query_start": 6.240,
+      "query_stop": 17.328,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 93.392,
+      "reference_stop": 104.480
+    },
+    {
+      "match_count": 21,
+      "query_start": 19.520,
+      "query_stop": 29.704,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 7.552,
+      "reference_stop": 17.736
+    },
+    {
+      "match_count": 14,
+      "query_start": 4.504,
+      "query_stop": 28.696,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 29.752,
+      "reference_stop": 53.944
+    },
+    {
+      "match_count": 11,
+      "query_start": 11.120,
+      "query_stop": 17.432,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 98.296,
+      "reference_stop": 104.608
+    },
+    {
+      "match_count": 11,
+      "query_start": 18.208,
+      "query_stop": 28.904,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 6.256,
+      "reference_stop": 16.952
+    },
+    {
+      "match_count": 10,
+      "query_start": 0.800,
+      "query_stop": 4.680,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 100.376,
+      "reference_stop": 104.256
+    },
+    {
+      "match_count": 8,
+      "query_start": 6.456,
+      "query_stop": 20.552,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 16.944,
+      "reference_stop": 31.040
+    },
+    {
+      "match_count": 8,
+      "query_start": 8.392,
+      "query_stop": 9.720,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 18.104,
+      "reference_stop": 19.432
+    },
+    {
+      "match_count": 8,
+      "query_start": 9.552,
+      "query_stop": 26.584,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 75.816,
+      "reference_stop": 92.848
+    },
+    {
+      "match_count": 7,
+      "query_start": 0.288,
+      "query_stop": 20.528,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 67.312,
+      "reference_stop": 87.552
+    },
+    {
+      "match_count": 7,
+      "query_start": 12.016,
+      "query_stop": 26.584,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 3.936,
+      "reference_stop": 18.504
+    },
+    {
+      "match_count": 7,
+      "query_start": 20.544,
+      "query_stop": 26.736,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 6.256,
+      "reference_stop": 12.448
+    },
+    {
+      "match_count": 7,
+      "query_start": 5.040,
+      "query_stop": 25.576,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 79.840,
+      "reference_stop": 100.376
+    },
+    {
+      "match_count": 7,
+      "query_start": 6.456,
+      "query_stop": 26.736,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 26.256,
+      "reference_stop": 46.536
+    },
+    {
+      "match_count": 7,
+      "query_start": 9.168,
+      "query_stop": 20.552,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 11.144,
+      "reference_stop": 22.528
     },
     {
       "match_count": 6,
-      "query_start": 7.320,
-      "query_stop": 15.816,
+      "query_start": 11.232,
+      "query_stop": 22.712,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 1.600,
+      "reference_stop": 13.080
+    },
+    {
+      "match_count": 6,
+      "query_start": 17.320,
+      "query_stop": 25.816,
       "path": "ref-b",
       "match_identifier": 3824301295,
       "reference_start": 50.288,
       "reference_stop": 58.784
+    },
+    {
+      "match_count": 6,
+      "query_start": 22.328,
+      "query_stop": 28.288,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 92.472,
+      "reference_stop": 98.432
     }
   ]
 }
@@ -978,138 +1068,286 @@ query_index, total_queries, query_path, query_offset, match_count, query_start, 
   "query_index": 1,
   "total_queries": 1,
   "query_path": "<REPO>/dataset/ref/173050.mp3",
-  "query_offset": 90.000,
-  "query_fingerprints": 977,
-  "query_duration_seconds": 19.508,
-  "fingerprints_per_second": 50.083,
+  "query_offset": 75.000,
+  "query_fingerprints": 1590,
+  "query_duration_seconds": 30.000,
+  "fingerprints_per_second": 53.000,
   "search_time_seconds": <T>,
   "realtime_factor": <T>,
   "matches": [
     {
-      "match_count": 580,
-      "query_start": 0.120,
-      "query_stop": 19.096,
+      "match_count": 997,
+      "query_start": 0.176,
+      "query_stop": 29.608,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 90.120,
-      "reference_stop": 109.096
+      "reference_start": 75.176,
+      "reference_stop": 104.608
     },
     {
-      "match_count": 62,
-      "query_start": 1.448,
-      "query_stop": 13.480,
+      "match_count": 56,
+      "query_start": 2.352,
+      "query_stop": 29.256,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 4.704,
-      "reference_stop": 16.736
-    },
-    {
-      "match_count": 49,
-      "query_start": 2.992,
-      "query_stop": 14.608,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 18.640,
-      "reference_stop": 30.256
-    },
-    {
-      "match_count": 37,
-      "query_start": 3.400,
-      "query_stop": 14.608,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 56.224,
-      "reference_stop": 67.432
-    },
-    {
-      "match_count": 34,
-      "query_start": 0.312,
-      "query_stop": 14.256,
-      "path": "ref-b",
-      "match_identifier": 3824301295,
-      "reference_start": 40.736,
+      "reference_start": 27.776,
       "reference_stop": 54.680
     },
     {
-      "match_count": 12,
-      "query_start": 2.848,
-      "query_stop": 9.224,
+      "match_count": 55,
+      "query_start": 16.472,
+      "query_stop": 29.256,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 18.504,
-      "reference_stop": 24.880
+      "reference_start": 4.704,
+      "reference_stop": 17.488
     },
     {
-      "match_count": 10,
-      "query_start": 5.192,
-      "query_stop": 13.472,
+      "match_count": 32,
+      "query_start": 5.608,
+      "query_stop": 29.608,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 70.408,
+      "reference_start": 6.256,
+      "reference_stop": 30.256
+    },
+    {
+      "match_count": 28,
+      "query_start": 5.592,
+      "query_stop": 29.480,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 43.440,
+      "reference_stop": 67.328
+    },
+    {
+      "match_count": 22,
+      "query_start": 20.192,
+      "query_stop": 29.480,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 20.832,
+      "reference_stop": 30.120
+    },
+    {
+      "match_count": 19,
+      "query_start": 0.832,
+      "query_stop": 28.472,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 51.048,
       "reference_stop": 78.688
     },
     {
-      "match_count": 10,
-      "query_start": 5.336,
-      "query_stop": 18.752,
+      "match_count": 15,
+      "query_start": 0.584,
+      "query_stop": 17.848,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 1.600,
-      "reference_stop": 15.016
+      "reference_start": 13.624,
+      "reference_stop": 30.888
     },
     {
-      "match_count": 8,
-      "query_start": 2.848,
-      "query_stop": 8.280,
+      "match_count": 14,
+      "query_start": 3.560,
+      "query_stop": 25.976,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 13.848,
+      "reference_start": 66.160,
+      "reference_stop": 88.576
+    },
+    {
+      "match_count": 11,
+      "query_start": 12.552,
+      "query_stop": 23.280,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 8.552,
       "reference_stop": 19.280
     },
     {
+      "match_count": 11,
+      "query_start": 23.296,
+      "query_stop": 24.176,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 61.120,
+      "reference_stop": 62.000
+    },
+    {
       "match_count": 8,
-      "query_start": 6.880,
-      "query_stop": 16.952,
+      "query_start": 0.808,
+      "query_stop": 27.296,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 36.464,
-      "reference_stop": 46.536
+      "reference_start": 29.344,
+      "reference_stop": 55.832
+    },
+    {
+      "match_count": 8,
+      "query_start": 1.584,
+      "query_stop": 17.072,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 12.296,
+      "reference_stop": 27.784
+    },
+    {
+      "match_count": 8,
+      "query_start": 17.856,
+      "query_stop": 25.744,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 12.296,
+      "reference_stop": 20.184
+    },
+    {
+      "match_count": 7,
+      "query_start": 24.456,
+      "query_stop": 29.608,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 5.728,
+      "reference_stop": 10.880
+    },
+    {
+      "match_count": 7,
+      "query_start": 3.144,
+      "query_stop": 28.848,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 81.232,
+      "reference_stop": 106.936
+    },
+    {
+      "match_count": 7,
+      "query_start": 3.544,
+      "query_stop": 4.704,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 16.568,
+      "reference_stop": 17.728
+    },
+    {
+      "match_count": 7,
+      "query_start": 3.560,
+      "query_stop": 25.376,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 53.760,
+      "reference_stop": 75.576
     },
     {
       "match_count": 6,
-      "query_start": 2.848,
-      "query_stop": 16.800,
+      "query_start": 0.808,
+      "query_stop": 12.552,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 30.888,
-      "reference_stop": 44.840
+      "reference_start": 72.712,
+      "reference_stop": 84.456
     },
     {
       "match_count": 6,
-      "query_start": 2.992,
-      "query_stop": 9.224,
+      "query_start": 10.096,
+      "query_stop": 24.432,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 68.216,
-      "reference_stop": 74.448
+      "reference_start": 16.944,
+      "reference_stop": 31.280
     },
     {
       "match_count": 6,
-      "query_start": 3.640,
-      "query_stop": 16.936,
+      "query_start": 10.112,
+      "query_stop": 27.296,
       "path": "ref-b",
       "match_identifier": 3824301295,
       "reference_start": 5.344,
-      "reference_stop": 18.640
+      "reference_stop": 22.528
     },
     {
       "match_count": 6,
-      "query_start": 9.072,
-      "query_stop": 16.952,
+      "query_start": 16.168,
+      "query_stop": 24.200,
       "path": "ref-b",
       "match_identifier": 3824301295,
-      "reference_start": 6.112,
-      "reference_stop": 13.992
+      "reference_start": 91.944,
+      "reference_stop": 99.976
+    },
+    {
+      "match_count": 6,
+      "query_start": 3.152,
+      "query_stop": 28.848,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 5.344,
+      "reference_stop": 31.040
+    },
+    {
+      "match_count": 6,
+      "query_start": 5.624,
+      "query_stop": 29.256,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 72.864,
+      "reference_stop": 96.496
+    }
+  ]
+}
+{
+  "query_index": 1,
+  "total_queries": 1,
+  "query_path": "<REPO>/dataset/ref/173050.mp3",
+  "query_offset": 100.000,
+  "query_fingerprints": 396,
+  "query_duration_seconds": 9.508,
+  "fingerprints_per_second": 41.651,
+  "search_time_seconds": <T>,
+  "realtime_factor": <T>,
+  "matches": [
+    {
+      "match_count": 243,
+      "query_start": 0.216,
+      "query_stop": 9.096,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 100.216,
+      "reference_stop": 109.096
+    },
+    {
+      "match_count": 17,
+      "query_start": 1.520,
+      "query_stop": 4.608,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 27.168,
+      "reference_stop": 30.256
+    },
+    {
+      "match_count": 9,
+      "query_start": 0.232,
+      "query_stop": 4.256,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 13.464,
+      "reference_stop": 17.488
+    },
+    {
+      "match_count": 6,
+      "query_start": 3.848,
+      "query_stop": 6.800,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 43.440,
+      "reference_stop": 46.392
+    },
+    {
+      "match_count": 6,
+      "query_start": 4.488,
+      "query_stop": 8.752,
+      "path": "ref-b",
+      "match_identifier": 3824301295,
+      "reference_start": 10.752,
+      "reference_stop": 15.016
     }
   ]
 }
