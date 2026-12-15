@@ -3,6 +3,8 @@
 #include <stddef.h>
 #include <stdint.h>
 typedef struct Decoder Decoder;
+/** Limit process-wide FFmpeg logging to errors before starting workers. */
+void audio_init(void);
 /** Borrow data until destroy, or read a file when data is NULL. A NULL path selects stdin. */
 Decoder *audio_open(const char *path, const uint8_t *data, size_t size, int rate, int raw);
 /** Read up to count mono samples. Negative means failure, zero means EOF. */

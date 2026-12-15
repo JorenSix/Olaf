@@ -1,7 +1,7 @@
 //! Running work over many audio files: one bounded-parallel executor
 //! (`forEachParallel`), the per-file audio jobs built on it (store / query /
 //! delete, plain or fragmented), the to_raw/to_wav transcode jobs, and the
-//! shared temp-raw-audio and fragment helpers.
+//! shared fingerprint staging and fragment helpers.
 const std = @import("std");
 const Io = std.Io;
 
@@ -18,7 +18,7 @@ const AudioFileWithId = olaf_cli_util.AudioFileWithId;
 const debug = std.log.scoped(.olaf_cli_threading).debug;
 
 // ---------------------------------------------------------------------------
-// Temp raw audio and fragments
+// Fingerprint staging and fragments
 // ---------------------------------------------------------------------------
 
 // Process-local counter so two workers never land on the same temp path; the
@@ -38,10 +38,6 @@ pub fn setTempRoot(dir: []const u8) void {
     temp_root = dir;
 }
 
-fn createTempRawPath(io: Io, allocator: std.mem.Allocator) ![]u8 {
-    return createTempPath(io, allocator, ".raw");
-}
-
 /// A unique path in the temp audio directory, ending in `suffix` (e.g. for
 /// an uploaded audio file, see olaf_cli_rest_backend.zig).
 pub fn createTempPath(io: Io, allocator: std.mem.Allocator, suffix: []const u8) ![]u8 {
@@ -54,57 +50,7 @@ pub fn createTempPath(io: Io, allocator: std.mem.Allocator, suffix: []const u8) 
     return std.fmt.allocPrint(allocator, "{s}/olaf_audio_{d}_{d}{s}", .{ dir, std.Thread.getCurrentId(), seq, suffix });
 }
 
-/// Raw f32le mono audio decoded (by ffmpeg) into a unique temp file, deleted
-/// again by `deinit`. `start`/`duration` select a fragment (seconds).
-pub const TempRaw = struct {
-    path: []u8,
-    io: Io,
-    allocator: std.mem.Allocator,
-
-    pub fn create(io: Io, allocator: std.mem.Allocator, input: []const u8, config: *const Config, fragment: ?Fragment) !TempRaw {
-        const path = try createTempRawPath(io, allocator);
-        errdefer allocator.free(path);
-        errdefer Io.Dir.cwd().deleteFile(io, path) catch {};
-        try olaf_cli_util_audio.convertAudioWithOptions(allocator, io, input, path, .{
-            .sample_rate = config.target_sample_rate,
-            .start = if (fragment) |f| f.start else null,
-            .duration = if (fragment) |f| f.length else null,
-        });
-        return .{ .path = path, .io = io, .allocator = allocator };
-    }
-
-    pub fn deinit(self: TempRaw) void {
-        Io.Dir.cwd().deleteFile(self.io, self.path) catch |err| debug("Could not delete temp file {s}: {}", .{ self.path, err });
-        self.allocator.free(self.path);
-    }
-};
-
-pub const Fragment = struct { start: f32, length: f32 };
-
-/// Consecutive fragments of `step` seconds covering `total` seconds; the last
-/// one is shorter when `total` is not a multiple of `step`.
-pub const FragmentIterator = struct {
-    total: f32,
-    step: f32,
-    next_start: f32 = 0,
-
-    pub fn next(self: *FragmentIterator) ?Fragment {
-        if (self.next_start >= self.total) return null;
-        const f = Fragment{ .start = self.next_start, .length = @min(self.step, self.total - self.next_start) };
-        self.next_start += f.length;
-        return f;
-    }
-};
-
-/// Fragments of `step_seconds` over `total` seconds. A step of 0 would never
-/// advance: that is a config error.
-pub fn fragments(total: f32, step_seconds: u32) !FragmentIterator {
-    if (step_seconds == 0) {
-        std.log.err("config: 'fragment_duration_in_seconds' must be > 0", .{});
-        return error.InvalidConfigValue;
-    }
-    return .{ .total = total, .step = @floatFromInt(step_seconds) };
-}
+pub const Stream = @import("audio.zig").Stream;
 
 // ---------------------------------------------------------------------------
 // The executor
@@ -199,12 +145,11 @@ fn audioWorker(job: AudioJob, file: AudioFileWithId, index: usize, total: usize,
         return olaf_cli_output.writeStoreSkip(job.store_format, index, total, file.identifier, olaf_cli_core.nameToId(file.identifier));
     };
 
-    if (job.fragment_seconds) |step| {
-        var it = try fragments(try olaf_cli_util_audio.getAudioDuration(allocator, job.io, file.path), step);
-        while (it.next()) |fragment| {
-            const raw = try TempRaw.create(job.io, allocator, file.path, job.config, fragment);
-            defer raw.deinit();
-            try olaf_cli_session.query(allocator, .{ .index = index, .total = total, .path = file.path, .offset = fragment.start }, raw.path, file.identifier, job.config, exclude, job.output_format);
+    if (job.fragment_seconds != null) {
+        var raw = try Stream.open(allocator, file, job.config);
+        defer raw.deinit();
+        while (try raw.next(job.config)) |start| {
+            try olaf_cli_session.query(allocator, .{ .index = index, .total = total, .path = file.path, .offset = start }, raw.input(), file.identifier, job.config, exclude, job.output_format, false);
         }
         return;
     }
@@ -213,9 +158,9 @@ fn audioWorker(job: AudioJob, file: AudioFileWithId, index: usize, total: usize,
         // Check first: a file with nothing to delete is not even transcoded.
         const status = switch (try olaf_cli_session.deleteStatus(allocator, file.identifier, job.config)) {
             .deleted => blk: {
-                const raw = try TempRaw.create(job.io, allocator, file.path, job.config, null);
+                const raw = try Stream.open(allocator, file, job.config);
                 defer raw.deinit();
-                break :blk try olaf_cli_session.delete(allocator, raw.path, file.identifier, job.config);
+                break :blk try olaf_cli_session.delete(allocator, raw.input(), file.identifier, job.config);
             },
             else => |s| s,
         };
@@ -226,12 +171,12 @@ fn audioWorker(job: AudioJob, file: AudioFileWithId, index: usize, total: usize,
         };
     }
 
-    const raw = try TempRaw.create(job.io, allocator, file.path, job.config, null);
+    const raw = try Stream.open(allocator, file, job.config);
     defer raw.deinit();
     switch (job.action) {
-        .Query => try olaf_cli_session.query(allocator, .{ .index = index, .total = total, .path = file.path, .offset = 0 }, raw.path, file.identifier, job.config, exclude, job.output_format),
+        .Query => try olaf_cli_session.query(allocator, .{ .index = index, .total = total, .path = file.path, .offset = 0 }, raw.input(), file.identifier, job.config, exclude, job.output_format, file.raw_pipe),
         .Store => {
-            const r = try olaf_cli_session.store(allocator, raw.path, file.identifier, job.config);
+            const r = try olaf_cli_session.store(allocator, raw.input(), file.identifier, job.config);
             try olaf_cli_output.writeStoreSummary(job.store_format, .{
                 .index = index,
                 .total = total,
@@ -292,7 +237,6 @@ pub fn executeFragmentedQuery(
     output_format: olaf_cli_output.OutputFormat,
 ) !void {
     // Validate once up front rather than failing every file.
-    _ = try fragments(0, fragment_duration);
     try runAudioJob(io, allocator, audio_files, num_threads, .{
         .io = io,
         .config = config,
@@ -380,7 +324,7 @@ pub fn runTranscodeJobs(
 /// unless forced, and say so: the existing file may come from another input
 /// with the same name or another sample rate. Otherwise convert into
 /// `<output>.part` and rename it into place, so an interrupted or failed
-/// ffmpeg run never leaves a partial output that looks finished.
+/// conversion never leaves a partial output that looks finished.
 fn transcodeWorker(ctx: TranscodeCtx, job: TranscodeJob, index: usize, total: usize, allocator: std.mem.Allocator) !void {
     const io = ctx.io;
     const exists = if (Io.Dir.cwd().statFile(io, job.output, .{})) |_| true else |_| false;
@@ -398,12 +342,4 @@ fn transcodeWorker(ctx: TranscodeCtx, job: TranscodeJob, index: usize, total: us
     defer ctx.output_mutex.unlock(io);
     const note = if (skip) ",SKIPPED: output exists (use -f to re-convert)" else "";
     olaf_cli_util.print("{d}/{d},{s},{s}{s}\n", .{ index + 1, total, job.col1, job.col2, note });
-}
-
-test "fragments cover the duration, the last one shorter" {
-    var it = try fragments(65, 30);
-    try std.testing.expectEqual(Fragment{ .start = 0, .length = 30 }, it.next().?);
-    try std.testing.expectEqual(Fragment{ .start = 30, .length = 30 }, it.next().?);
-    try std.testing.expectEqual(Fragment{ .start = 60, .length = 5 }, it.next().?);
-    try std.testing.expectEqual(@as(?Fragment, null), it.next());
 }

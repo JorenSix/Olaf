@@ -2,6 +2,7 @@
 //! lifecycle (`Session.run`) and the store / query / delete / cache
 //! operations built on it, plus read-only database access. Only the public
 //! core API (src/*.h) is used.
+const Input = @import("audio.zig").Input;
 const std = @import("std");
 const Io = std.Io;
 const debug = std.log.scoped(.olaf_cli_session).debug;
@@ -116,6 +117,7 @@ pub fn freeMatches(allocator: std.mem.Allocator, matches: []Match) void {
 // ---------------------------------------------------------------------------
 
 pub const RunOptions = struct {
+    live: bool = false,
     /// CACHE mode output files; ownership passes to the core, which closes
     /// them (also when the audio cannot be opened, see `run`).
     cache_files: ?struct { fingerprints: *c.FILE, meta: *c.FILE } = null,
@@ -201,7 +203,7 @@ pub const Session = struct {
     }
 
     /// Run one stream processor over `raw_path` (null = stdin).
-    pub fn run(self: *Session, mode: Mode, raw_path: ?[]const u8, identifier: []const u8, opts: RunOptions) !RunStats {
+    pub fn run(self: *Session, mode: Mode, input: ?Input, identifier: []const u8, opts: RunOptions) !RunStats {
         const files = opts.cache_files;
         // Until the core's file writer takes the cache files over (inside
         // processing), they are ours to close on any early failure.
@@ -210,6 +212,18 @@ pub const Session = struct {
             _ = c.fclose(files.?.meta);
             _ = c.fclose(files.?.fingerprints);
         };
+        const raw_path: ?[]const u8 = if (input) |in| switch (in) {
+            .raw => |path| path,
+            .decoded => |decoder| blk: {
+                self.config.ptr.pcmRead = c.audio_read;
+                self.config.ptr.pcmContext = decoder;
+                break :blk if (opts.live) null else "";
+            },
+        } else null;
+        defer {
+            self.config.ptr.pcmRead = null;
+            self.config.ptr.pcmContext = null;
+        }
         const c_raw = if (raw_path) |p| try self.allocator.dupeSentinel(u8, p, 0) else null;
         defer if (c_raw) |p| self.allocator.free(p);
         const c_id = try self.allocator.dupeSentinel(u8, identifier, 0);
@@ -319,7 +333,7 @@ pub const StoreResult = struct {
 ///
 /// The stored keys, values and meta-data are exactly what the STORE-mode
 /// path writes (see the equivalence test below). Prints nothing.
-pub fn store(allocator: std.mem.Allocator, raw_audio_path: []const u8, identifier: []const u8, config: *const Config) !StoreResult {
+pub fn store(allocator: std.mem.Allocator, input: Input, identifier: []const u8, config: *const Config) !StoreResult {
     var session = try Session.init(allocator, config);
     defer session.deinit();
 
@@ -331,16 +345,18 @@ pub fn store(allocator: std.mem.Allocator, raw_audio_path: []const u8, identifie
     // Phase 1: extract into <raw>.tdb / <raw>.meta (no DB, no lock).
     const io = olaf_cli_util.defaultIo();
     // Report unreadable audio as such, before creating the cache files next to it.
-    Io.Dir.cwd().access(io, raw_audio_path, .{}) catch return error.AudioOpenFailed;
+    if (input == .raw) Io.Dir.cwd().access(io, input.raw, .{}) catch return error.AudioOpenFailed;
+    const scratch = try @import("olaf_cli_threading.zig").createTempPath(io, allocator, ".fp");
+    defer allocator.free(scratch);
 
-    const tdb_path = try std.fmt.allocPrintSentinel(allocator, "{s}.tdb", .{raw_audio_path}, 0);
+    const tdb_path = try std.fmt.allocPrintSentinel(allocator, "{s}.tdb", .{scratch}, 0);
     defer allocator.free(tdb_path);
     defer Io.Dir.cwd().deleteFile(io, tdb_path) catch {};
-    const meta_path = try std.fmt.allocPrintSentinel(allocator, "{s}.meta", .{raw_audio_path}, 0);
+    const meta_path = try std.fmt.allocPrintSentinel(allocator, "{s}.meta", .{scratch}, 0);
     defer allocator.free(meta_path);
     defer Io.Dir.cwd().deleteFile(io, meta_path) catch {};
 
-    const run_stats = try session.run(.cache, raw_audio_path, identifier, .{
+    const run_stats = try session.run(.cache, input, identifier, .{
         .cache_files = try openCacheFiles(tdb_path, meta_path),
         .suppress_summary = true,
     });
@@ -372,20 +388,22 @@ fn importCache(session: *Session, path: []const u8, identifier: []const u8, dura
 pub fn query(
     allocator: std.mem.Allocator,
     info: output.QueryInfo,
-    raw_audio_path: []const u8,
+    input: Input,
     identifier: []const u8,
     config: *const Config,
     exclude_identifier: u32,
     format: output.OutputFormat,
+    live: bool,
 ) !void {
     var session = try Session.init(allocator, config);
     defer session.deinit();
     try session.ensureDb();
 
+    if (format == .csv and live) session.config.applyLiveStreamDefaults();
     switch (format) {
         .csv => {
             var sink = Sink{ .exclude = exclude_identifier, .target = .{ .print = info } };
-            _ = try session.run(.query, raw_audio_path, identifier, .{ .sink = &sink, .header = output.query_csv_header });
+            _ = try session.run(.query, input, identifier, .{ .sink = &sink, .live = live, .header = output.query_csv_header });
             // The core only sends its "no results" row when there are no
             // matches at all; when every match was a filtered self-match the
             // query would otherwise leave no row (no end marker) at all.
@@ -406,7 +424,7 @@ pub fn query(
                 list.deinit(allocator);
             }
             var sink = Sink{ .exclude = exclude_identifier, .target = .{ .collect = .{ .allocator = allocator, .list = &list } } };
-            const run_stats = try session.run(.query, raw_audio_path, identifier, .{ .sink = &sink, .suppress_summary = true });
+            const run_stats = try session.run(.query, input, identifier, .{ .sink = &sink, .suppress_summary = true });
             try output.writeQueryJson(allocator, info, .{
                 .fingerprints = run_stats.fingerprints,
                 .audio_seconds = run_stats.audio_seconds,
@@ -416,23 +434,10 @@ pub fn query(
     }
 }
 
-/// Query raw f32le PCM arriving on this process's stdin, printing CSV rows
-/// live. The identifier must be "stdin": the core only prints its live
-/// "Time: …s fps: …" progress line to stderr for that name.
-pub fn queryStdin(allocator: std.mem.Allocator, query_path: []const u8, config: *const Config) !void {
-    var session = try Session.init(allocator, config);
-    defer session.deinit();
-    session.config.applyLiveStreamDefaults();
-    try session.ensureDb();
-
-    var sink = Sink{ .target = .{ .print = .{ .index = 0, .total = 1, .path = query_path, .offset = 0 } } };
-    _ = try session.run(.query, null, "stdin", .{ .sink = &sink, .header = output.query_csv_header });
-}
-
 /// Query and return the matches instead of printing them (TUI). Caller frees
 /// with `freeMatches`.
-pub fn queryCollect(allocator: std.mem.Allocator, raw_audio_path: []const u8, identifier: []const u8, config: *const Config, exclude_identifier: u32) ![]Match {
-    return (try queryCollectWithStats(allocator, raw_audio_path, identifier, config, exclude_identifier)).matches;
+pub fn queryCollect(allocator: std.mem.Allocator, input: Input, identifier: []const u8, config: *const Config, exclude_identifier: u32) ![]Match {
+    return (try queryCollectWithStats(allocator, input, identifier, config, exclude_identifier)).matches;
 }
 
 pub const CollectedQuery = struct {
@@ -441,7 +446,7 @@ pub const CollectedQuery = struct {
 };
 
 /// `queryCollect` plus the query's processing statistics (REST API).
-pub fn queryCollectWithStats(allocator: std.mem.Allocator, raw_audio_path: []const u8, identifier: []const u8, config: *const Config, exclude_identifier: u32) !CollectedQuery {
+pub fn queryCollectWithStats(allocator: std.mem.Allocator, input: Input, identifier: []const u8, config: *const Config, exclude_identifier: u32) !CollectedQuery {
     var session = try Session.init(allocator, config);
     defer session.deinit();
     try session.ensureDb();
@@ -452,7 +457,7 @@ pub fn queryCollectWithStats(allocator: std.mem.Allocator, raw_audio_path: []con
         list.deinit(allocator);
     }
     var sink = Sink{ .exclude = exclude_identifier, .target = .{ .collect = .{ .allocator = allocator, .list = &list } } };
-    const run_stats = try session.run(.query, raw_audio_path, identifier, .{ .sink = &sink, .suppress_summary = true });
+    const run_stats = try session.run(.query, input, identifier, .{ .sink = &sink, .suppress_summary = true });
     return .{ .matches = try list.toOwnedSlice(allocator), .stats = run_stats };
 }
 
@@ -472,12 +477,12 @@ pub fn deleteStatus(allocator: std.mem.Allocator, identifier: []const u8, config
     return if (db.isStored(identifier)) .{ .deleted = 0 } else .not_indexed;
 }
 
-pub fn delete(allocator: std.mem.Allocator, raw_audio_path: []const u8, identifier: []const u8, config: *const Config) !DeleteResult {
+pub fn delete(allocator: std.mem.Allocator, input: Input, identifier: []const u8, config: *const Config) !DeleteResult {
     const status = try deleteStatus(allocator, identifier, config);
     if (status != .deleted) return status;
     var session = try Session.init(allocator, config);
     defer session.deinit();
-    const stats_ = try session.run(.delete, raw_audio_path, identifier, .{ .suppress_summary = true });
+    const stats_ = try session.run(.delete, input, identifier, .{ .suppress_summary = true });
     return .{ .deleted = stats_.fingerprints };
 }
 
@@ -499,7 +504,7 @@ fn cacheDigest(allocator: std.mem.Allocator, path: []const u8) ![64]u8 {
 }
 
 /// Extract fingerprints into a cache file pair (`olaf cache`).
-pub fn cacheToFiles(allocator: std.mem.Allocator, raw_audio_path: []const u8, identifier: []const u8, config: *const Config, fingerprints_path: []const u8, meta_path: []const u8) !void {
+pub fn cacheToFiles(allocator: std.mem.Allocator, input: Input, identifier: []const u8, config: *const Config, fingerprints_path: []const u8, meta_path: []const u8) !void {
     var session = try Session.init(allocator, config);
     defer session.deinit();
     const fp_z = try allocator.dupeSentinel(u8, fingerprints_path, 0);
@@ -508,7 +513,7 @@ pub fn cacheToFiles(allocator: std.mem.Allocator, raw_audio_path: []const u8, id
     defer allocator.free(meta_z);
     // The command prints its own line per file; the core's summary would
     // be a second one, on the other stream.
-    _ = try session.run(.cache, raw_audio_path, identifier, .{ .cache_files = try openCacheFiles(fp_z, meta_z), .suppress_summary = true });
+    _ = try session.run(.cache, input, identifier, .{ .cache_files = try openCacheFiles(fp_z, meta_z), .suppress_summary = true });
     const digest = try cacheDigest(allocator, fingerprints_path);
     const meta = c.fopen(meta_z.ptr, "a") orelse return error.CacheFileOpenFailed;
     const line = "sha256=" ++ digest ++ "\n";
@@ -761,22 +766,22 @@ test "session calls report a raw audio file that cannot be opened" {
     const missing = "/nonexistent/olaf_missing_audio.raw";
     const info = output.QueryInfo{ .index = 0, .total = 1, .path = "missing", .offset = 0 };
 
-    try std.testing.expectError(error.AudioOpenFailed, store(allocator, missing, "missing", &config));
-    try std.testing.expectError(error.AudioOpenFailed, query(allocator, info, missing, "missing", &config, 0, .csv));
-    try std.testing.expectError(error.AudioOpenFailed, query(allocator, info, missing, "missing", &config, 0, .json));
+    try std.testing.expectError(error.AudioOpenFailed, store(allocator, .{ .raw = missing }, "missing", &config));
+    try std.testing.expectError(error.AudioOpenFailed, query(allocator, info, .{ .raw = missing }, "missing", &config, 0, .csv, false));
+    try std.testing.expectError(error.AudioOpenFailed, query(allocator, info, .{ .raw = missing }, "missing", &config, 0, .json, false));
     // Not indexed: nothing to delete, so the (missing) audio is never read.
-    try std.testing.expectEqual(DeleteResult.not_indexed, try delete(allocator, missing, "missing", &config));
+    try std.testing.expectEqual(DeleteResult.not_indexed, try delete(allocator, .{ .raw = missing }, "missing", &config));
 
     // The cache files are opened (and must be closed) before the audio fails.
     const tdb = try std.fmt.allocPrint(allocator, "{s}1.tdb", .{db_folder});
     defer allocator.free(tdb);
     const meta = try std.fmt.allocPrint(allocator, "{s}1.meta", .{db_folder});
     defer allocator.free(meta);
-    try std.testing.expectError(error.AudioOpenFailed, cacheToFiles(allocator, missing, "missing", &config, tdb, meta));
+    try std.testing.expectError(error.AudioOpenFailed, cacheToFiles(allocator, .{ .raw = missing }, "missing", &config, tdb, meta));
 
     // Unopenable cache path: fails cleanly without touching the core.
-    try std.testing.expectError(error.CacheFileOpenFailed, cacheToFiles(allocator, missing, "missing", &config, "/nonexistent/dir/1.tdb", meta));
-    try std.testing.expectError(error.CacheFileOpenFailed, cacheToFiles(allocator, missing, "missing", &config, tdb, "/nonexistent/dir/1.meta"));
+    try std.testing.expectError(error.CacheFileOpenFailed, cacheToFiles(allocator, .{ .raw = missing }, "missing", &config, "/nonexistent/dir/1.tdb", meta));
+    try std.testing.expectError(error.CacheFileOpenFailed, cacheToFiles(allocator, .{ .raw = missing }, "missing", &config, tdb, "/nonexistent/dir/1.meta"));
 }
 
 test "cache writes every fingerprint from a 20 second dataset excerpt" {
@@ -794,8 +799,8 @@ test "cache writes every fingerprint from a 20 second dataset excerpt" {
     defer allocator.free(tdb);
     const meta_path = try std.fs.path.join(allocator, &.{ dir, "ref.meta" });
     defer allocator.free(meta_path);
-    ffmpegToRaw(allocator, io, ref, raw, &.{ "-t", "20" }) catch return error.SkipZigTest;
-    try cacheToFiles(allocator, raw, ref, &Config{}, tdb, meta_path);
+    try writeTestExcerpt(allocator, ref, raw);
+    try cacheToFiles(allocator, .{ .raw = raw }, ref, &Config{}, tdb, meta_path);
     const meta = (try readCacheMeta(io, allocator, meta_path)).?;
     defer allocator.free(meta.identifier);
     const content = try Io.Dir.cwd().readFileAlloc(io, tdb, allocator, .unlimited);
@@ -835,8 +840,7 @@ test "three-phase store preserves tail matches from a 20 second dataset excerpt"
     defer allocator.free(raw);
     const cut = try std.fmt.allocPrint(allocator, "{s}/cut.raw", .{tmp_path});
     defer allocator.free(cut);
-    // Plain ffmpeg calls: importing olaf_cli_util_audio would add nothing here.
-    ffmpegToRaw(allocator, io, ref, raw, &.{ "-t", "20" }) catch return error.SkipZigTest; // no ffmpeg
+    try writeTestExcerpt(allocator, ref, raw);
     const samples = try Io.Dir.cwd().readFileAlloc(io, raw, allocator, .unlimited);
     defer allocator.free(samples);
     try std.testing.expectEqual(@as(usize, 20 * 16000 * 4), samples.len);
@@ -856,9 +860,9 @@ test "three-phase store preserves tail matches from a 20 second dataset excerpt"
         // Direct STORE-mode path: the core's own fingerprint DB writer.
         var session = try Session.init(allocator, &config_a);
         defer session.deinit();
-        _ = try session.run(.store, raw, id, .{ .suppress_summary = true });
+        _ = try session.run(.store, .{ .raw = raw }, id, .{ .suppress_summary = true });
     }
-    _ = try store(allocator, raw, id, &config_b); // three-phase path
+    _ = try store(allocator, .{ .raw = raw }, id, &config_b); // three-phase path
 
     const internal_id = core.nameToId(id);
     const meta_a = (try lookupMeta(allocator, &config_a, internal_id)).?;
@@ -870,9 +874,9 @@ test "three-phase store preserves tail matches from a 20 second dataset excerpt"
     try std.testing.expectEqualStrings(meta_a.path, meta_b.path);
 
     // Query the tail, where the final extraction batch contributes matches.
-    const matches_a = try queryCollect(allocator, cut, "cut", &config_a, 0);
+    const matches_a = try queryCollect(allocator, .{ .raw = cut }, "cut", &config_a, 0);
     defer freeMatches(allocator, matches_a);
-    const matches_b = try queryCollect(allocator, cut, "cut", &config_b, 0);
+    const matches_b = try queryCollect(allocator, .{ .raw = cut }, "cut", &config_b, 0);
     defer freeMatches(allocator, matches_b);
     errdefer std.debug.print("\nEOF matches: direct={any}\ncache-backed={any}\n", .{ matches_a, matches_b });
     try std.testing.expect(matches_a.len > 0);
@@ -887,14 +891,12 @@ test "three-phase store preserves tail matches from a 20 second dataset excerpt"
     }
 }
 
-fn ffmpegToRaw(allocator: std.mem.Allocator, io: Io, input: []const u8, output_path: []const u8, extra: []const []const u8) !void {
-    var argv: std.ArrayList([]const u8) = .empty;
-    defer argv.deinit(allocator);
-    try argv.appendSlice(allocator, &.{ "ffmpeg", "-hide_banner", "-y", "-loglevel", "error", "-i", input });
-    try argv.appendSlice(allocator, extra);
-    try argv.appendSlice(allocator, &.{ "-ac", "1", "-ar", "16000", "-f", "f32le", "-acodec", "pcm_f32le", output_path });
-    const r = try std.process.run(allocator, io, .{ .argv = argv.items });
-    defer allocator.free(r.stdout);
-    defer allocator.free(r.stderr);
-    if (r.term != .exited or r.term.exited != 0) return error.FFmpegFailed;
+fn writeTestExcerpt(allocator: std.mem.Allocator, input: []const u8, output_path: []const u8) !void {
+    const config = Config{ .fragment_duration_in_seconds = 20, .fragment_overlap_in_seconds = 0 };
+    var stream = try @import("audio.zig").Stream.file(allocator, input, &config);
+    defer stream.deinit();
+    try std.testing.expect(try stream.next(&config) != null);
+    const dest = try allocator.dupeSentinel(u8, output_path, 0);
+    defer allocator.free(dest);
+    try std.testing.expectEqual(0, c.audio_export(stream.decoder, dest.ptr, 0));
 }

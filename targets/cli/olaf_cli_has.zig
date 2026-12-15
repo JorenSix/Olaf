@@ -2,7 +2,7 @@
 //! queried in fragments (fragment_duration_in_seconds, like `query
 //! --fragmented`); it is a match when the best match reaches the threshold.
 //! For a match whose reference identifier is an existing absolute path, its
-//! tags are read with the system ffprobe (no tags when ffprobe is missing).
+//! tags are read from the container.
 //! The evaluation and the record are shared by the local and REST commands.
 const std = @import("std");
 const Io = std.Io;
@@ -78,34 +78,23 @@ pub fn evaluate(fragments: []const FragmentResult, threshold: u32) Verdict {
     };
 }
 
-/// The tags of the audio file at `path` via
-/// `ffprobe -v quiet -show_entries format_tags -of json <path>`, or null when
-/// `path` is not an existing absolute file, or ffprobe is missing or fails.
+/// Container tags are copied before closing the decoder.
 pub fn readTags(arena: std.mem.Allocator, io: Io, path: []const u8) ?json.Value {
     if (!std.fs.path.isAbsolute(path)) return null;
     Io.Dir.cwd().access(io, path, .{}) catch return null;
-    const r = std.process.run(arena, io, .{
-        .argv = &.{ "ffprobe", "-v", "quiet", "-show_entries", "format_tags", "-of", "json", path },
-    }) catch |err| {
-        debug("no tags for {s}: ffprobe could not run ({})", .{ path, err });
-        return null;
-    };
-    if (r.term != .exited or r.term.exited != 0) {
-        debug("no tags for {s}: ffprobe failed", .{path});
-        return null;
+    const stream = olaf_cli_threading.Stream.file(arena, path, &.{}) catch return null;
+    defer stream.deinit();
+    var result = json.Value{ .object = .empty };
+    var key: [*c]const u8 = null;
+    var value: [*c]const u8 = null;
+    var prev: ?*const anyopaque = null;
+    while (@import("olaf_c").audio_tag(stream.decoder, prev, &key, &value)) |item| {
+        prev = item;
+        const name = arena.dupe(u8, std.mem.span(key)) catch return null;
+        const text = arena.dupe(u8, std.mem.span(value)) catch return null;
+        result.object.put(arena, name, .{ .string = text }) catch return null;
     }
-    return tagsFromProbe(arena, r.stdout);
-}
-
-/// `format.tags` of ffprobe's JSON output; an empty object when the file has
-/// no tags, null when the output is not ffprobe JSON.
-fn tagsFromProbe(arena: std.mem.Allocator, probe_json: []const u8) ?json.Value {
-    const v = json.parseFromSliceLeaky(json.Value, arena, probe_json, .{}) catch return null;
-    if (v != .object) return null;
-    const format = v.object.get("format") orelse return .{ .object = .empty };
-    if (format != .object) return null;
-    const tags = format.object.get("tags") orelse return .{ .object = .empty };
-    return if (tags == .object) tags else null;
+    return result;
 }
 
 /// One record per file on stdout: a JSON line (with `tags`), or a text line.
@@ -165,7 +154,6 @@ pub const Job = struct {
 
 pub fn runLocal(allocator: std.mem.Allocator, files: []const AudioFileWithId, threads: u32, job: Job) !void {
     // Validate the fragment length once, not per file.
-    _ = try olaf_cli_threading.fragments(0, job.config.fragment_duration_in_seconds);
     try olaf_cli_session.prepareDb(allocator, job.config, true);
     const failures = try olaf_cli_threading.forEachParallel(AudioFileWithId, Job, job.io, allocator, files, threads, job, localWorker, olaf_cli_threading.audioFileLabel);
     if (failures > 0) return error.ProcessingFailed;
@@ -179,12 +167,11 @@ fn localWorker(job: Job, file: AudioFileWithId, index: usize, total: usize, allo
     const arena = arena_state.allocator();
 
     var results: std.ArrayList(FragmentResult) = .empty;
-    var it = try olaf_cli_threading.fragments(try olaf_cli_util_audio.getAudioDuration(arena, job.io, file.path), job.config.fragment_duration_in_seconds);
-    while (it.next()) |fragment| {
-        const raw = try olaf_cli_threading.TempRaw.create(job.io, arena, file.path, job.config, fragment);
-        defer raw.deinit();
-        const matches = try olaf_cli_session.queryCollect(arena, raw.path, file.identifier, job.config, 0);
-        try results.append(arena, .{ .offset = fragment.start, .matches = matches });
+    var raw = try olaf_cli_threading.Stream.file(arena, file.path, job.config);
+    defer raw.deinit();
+    while (try raw.next(job.config)) |start| {
+        const matches = try olaf_cli_session.queryCollect(arena, raw.input(), file.identifier, job.config, 0);
+        try results.append(arena, .{ .offset = start, .matches = matches });
     }
     try report(arena, job.io, job.format, file.path, results.items, job.threshold);
 }
@@ -223,20 +210,6 @@ test "evaluate: best over fragments, threshold and fragments matched" {
     try std.testing.expect(!evaluate(&f, 91).match);
     const none = evaluate(&.{}, 20);
     try std.testing.expect(!none.match and none.best == null and none.matchCount() == 0);
-}
-
-test "tags come from ffprobe's format.tags" {
-    var arena_state = std.heap.ArenaAllocator.init(std.testing.allocator);
-    defer arena_state.deinit();
-    const arena = arena_state.allocator();
-    const tags = tagsFromProbe(arena,
-        \\{"format": {"tags": {"title": "Politik", "artist": "SAMi"}}}
-    ).?;
-    try std.testing.expectEqualStrings("SAMi", tags.object.get("artist").?.string);
-    try std.testing.expectEqual(@as(usize, 0), tagsFromProbe(arena, "{\"format\": {}}").?.object.count());
-    try std.testing.expectEqual(@as(?json.Value, null), tagsFromProbe(arena, "not json"));
-    // Not an absolute, existing path: no ffprobe call at all.
-    try std.testing.expectEqual(@as(?json.Value, null), readTags(arena, std.testing.io, "relative.mp3"));
 }
 
 test "records: JSON with and without a reference, and text" {

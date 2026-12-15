@@ -164,13 +164,13 @@ const Model = struct {
                 return;
             };
         }
-        const raw = olaf_cli_threading.TempRaw.create(self.io, self.allocator, path, self.config, null) catch |e| {
+        const raw = olaf_cli_threading.Stream.file(self.allocator, path, self.config) catch |e| {
             self.appendLog("  transcode failed: {s}", .{@errorName(e)});
             return;
         };
         defer raw.deinit();
 
-        const result = olaf_cli_session.store(self.allocator, raw.path, path, self.config) catch |e| {
+        const result = olaf_cli_session.store(self.allocator, raw.input(), path, self.config) catch |e| {
             self.appendLog("  store failed: {s}", .{@errorName(e)});
             return;
         };
@@ -181,13 +181,13 @@ const Model = struct {
     }
 
     fn runQuery(self: *Model, path: []const u8) void {
-        const raw = olaf_cli_threading.TempRaw.create(self.io, self.allocator, path, self.config, null) catch |e| {
+        const raw = olaf_cli_threading.Stream.file(self.allocator, path, self.config) catch |e| {
             self.appendLog("  transcode failed: {s}", .{@errorName(e)});
             return;
         };
         defer raw.deinit();
 
-        const matches = olaf_cli_session.queryCollect(self.allocator, raw.path, path, self.config, 0) catch |e| {
+        const matches = olaf_cli_session.queryCollect(self.allocator, raw.input(), path, self.config, 0) catch |e| {
             self.appendLog("  query failed: {s}", .{@errorName(e)});
             return;
         };
@@ -201,27 +201,21 @@ const Model = struct {
     }
 
     fn runFragmentedQuery(self: *Model, path: []const u8) void {
-        const total = olaf_cli_util_audio.getAudioDuration(self.allocator, self.io, path) catch |e| {
-            self.appendLog("  duration probe failed: {s}", .{@errorName(e)});
+        var raw = olaf_cli_threading.Stream.file(self.allocator, path, self.config) catch {
+            self.appendLog("  decoding failed", .{});
             return;
         };
-        var it = olaf_cli_threading.fragments(total, self.config.fragment_duration_in_seconds) catch {
-            self.appendLog("  config: fragment_duration_in_seconds must be > 0", .{});
+        defer raw.deinit();
+        while (raw.next(self.config) catch {
+            self.appendLog("  decoding failed", .{});
             return;
-        };
-        while (it.next()) |fragment| {
-            const window = FragWindow{ .start = fragment.start, .end = fragment.start + fragment.length };
-
-            const raw = olaf_cli_threading.TempRaw.create(self.io, self.allocator, path, self.config, fragment) catch |e| {
-                self.appendLog("  frag {d:.0}-{d:.0}s: transcode failed: {s}", .{ window.start, window.end, @errorName(e) });
-                continue;
+        }) |start| {
+            const result = olaf_cli_session.queryCollectWithStats(self.allocator, raw.input(), path, self.config, 0) catch |e| {
+                self.appendLog("  fragment at {d:.0}s: query failed: {s}", .{ start, @errorName(e) });
+                return;
             };
-            defer raw.deinit();
-
-            const matches = olaf_cli_session.queryCollect(self.allocator, raw.path, path, self.config, 0) catch |e| {
-                self.appendLog("  frag {d:.0}-{d:.0}s: query failed: {s}", .{ window.start, window.end, @errorName(e) });
-                continue;
-            };
+            const window = FragWindow{ .start = start, .end = start + @as(f32, @floatCast(result.stats.audio_seconds)) };
+            const matches = result.matches;
             defer olaf_cli_session.freeMatches(self.allocator, matches);
 
             if (matches.len == 0) {

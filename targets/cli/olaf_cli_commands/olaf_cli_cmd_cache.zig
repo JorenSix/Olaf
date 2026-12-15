@@ -19,12 +19,12 @@ const CacheCtx = struct {
 
 pub const CommandInfo = struct {
     pub const name = "cache";
-    pub const description = "Extracts fingerprints and caches them in text files for later storage.";
+    pub const description = "Use --with-ids - <identifier> for stdin. Extracts fingerprints and caches them in text files for later storage.";
     pub const options = &[_]types.Option{
         .{ .name = "-f, --force", .text = "Re-cache files that are already cached." },
         .{ .name = "--threads n", .text = "The number of threads to use for parallel extraction." },
     };
-    pub const help = "[-f] [--threads n] audio_files...";
+    pub const help = "[--stdin-format f32le] [-f] [--threads n] audio_files...";
     pub const needs_audio_files = true;
     pub const flags = &[_]types.Flag{ .threads, .force, .with_ids };
 };
@@ -108,7 +108,7 @@ fn cacheAudioFile(
         return;
     }
 
-    const raw = try olaf_cli_threading.TempRaw.create(io, allocator, audio_file.path, config, null);
+    const raw = try olaf_cli_threading.Stream.open(allocator, audio_file, config);
     defer raw.deinit();
 
     // Write <name>.part files and rename them into place when complete, so
@@ -124,7 +124,7 @@ fn cacheAudioFile(
     errdefer Io.Dir.cwd().deleteFile(io, cache_part) catch {};
     errdefer Io.Dir.cwd().deleteFile(io, meta_part) catch {};
 
-    try olaf_cli_session.cacheToFiles(allocator, raw.path, audio_file.identifier, config, cache_part, meta_part);
+    try olaf_cli_session.cacheToFiles(allocator, raw.input(), audio_file.identifier, config, cache_part, meta_part);
     try Io.Dir.cwd().rename(meta_part, Io.Dir.cwd(), meta_file_path, io);
     try Io.Dir.cwd().rename(cache_part, Io.Dir.cwd(), cache_file_path, io);
 

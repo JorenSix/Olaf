@@ -15,6 +15,8 @@
 #include <libavcodec/avcodec.h>
 #include <libswresample/swresample.h>
 
+void audio_init(void) { av_log_set_level(AV_LOG_ERROR); }
+
 struct Decoder {
     const uint8_t *data;
     int64_t length, offset, left;
@@ -81,7 +83,7 @@ static int refill(Decoder *d) {
             if (rc < 0 || (rc = swr_init(d->swr)) < 0) return rc;
         }
         // A shape change requires draining and reconfiguring. Reject it in
-        // this trial instead of interpreting planar buffers with stale metadata.
+        // the reader instead of interpreting planar buffers with stale metadata.
         if (!flush && (f->sample_rate != d->sample_rate || f->format != d->format ||
                        av_channel_layout_compare(&d->layout, &f->ch_layout)))
             return AVERROR_INPUT_CHANGED;

@@ -6,7 +6,7 @@
 //!   POST /ui   multipart/form-data with the audio in field "audio": queries
 //!              it like /api/query and answers one self-contained results
 //!              page (olaf_ui_results.html) with the query object and, for
-//!              the query and every match, a stereo MP3 clip (base64) aligned
+//!              the query and every match, a stereo AAC clip (base64) aligned
 //!              to the query start, so the page plays both in sync without
 //!              fetching anything else.
 //!
@@ -47,8 +47,6 @@ const html_headers = [_]http.Header{
 pub const Options = struct {
     /// How many /ui requests cut clips at the same time (rest_workers).
     workers: u32,
-    /// Where the upload is written for ffmpeg while its clip is cut.
-    temp_dir: []const u8,
 };
 
 const Ui = struct {
@@ -56,10 +54,7 @@ const Ui = struct {
     max_body_bytes: usize,
     log_label: []const u8,
     workers: Io.Semaphore,
-    temp_dir: []const u8,
 };
-
-var upload_counter: std.atomic.Value(u64) = .init(0);
 
 /// The /ui extension for a server with `serve_opts`, answering queries with
 /// `backend` (allocated in `arena`, which must outlive the server).
@@ -70,7 +65,6 @@ pub fn extension(arena: std.mem.Allocator, backend: rest.Backend, serve_opts: re
         .max_body_bytes = serve_opts.max_body_bytes,
         .log_label = serve_opts.log_label,
         .workers = .{ .permits = opts.workers },
-        .temp_dir = opts.temp_dir,
     };
     return .{ .ctx = ui, .handleFn = handle };
 }
@@ -117,7 +111,7 @@ fn handle(ctx: *anyopaque, arena: std.mem.Allocator, io: Io, request: *http.Serv
     const keep = try respondPage(request, page, true);
 
     const ms = start.durationTo(Io.Clock.awake.now(io)).toMilliseconds();
-    log.info("{s}POST /ui {d} KB -> {d} in {d} ms: {s}", .{ self.log_label, (body.len + 1023) / 1024, @intFromEnum(page.status), ms, page.summary });
+    log.info("{s}POST /ui {d} KB -> {d} in {d} ms: {s}", .{ self.log_label, (body.len + 1023) / 1024, @backingInt(page.status), ms, page.summary });
     return keep;
 }
 
@@ -150,7 +144,7 @@ fn answer(self: *Ui, arena: std.mem.Allocator, io: Io, content_type: ?[]const u8
         .body = file.data,
     }) catch |err| return errorPage(arena, .internal_server_error, @errorName(err));
     const r = results[0];
-    if (r.err) |message| return errorPage(arena, @enumFromInt(r.status), message);
+    if (r.err) |message| return errorPage(arena, @fromBackingInt(@intCast(r.status)), message);
 
     var q = r.data.?.object.get("queries").?.array.items[0];
     const duration = envelope.number(q.object.get("query_duration_seconds_exact")) orelse
@@ -167,7 +161,7 @@ fn answer(self: *Ui, arena: std.mem.Allocator, io: Io, content_type: ?[]const u8
 
     var data: json.ObjectMap = .empty;
     try data.put(arena, "query", q);
-    try data.put(arena, "query_audio", try uploadClip(self, arena, io, file.data, duration));
+    try data.put(arena, "query_audio", try uploadClip(arena, file.data, duration));
     for (matches) |*m| try addClip(arena, io, m, duration);
     try data.put(arena, "matches", matches_value);
     try data.put(arena, "error", .null);
@@ -189,18 +183,9 @@ fn visibleMatches(arena: std.mem.Allocator, value: Value) !Value {
     return .{ .array = kept };
 }
 
-/// The whole upload as a clip (base64), or null when ffmpeg fails.
-fn uploadClip(self: *Ui, arena: std.mem.Allocator, io: Io, upload: []const u8, duration: f64) !Value {
-    Io.Dir.cwd().createDirPath(io, self.temp_dir) catch |e| if (e != error.PathAlreadyExists) return e;
-    const path = try std.fmt.allocPrint(arena, "{s}/olaf_ui_{d}_{d}.upload", .{ self.temp_dir, std.Thread.getCurrentId(), upload_counter.fetchAdd(1, .monotonic) });
-    defer Io.Dir.cwd().deleteFile(io, path) catch {};
-    {
-        const f = try Io.Dir.cwd().createFile(io, path, .{});
-        defer f.close(io);
-        try f.writeStreamingAll(io, upload);
-    }
-    const mp3 = clip(arena, io, path, 0, duration) catch return .null;
-    return .{ .string = try base64(arena, mp3) };
+fn uploadClip(arena: std.mem.Allocator, upload: []const u8, duration: f64) !Value {
+    const clip_bytes = @import("preview.zig").preview(arena, null, upload, 0, duration, false) catch return .null;
+    return .{ .string = try base64(arena, clip_bytes) };
 }
 
 /// Add the match's clip, aligned to the query start: the reference from
@@ -224,30 +209,13 @@ fn addClip(arena: std.mem.Allocator, io: Io, m: *Value, duration: f64) !void {
             try m.object.put(arena, "audio", .null);
             return;
         }
-        if (clip(arena, io, path, @max(0, offset), duration - lead)) |mp3| {
-            audio = .{ .string = try base64(arena, mp3) };
+        if (@import("preview.zig").preview(arena, path, "", @max(0, offset), duration - lead, false)) |clip_bytes| {
+            audio = .{ .string = try base64(arena, clip_bytes) };
         } else |_| {
             try m.object.put(arena, "audio_error", .{ .string = try std.fmt.allocPrint(arena, "could not read the reference audio at {s}", .{path}) });
         }
     }
     try m.object.put(arena, "audio", audio);
-}
-
-/// `duration` seconds of `input` from `start` as 44.1 kHz stereo MP3.
-fn clip(arena: std.mem.Allocator, io: Io, input: []const u8, start: f64, duration: f64) ![]const u8 {
-    const ss = try std.fmt.allocPrint(arena, "{d:.3}", .{start});
-    const t = try std.fmt.allocPrint(arena, "{d:.3}", .{duration});
-    const r = try std.process.run(arena, io, .{ .argv = &.{
-        "ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-ss",  ss,           "-i",   input,  "-t", t,
-        "-vn",    "-ac",          "2",        "-ar",       "44100", "-c:a", "libmp3lame", "-b:a", "192k", "-f", "mp3",
-        "pipe:1",
-    } });
-    const ok = r.term == .exited and r.term.exited == 0 and r.stdout.len > 0;
-    if (!ok) {
-        log.warn("ffmpeg could not cut a clip from '{s}': {s}", .{ input, std.mem.trim(u8, r.stderr, " \r\n") });
-        return error.FFmpegFailed;
-    }
-    return r.stdout;
 }
 
 fn base64(arena: std.mem.Allocator, bytes: []const u8) ![]const u8 {

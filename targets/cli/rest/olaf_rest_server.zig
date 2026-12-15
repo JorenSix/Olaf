@@ -192,7 +192,6 @@ pub fn listenExclusive(io: Io, address: Io.net.IpAddress) !Io.net.Server {
     const fd = c.socket(family, c.SOCK.STREAM, 0);
     if (fd < 0) return error.ListenFailed;
     errdefer _ = c.close(fd);
-    // Not inherited by the ffmpeg children, which would keep the port.
     if (c.fcntl(fd, c.F.SETFD, @as(c_int, c.FD_CLOEXEC)) < 0) return error.ListenFailed;
     const one: c_int = 1;
     if (c.setsockopt(fd, c.SOL.SOCKET, c.SO.REUSEADDR, &one, @sizeOf(c_int)) < 0) return error.ListenFailed;

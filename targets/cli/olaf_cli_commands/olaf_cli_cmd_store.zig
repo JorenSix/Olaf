@@ -12,13 +12,13 @@ const print = olaf_cli_util.print;
 
 pub const CommandInfo = struct {
     pub const name = "store";
-    pub const description = "Extracts and stores fingerprints into an index. If --with-ids is provided, it will store audio with user provided identifiers. Already indexed files are skipped when skip_duplicates is set (default).";
+    pub const description = "Use --with-ids - <identifier> for stdin. Extracts and stores fingerprints into an index. If --with-ids is provided, it will store audio with user provided identifiers. Already indexed files are skipped when skip_duplicates is set (default).";
     pub const options = &[_]types.Option{
         .{ .name = "-f, --force", .text = "Re-store files that are already indexed." },
         .{ .name = "--threads n", .text = "The number of threads to use." },
         .{ .name = "--format <human|csv|json>", .text = "Per-file summary format on stderr (default: human)." },
     };
-    pub const help = "[-f] [--threads n] [--format <human|csv|json>] [audio_file...] | --with-ids [[audio_file audio_identifier] ...]";
+    pub const help = "[--stdin-format f32le] [-f] [--threads n] [--format <human|csv|json>] [audio_file...] | --with-ids [[audio_file audio_identifier] ...]";
     pub const needs_audio_files = true;
     pub const flags = &[_]types.Flag{ .threads, .format, .force, .with_ids };
 };

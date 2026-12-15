@@ -166,10 +166,8 @@ test "live clip boundaries cover five seconds before and 25 after" {
 
 fn cut(a: A, io: Io, path: []const u8, start: f64, duration: f64) ![]const u8 {
     if (duration <= 0) return error.NoAudio;
-    const r = try std.process.run(a, io, .{ .argv = &.{ "ffmpeg", "-v", "error", "-nostdin", "-ss", try std.fmt.allocPrint(a, "{d:.6}", .{start}), "-i", path, "-t", try std.fmt.allocPrint(a, "{d:.6}", .{duration}), "-vn", "-ac", "2", "-ar", "44100", "-c:a", "pcm_s16le", "-f", "wav", "pipe:1" } });
-    if (r.term != .exited or r.term.exited != 0 or r.stdout.len == 0) return error.NoAudio;
-    _ = try pcmDuration(r.stdout);
-    return r.stdout;
+    _ = io;
+    return @import("preview.zig").preview(a, path, "", start, duration, true);
 }
 fn pcmDuration(b: []const u8) !f64 {
     var pos: usize = 12;

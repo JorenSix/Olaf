@@ -45,7 +45,7 @@ pub fn getFileModificationDate(io: Io, path: []const u8) !struct { year: i64, mo
 
     return .{
         .year = year_day.year,
-        .month = @intFromEnum(month_day.month),
+        .month = @backingInt(month_day.month),
         .day = month_day.day_index + 1, // day_index is 0-based
     };
 }
@@ -131,6 +131,7 @@ test "absolutePath normalizes absolute paths" {
 pub const AudioFileWithId = struct {
     path: []const u8,
     identifier: []const u8,
+    raw_pipe: bool = false,
 
     pub fn deinit(self: AudioFileWithId, allocator: std.mem.Allocator) void {
         allocator.free(self.path);
@@ -274,7 +275,7 @@ fn addPath(
 }
 
 /// Append `path` with `identifier`, or with the path itself as identifier.
-fn appendAudioFile(allocator: std.mem.Allocator, files: *std.ArrayList(AudioFileWithId), path: []const u8, identifier_opt: ?[]const u8) !void {
+pub fn appendAudioFile(allocator: std.mem.Allocator, files: *std.ArrayList(AudioFileWithId), path: []const u8, identifier_opt: ?[]const u8) !void {
     const path_copy = try allocator.dupe(u8, path);
     errdefer allocator.free(path_copy);
     const identifier = try allocator.dupe(u8, identifier_opt orelse path);
