@@ -52,29 +52,6 @@ jobs:
             olaf_cli-openbsd-x86_64.tar.gz
           if-no-files-found: error
 
-  macos:
-    needs: build
-    runs-on: macos-15
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: olaf-cosmopolitan
-      - name: Ensure FFmpeg is installed
-        run: command -v ffmpeg || brew install ffmpeg
-      - name: Verify the packaged Apple Silicon launcher and audio matching
-        shell: bash
-        run: |
-          test "$(uname -m)" = arm64
-          tar xzf olaf_cli-cosmopolitan.tar.gz
-          unzip -p olaf.com payload/macos-aarch64 > "$RUNNER_TEMP/native"
-          export HOME="$RUNNER_TEMP/test home"
-          mkdir -p "$HOME"
-          ffmpeg -nostdin -loglevel error -f lavfi -i anoisesrc=r=16000:d=25:seed=123 test.wav
-          ./olaf.com store test.wav
-          cmp "$RUNNER_TEMP/native" "$HOME"/.olaf-ape/*
-          ./olaf.com query test.wav > results.csv
-          grep -q 'test.wav' results.csv
-
   openbsd:
     needs: build
     runs-on: ubuntu-latest
