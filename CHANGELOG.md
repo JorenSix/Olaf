@@ -2,15 +2,33 @@
 
 All notable changes to Olaf. The release notes on GitHub are taken from the section of the released version.
 
-## [4.0.0]
+## [4.1.0] - 2026-12-15
 
-- ESP32 and the classic browser matcher use a 12-row temporal filter, pair distances of 1–17 hops and five anchor-frame runs. Regenerate custom reference headers. Arduino ESP32 static FFT storage drops by 25,392 bytes. Desktop FFT pairs keep their one-run default.
+### Index compatibility
 
-- **Rebuild FFT indexes and caches from audio.** The default FFT strategy stores up to two ranked triplets per anchor and probes up to four per query anchor. FFT triplets and lightweight pairs now include peaks in bins 82–132 and 461–470. The new inclusive `max_frequency_bin` setting defaults to 470 (7,344 Hz at 16 kHz). Regenerate embedded reference headers and rebuild native bindings.
-- FFT triplets now encode relative power for identical first and last frequency bins. Anchors below bin 16 gain an extra bit of precision in the first frequency gap. Default lookup uses ±1 hop for those anchors when both gaps are below 32 bins, ±2 for other equal quantized gaps and ±4 otherwise. The default collision limit rises to 2,500. The ESP32 preset retains its 50-hit buffer. Rebuild any earlier 4.0 FFT triplet index and cache.
+**Rebuild FFT indexes and caches from source audio when upgrading to 4.1.0.** The `olaf` and `olaf-lite` presets now extract peaks in previously skipped frequency bands. The default triplet hash and fingerprint selection have also changed. Regenerate custom embedded reference headers and rebuild native bindings.
+
+If you are upgrading from before 3.4.0, back up your database first. LMDB 1.0 cannot open older databases directly. See the [LMDB migration guide](https://github.com/JorenSix/Olaf/blob/v4.1.0/docs/source/getting-started.md#upgrading-to-olaf-340).
+
+### Fingerprinting and matching
+
+- Restore FFT peak detection in bins 82–132 and 461–470. The inclusive `max_frequency_bin` setting defaults to 470 (7,344 Hz at 16 kHz).
+- Store up to two ranked triplets per anchor and probe up to four per query anchor. Triplets encode relative power for identical first and last bins and refine the first frequency gap for anchors below bin 16.
+- Narrow lookups for crowded hashes and require evidence across query frames. The desktop collision limit increases to 2,500. ESP32 retains its 50-hit buffer.
+- Reuse FFT maxima and vectorize small Gabor filters. The C streaming API supports caller-owned FFT feature storage.
+
+### Embedded, browser and evaluation tools
+
+- ESP32 and the classic browser matcher use a 12-row temporal filter, pair distances of 1–17 hops and five anchor-frame runs. Arduino ESP32 static FFT storage drops by 25,392 bytes. Desktop FFT pairs keep their one-run default.
+- Explore all five strategies with aligned spectra and linked hover details in the browser fingerprint inspector.
+- Add a [seeded 1,000-query benchmark and OTA replay tools](https://github.com/JorenSix/Olaf/tree/v4.1.0/support/eval). Build the Python wrapper with out-of-line CFFI.
+- Organize platform code under `targets/`, evaluation tools under `support/` and third-party C code under `src/vendored/`. Publish the guides, demos and C API reference together.
+
+## [4.0.0] - 2026-12-14
+
+- Keep classic FFT triplets and fixed-offset matching as the default. Compatible Olaf 3.4 FFT indexes and caches still work with 4.0.0.
 - Add opt-in constant-Q pair and triplet presets and a [robust Gabor preset](docs/source/olaf-v4.md) for speed, tempo and pitch changes. Robust uses 36 bands per octave, up to two stored triplets and five query triplets per anchor. Use a separate database and cache when switching extraction profiles.
 - Document the five presets, [measured retrieval and playback results](docs/source/olaf-v4.md#measured-retrieval), and the C streaming and matching APIs. Include the vendored gbr license and notice in desktop release archives.
-- Move third-party C code (LMDB, PFFFT, c-algorithms, gbr) into [`src/vendored/`](src/vendored/README.md), record their pinned versions and local patches, and limit the Doxygen reference to Olaf's own code.
 
 ## [3.4.0] - 2026-12-12
 

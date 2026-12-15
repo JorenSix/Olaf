@@ -24,10 +24,6 @@ Olaf finds peaks in a spectrogram, combines them into fingerprints and looks up 
 
 Please be aware of the patents US7627477 B2 and US6990453 and perhaps others. They describe techniques used in algorithms implemented within Olaf. These patents limit the use of Olaf under various conditions and for several regions. Please make sure to consult your intellectual property rights specialist if you are in doubt about these restrictions. If these restrictions apply, please **respect the patent holders rights**. The main aim of Olaf is to serve as a learning platform on efficient (embedded) acoustic fingerprinting algorithms.
 
-> **Upgrading to Olaf 4.0.0** — Rebuild FFT indexes and caches from source audio. See [FFT frequency limits](docs/source/configuration.md#fft-frequency-limits).
-
-> **Upgrading to Olaf 3.4.0** — LMDB 1.0 cannot open older Olaf databases. [Back up and migrate your index](docs/source/getting-started.md#upgrading-to-olaf-340) before switching binaries or Docker images.
-
 ## Credits
 
 Olaf vendors [gbr](src/vendored/gbr/UPSTREAM.md), Joren Six’s ANSI C port of the original C++ Gaborator library by Andreas Gustafsson. [Gaborator](https://gaborator.com/) · [Vendored license and attribution](src/vendored/gbr/NOTICE)
