@@ -20,17 +20,7 @@ COPY targets/cli/ targets/cli/
 RUN case "$TARGETARCH" in arm64) target=aarch64 ;; amd64) target=x86_64 ;; *) exit 1 ;; esac && \
     zig build -Dtarget=${target}-linux-musl -Dcpu=baseline -Doptimize=small
 
-# Use Alpine's prebuilt FFmpeg binaries; copy only their runtime dependencies.
-# Shared libraries avoid duplicating the codec payload in ffmpeg and ffprobe.
-FROM alpine:3.24 AS ffmpeg
-RUN apk add --no-cache ffmpeg=8.1.4-r0 ca-certificates lddtree
 RUN mkdir -p /rootfs/usr/local/bin /rootfs/etc/ssl /rootfs/tmp /rootfs/data/db /rootfs/data/cache /rootfs/music && \
-    cp /usr/bin/ffmpeg /usr/bin/ffprobe /rootfs/usr/local/bin/ && \
-    lddtree -l /usr/bin/ffmpeg /usr/bin/ffprobe > /tmp/runtime-libs && \
-    sort -u /tmp/runtime-libs | \
-      while read -r lib; do \
-        case "$lib" in /usr/bin/ffmpeg|/usr/bin/ffprobe) ;; *) cp -a --parents "$lib" /rootfs/ ;; esac; \
-      done && \
     cp /etc/ssl/cert.pem /rootfs/etc/ssl/cert.pem && \
     chmod 1777 /rootfs/tmp && chown -R 65532:65532 /rootfs/data
 
@@ -47,8 +37,9 @@ LABEL org.opencontainers.image.title="Olaf" \
       org.opencontainers.image.version=$VERSION \
       org.opencontainers.image.revision=$REVISION \
       org.opencontainers.image.created=$CREATED
-COPY --from=ffmpeg /rootfs/ /
+COPY --from=builder /rootfs/ /
 COPY --from=builder /src/zig-out/bin/olaf /usr/local/bin/olaf
+COPY targets/cli/vendored/ffmpeg/upstream/COPYING.LGPLv2.1 targets/cli/vendored/ffmpeg/README.md /usr/share/licenses/olaf/ffmpeg/
 COPY LICENSE /usr/share/licenses/olaf/LICENSE
 COPY src/vendored/gbr/LICENSE src/vendored/gbr/NOTICE /usr/share/licenses/olaf/gbr/
 COPY src/vendored/lmdb/LMDB-LICENSE src/vendored/lmdb/LMDB-COPYRIGHT /usr/share/licenses/olaf/
