@@ -20,9 +20,9 @@ Olaf finds peaks in a spectrogram, combines them into fingerprints and looks up 
 
 ![Acoustic fingerprinting pipeline](docs/general_acoustic_fingerprinting_schema.png)
 
-![Olaf components](docs/olaf-architecture.svg)
-
 Please be aware of the patents US7627477 B2 and US6990453 and perhaps others. They describe techniques used in algorithms implemented within Olaf. These patents limit the use of Olaf under various conditions and for several regions. Please make sure to consult your intellectual property rights specialist if you are in doubt about these restrictions. If these restrictions apply, please **respect the patent holders rights**. The main aim of Olaf is to serve as a learning platform on efficient (embedded) acoustic fingerprinting algorithms.
+
+![Olaf components](docs/olaf-architecture.svg)
 
 ## Credits
 
