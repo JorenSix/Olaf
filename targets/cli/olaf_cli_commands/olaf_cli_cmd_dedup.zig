@@ -14,7 +14,7 @@ pub const CommandInfo = struct {
     pub const description = "Find duplicate audio content in a folder. Each file is stored, then queried against the index with self-matches filtered out.";
     pub const options = &[_]types.Option{
         .{ .name = "-f, --force", .text = "Re-store files that are already indexed." },
-        .{ .name = "--fragmented", .text = "Chop queries into fragments of fragment_duration_in_seconds (default 30s) and match each fragment." },
+        .{ .name = "--fragmented", .text = "Chop queries into fragments of fragment_duration_in_seconds (default 30s, 5s overlap) and match each fragment." },
         .{ .name = "--threads n", .text = "The number of threads to use (store and query steps)." },
         .{ .name = "--skip-store", .text = "Skip the store step (use when the index already contains the folder)." },
         .{ .name = "--format <human|csv|json>", .text = "Store records on stderr as with store; query results as csv (human) or json." },

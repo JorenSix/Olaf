@@ -36,6 +36,12 @@
       "description": "Skip audio files that are already indexed when storing (store, dedup, store_cached). Use `olaf store -f` to re-store anyway.",
       "default": true
     },
+    "fragment_overlap_in_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 5,
+      "description": "Seconds replayed between query windows. Must be less than the duration. Defaults to zero for windows of five seconds or less."
+    },
     "fragment_duration_in_seconds": {
       "type": "integer",
       "description": "Duration of audio fragments in seconds.",
@@ -126,14 +132,6 @@
       "description": "`olaf has` / `olaf rest has`: the best match of a file needs at least this match_count to count as a match (override with --threshold).",
       "minimum": 1,
       "default": 20
-    },
-    "microphone_input_format": {
-      "type": "string",
-      "description": "ffmpeg input format of the microphone (the `-f` option). Default depends on the platform: avfoundation on macOS, alsa on Linux, dshow elsewhere."
-    },
-    "microphone_device": {
-      "type": "string",
-      "description": "ffmpeg input device of the microphone (the `-i` option). Default depends on the platform: ':default' on macOS, 'default' on Linux, 'audio=default' elsewhere."
     },
     "audio_block_size": {
       "type": "integer",
@@ -297,13 +295,13 @@
     },
     "keep_matches_for": {
       "type": "number",
-      "description": "Forget matches after x seconds, or never when zero. Live queries (microphone) use 10 when zero. Must be finite; seconds * target_sample_rate / audio_step_size must not exceed INT_MAX.",
+      "description": "Forget matches after x seconds, or never when zero. Live raw stdin queries use 10 when zero. Must be finite; seconds * target_sample_rate / audio_step_size must not exceed INT_MAX.",
       "default": 0,
       "minimum": 0
     },
     "print_result_every": {
       "type": "number",
-      "description": "Print results after x seconds or only at the end of stream when zero. Live queries (microphone) use 3 when zero. Must be finite; seconds * target_sample_rate / audio_step_size must not exceed INT_MAX.",
+      "description": "Print results after x seconds or only at the end of stream when zero. Live raw stdin queries use 3 when zero. Must be finite; seconds * target_sample_rate / audio_step_size must not exceed INT_MAX.",
       "default": 0,
       "minimum": 0
     },

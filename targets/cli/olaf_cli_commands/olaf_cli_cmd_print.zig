@@ -6,11 +6,11 @@ const types = @import("../olaf_cli_types.zig");
 
 pub const CommandInfo = struct {
     pub const name = "print";
-    pub const description = "Print JSON Lines for one audio file using the configured preset. The axis record precedes peaks and fingerprint hashes. Frame indices are in hops and frequencies are in Hz.";
+    pub const description = "Use - for stdin. Print JSON Lines for one audio file using the configured preset. The axis record precedes peaks and fingerprint hashes. Frame indices are in hops and frequencies are in Hz.";
     pub const options = &[_]types.Option{
         .{ .name = "--verbose", .text = "Include a spectrum record for every frame." },
     };
-    pub const help = "[--verbose] audio_file";
+    pub const help = "[--stdin-format f32le] [--verbose] audio_file";
     pub const needs_audio_files = true;
     pub const flags = &[_]types.Flag{.verbose};
 };
@@ -23,16 +23,16 @@ pub fn execute(allocator: std.mem.Allocator, args: *types.Args) !void {
     const config = args.config.?;
     var settings = try core.CoreConfig.init(allocator, config);
     defer settings.deinit();
-    const raw = try threading.TempRaw.create(args.io, allocator, args.audio_files.items[0].path, config, null);
+    const raw = try threading.Stream.open(allocator, args.audio_files.items[0], config);
     defer raw.deinit();
-    const path = try allocator.dupeSentinel(u8, raw.path, 0);
-    defer allocator.free(path);
+    settings.ptr.pcmRead = core.c.audio_read;
+    settings.ptr.pcmContext = raw.decoder;
     const preset = try allocator.dupeSentinel(u8, config.preset, 0);
     defer allocator.free(preset);
     const profile = session.extractionProfile(config);
     if (!core.c.olaf_diagnostics_print_index(
         settings.ptr,
-        path.ptr,
+        "",
         preset.ptr,
         &profile,
         @intCast(config.bands_per_octave),

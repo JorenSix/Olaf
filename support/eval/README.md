@@ -4,6 +4,8 @@ The tests check **whether Olaf works**. The evaluation verifies **how well** Ola
 
 See the [FFT triplet experiments](triplets/README.md) for peak caching, parameter sweeps, physical playback and scaling.
 
+See the [DSP benchmark](acceleration/README.md) to compare PFFFT, vectorized peak filters, Accelerate and MLX against the same ordered fingerprint streams.
+
 ## Seeded FFT regression baseline
 
 Use [fft_baseline.py](fft_baseline.py) to compare hash, peak detector or matcher changes against the same queries. It requires Python 3.10+, FFmpeg with the libmp3lame encoder and the standalone `rubberband` command. Use a release build for the evaluation. The input folder is read-only. Keep the local cache and JSON report outside it.

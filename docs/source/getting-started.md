@@ -1,18 +1,15 @@
 # Getting started
 
-The desktop CLI is written in Zig. It parses command arguments, loads [runtime settings](configuration.md) and invokes FFmpeg to decode and resample files. The portable C core extracts and matches fingerprints. Install both `ffmpeg` and `ffprobe` on PATH. Fragmented queries use `ffprobe` for durations.
+The desktop CLI is written in Zig. It parses command arguments, loads [runtime settings](configuration.md) and uses built-in FFmpeg 9.1 to decode and resample files. The portable C core extracts and matches fingerprints.
 
-To install ffmpeg on a Debian like system: `apt-get install ffmpeg`. On macOS `ffmpeg` can be installed with [homebrew](https://brew.sh/) by calling `brew install ffmpeg`.
 
 
 ### Compilation
 
-To compile Olaf for traditional computers, [Zig 0.17.1](https://ziglang.org/download/) is used: the default `make` target simply calls `zig build`. Make sure Zig and `ffmpeg` are installed. Compilation and installation:
+To compile Olaf for traditional computers, [Zig 0.17.1](https://ziglang.org/download/) is used: the default `make` target simply calls `zig build`. For existing checkouts run `git submodule update --init --depth 1`. Compilation and installation:
 
 ```bash
-#sudo apt-get install ffmpeg
-
-git clone https://github.com/JorenSix/Olaf
+git clone --recurse-submodules --shallow-submodules https://github.com/JorenSix/Olaf
 cd Olaf
 make
 sudo make install
@@ -63,7 +60,7 @@ zig build -Dtarget=x86_64-windows-gnu -Doptimize=small
 file zig-out/bin/olaf.exe # PE32+ executable (console) x86-64, for MS Windows
 ```
 
-Download [olaf.com](https://github.com/JorenSix/Olaf/releases/latest/download/olaf.com) for the experimental single-file CLI. On Unix, run `chmod +x olaf.com` and `./olaf.com help`. It caches the native CLI in `~/.olaf-ape/` and requires FFmpeg for audio decoding. See [Cosmopolitan builds](../../targets/ape/README.md) for platforms and build instructions.
+Download [olaf.com](https://github.com/JorenSix/Olaf/releases/latest/download/olaf.com) for the experimental single-file CLI. On Unix, run `chmod +x olaf.com` and `./olaf.com help`. It caches the native CLI in `~/.olaf-ape/`. See [Cosmopolitan builds](../../targets/ape/README.md) for platforms and build instructions.
 
 Zig also supports WebAssembly as a target platform. The browser module, with the memory db, is built with `zig build web` (see [Olaf in the browser](browser.md)). Passing a WebAssembly target installs the same module:
 

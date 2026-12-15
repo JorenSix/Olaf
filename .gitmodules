@@ -1,0 +1,3 @@
+[submodule "targets/cli/vendored/ffmpeg/upstream"]
+	path = targets/cli/vendored/ffmpeg/upstream
+	url = https://github.com/FFmpeg/FFmpeg.git

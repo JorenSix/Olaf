@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          submodules: true
       - uses: AnimMouse/setup-ffmpeg@v1
         with:
           version: "release"
@@ -32,6 +34,7 @@ jobs:
       - run: make clean
       - run: make test
       - run: zig build test
+      - run: python3 support/test/native_audio.py
 
   # Release builds for tags (cli only)
   release:
@@ -55,6 +58,8 @@ jobs:
     name: Build cli for ${{ matrix.os_name }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          submodules: true
 
       - uses: mlugg/setup-zig@v2
         with:
@@ -66,6 +71,8 @@ jobs:
       - name: Package artifacts
         run: |
           mkdir -p release
+          cp targets/cli/vendored/ffmpeg/upstream/COPYING.LGPLv2.1 release/
+          cp targets/cli/vendored/ffmpeg/README.md release/FFmpeg.md
           if [[ "${{ matrix.target }}" == *"windows"* ]]; then
             cp zig-out/bin/olaf.exe release/
           else

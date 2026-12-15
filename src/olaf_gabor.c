@@ -127,8 +127,8 @@ bool olaf_gabor_run(const Olaf_Gabor_Config *g,const Olaf_Config *c,int mode,
     if (!c || !g || !stats || !id || c->audioSampleRate<=0 || c->audioStepSize<=0 ||
         (mode==OLAF_RUNNER_MODE_CACHE ? (!cache || !meta) : (!db || cache)) ||
         (mode==OLAF_RUNNER_MODE_QUERY && !cb)) return false;
-    FILE *in=path ? fopen(path,"rb") : stdin;
-    if (!in) return false;
+    FILE *in=c->pcmRead ? NULL : path ? fopen(path,"rb") : stdin;
+    if (!in && !c->pcmRead) return false;
     clock_t start=clock();
     *stats=(Olaf_Gabor_Stats){0};
     struct Sink s={mode,olaf_db_identifier_id(id,strlen(id)),db,cache,NULL,stats};
@@ -162,8 +162,8 @@ bool olaf_gabor_run(const Olaf_Gabor_Config *g,const Olaf_Config *c,int mode,
     int64_t next_window=3750;
     for (;;) {
         float samples[2048];
-        size_t n=fread(samples,sizeof(float),2048,in);
-        if (ferror(in)) goto done;
+        int n=c->pcmRead ? c->pcmRead(c->pcmContext,samples,2048) : (int)fread(samples,sizeof(float),2048,in);
+        if (n<0 || n>2048 || (in && ferror(in))) goto done;
         total+=n;
         if (n ? !olaf_spectral_frontend_feed(front,samples,n) :
                 !olaf_spectral_frontend_flush(front)) goto done;
@@ -208,7 +208,7 @@ done:
     olaf_alignment_destroy(s.alignment);
     olaf_log_peaks_destroy(peaks);
     olaf_spectral_frontend_destroy(front);
-    if (path) fclose(in);
+    if (path && in) fclose(in);
     return ok;
 }
 #else

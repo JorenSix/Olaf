@@ -48,22 +48,8 @@ pub const Config = struct {
     check_incoming_audio: bool = true,
     skip_duplicates: bool = true,
     fragment_duration_in_seconds: u32 = 30,
+    fragment_overlap_in_seconds: u32 = 5,
     target_sample_rate: u32 = 16000,
-    // Microphone input configurations (used by the `microphone` command): the
-    // ffmpeg input format and device of the platform's default microphone
-    // (avfoundation on macOS, ALSA on Linux, DirectShow elsewhere). Override
-    // them in the config file for another device or backend (e.g. "pulse").
-    microphone_input_format: []const u8 = switch (builtin.os.tag) {
-        .macos => "avfoundation",
-        .linux => "alsa",
-        else => "dshow",
-    },
-    microphone_device: []const u8 = switch (builtin.os.tag) {
-        .macos => ":default",
-        .linux => "default",
-        else => "audio=default",
-    },
-
     allowed_audio_file_extensions: []const []const u8 = &.{
         ".m4a", ".wav", ".mp4", ".wv", ".ape", ".ogg", ".mp3", ".raw", ".flac", ".wma",
     },
@@ -277,6 +263,7 @@ const setting_bounds = .{
     .{ "maximum_frequency", 2, 23999 },
     .{ "reference_frequency", 1, 23999 },
     .{ "fragment_duration_in_seconds", 1, null },
+    .{ "fragment_overlap_in_seconds", 0, null },
     .{ "target_sample_rate", 4000, 48000 },
     .{ "audio_block_size", 1024, 1024 },
     .{ "audio_step_size", 1, 1024 },
@@ -348,6 +335,7 @@ fn invalidSelection(message: []const u8) error{InvalidConfigValue} {
 
 fn resolvePreset(c: *Config, explicit: json.ObjectMap) !void {
     const eq = std.mem.eql;
+    if (!explicit.contains("fragment_overlap_in_seconds") and c.fragment_duration_in_seconds <= 5) c.fragment_overlap_in_seconds = 0;
     const base = for (presets) |candidate| {
         if (eq(u8, c.preset, candidate.name)) break candidate;
     } else return invalidSelection("unknown preset, expected olaf, olaf-lite, gabor-pair, gabor-triplet or robust");
@@ -642,9 +630,7 @@ test "olaf_config.schema.json matches the Config struct" {
             try std.testing.expectEqualStrings(want_type, prop.get("type").?.string);
 
             const d = @field(defaults, field_name);
-            // Platform-dependent defaults are described, not given.
-            const platform_default = comptime std.mem.startsWith(u8, field_name, "microphone_");
-            if (!platform_default) {
+            {
                 const sd = prop.get("default") orelse {
                     std.debug.print("schema has no default for '{s}'\n", .{field_name});
                     return error.SchemaMismatch;
@@ -700,6 +686,7 @@ pub fn validationIssue(config: *const Config) ?ValidationIssue {
             }
         }
     }
+    if (config.fragment_overlap_in_seconds >= config.fragment_duration_in_seconds) return .{ .field = "fragment_overlap_in_seconds", .requirement = "must be smaller than fragment_duration_in_seconds" };
     if (config.max_frequency_bin < config.min_frequency_bin)
         return .{ .field = "max_frequency_bin", .requirement = "must be at least min_frequency_bin" };
     if (!std.mem.eql(u8, config.robust_lookup, "broad")) {

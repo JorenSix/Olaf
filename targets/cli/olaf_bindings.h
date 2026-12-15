@@ -1,3 +1,4 @@
+#include "audio/decoder.h"
 // Inputs for translate-c only. NetBSD visibility pragmas confuse the translator.
 #ifdef __NetBSD__
 #include <sys/cdefs.h>

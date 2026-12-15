@@ -37,7 +37,8 @@ struct Olaf_Reader{
 
 	size_t total_samples_read; /**< Total number of audio samples read so far */
 
-	bool end_of_file_reached; /**< Per-reader EOF flag (was a process-global, unsafe under threads) */
+	bool failed;
+    bool end_of_file_reached; /**< Per-reader EOF flag (was a process-global, unsafe under threads) */
 };
 
 //void olaf_reader_trap(int signal){
@@ -56,7 +57,10 @@ Olaf_Reader * olaf_reader_new(Olaf_Config * config,const char * source){
 	reader->total_samples_read = 0;
 	reader->end_of_file_reached = false;
 
-	FILE* file = NULL;
+	reader->failed = false;
+    reader->audio_file = NULL;
+    if (config->pcmRead) return reader;
+    FILE* file = NULL;
 	if(source == NULL){
 		file = freopen(NULL, "rb", stdin);
 	}else{
@@ -76,7 +80,16 @@ Olaf_Reader * olaf_reader_new(Olaf_Config * config,const char * source){
 }
 
 size_t olaf_reader_read_samples(Olaf_Reader *reader, float *samples){
-	size_t n = fread(samples, reader->config->bytesPerAudioSample,
+	if (reader->config->pcmRead) {
+        int hop = reader->config->audioStepSize;
+        int n = reader->config->pcmRead(reader->config->pcmContext, samples, hop);
+        reader->failed = n < 0 || n > hop;
+        reader->end_of_file_reached = n < hop;
+        if (reader->failed) return 0;
+        reader->total_samples_read += n;
+        return n;
+    }
+    size_t n = fread(samples, reader->config->bytesPerAudioSample,
 	                 reader->config->audioStepSize, reader->audio_file);
 	if(ferror(reader->audio_file)) {
 		fprintf(stderr,"Error while reading audio file\n");
@@ -97,7 +110,7 @@ size_t olaf_reader_read(Olaf_Reader *reader, float *audio_block){
 }
 
 bool olaf_reader_failed(Olaf_Reader *reader){
-	return ferror(reader->audio_file) != 0;
+	return reader->failed || (reader->audio_file && ferror(reader->audio_file));
 }
 
 size_t olaf_reader_total_samples_read(Olaf_Reader * reader){
@@ -112,6 +125,6 @@ void olaf_reader_destroy(Olaf_Reader *  reader){
 	}
 
 	// after reading, close the file
-	fclose(reader->audio_file);
+	if (reader->audio_file) fclose(reader->audio_file);
 	free(reader);
 }

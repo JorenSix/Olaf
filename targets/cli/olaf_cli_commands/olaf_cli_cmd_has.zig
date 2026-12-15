@@ -5,7 +5,7 @@ const types = @import("../olaf_cli_types.zig");
 
 pub const CommandInfo = struct {
     pub const name = "has";
-    pub const description = "Check whether audio is in the database: a fragmented query per file, a match when the best match_count reaches has_min_match_count (default 20). JSON by default, with the ffprobe tags of the matched file.";
+    pub const description = "Check whether audio is in the database: a fragmented query per file, a match when the best match_count reaches has_min_match_count (default 20). JSON by default, with the container tags of the matched file.";
     pub const options = &[_]types.Option{
         .{ .name = "--threshold n", .text = "The match_count needed for a match." },
         .{ .name = "--threads n", .text = "The number of threads to use." },

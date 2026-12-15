@@ -4,7 +4,7 @@ Olaf selects FFT triplets by default. Version 4 restores continuous FFT peak cov
 
 ## Try Gabor in an isolated home
 
-Build with Zig 0.17.1 and install FFmpeg on the executable search path. From the repository root, replace the example paths with a recording and an excerpt of it. Run the following in a subshell. It leaves the experiment in the printed temporary directory and keeps the normal Olaf index untouched.
+Build with Zig 0.17.1 after running `git submodule update --init --depth 1`. From the repository root, replace the example paths with a recording and an excerpt of it. Run the following in a subshell. It leaves the experiment in the printed temporary directory and keeps the normal Olaf index untouched.
 
 ```sh
 zig build -Doptimize=fast

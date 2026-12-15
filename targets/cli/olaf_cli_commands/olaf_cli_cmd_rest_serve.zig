@@ -77,7 +77,6 @@ pub fn execute(allocator: std.mem.Allocator, args: *types.Args) !void {
         };
         if (config.rest_ui) o.extension = try olaf_ui.extension(arena, backend.*, o.*, .{
             .workers = config.rest_workers,
-            .temp_dir = try olaf_cli_threading.tempAudioDir(arena),
         });
     }
     if (n > 1) {

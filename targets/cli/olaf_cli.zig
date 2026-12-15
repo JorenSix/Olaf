@@ -22,7 +22,6 @@ const cmd_print = @import("olaf_cli_commands/olaf_cli_cmd_print.zig");
 const cmd_cache = @import("olaf_cli_commands/olaf_cli_cmd_cache.zig");
 const cmd_store_cached = @import("olaf_cli_commands/olaf_cli_cmd_store_cached.zig");
 const cmd_dedup = @import("olaf_cli_commands/olaf_cli_cmd_dedup.zig");
-const cmd_microphone = @import("olaf_cli_commands/olaf_cli_cmd_microphone.zig");
 const cmd_rest = @import("olaf_cli_commands/olaf_cli_cmd_rest.zig");
 const cmd_has = @import("olaf_cli_commands/olaf_cli_cmd_has.zig");
 
@@ -77,7 +76,6 @@ fn command(comptime m: type) Command {
 }
 
 const commands = [_]Command{
-    command(cmd_microphone),
     command(cmd_to_wav),
     command(cmd_to_raw),
     command(cmd_stats),
@@ -152,6 +150,7 @@ fn printHelp(io: Io, launcher: ?[]const u8) !void {
 }
 
 pub fn main(init: std.process.Init) !u8 {
+    @import("olaf_c").audio_init();
     run(init) catch |err| switch (err) {
         error.Usage => return 2,
         // Per-file failures were already logged; skip the redundant trace.
@@ -177,7 +176,7 @@ fn run(init: std.process.Init) !void {
         init.minimal.environ.getAlloc(allocator, "USERPROFILE") catch null;
     defer if (home) |h| allocator.free(h);
 
-    // Temp raw audio (about 3.8 MB per minute of audio, per worker) goes
+    // Temporary fingerprint records go
     // where the user points temporary files, not always to /tmp.
     // An empty value (TMPDIR=) counts as unset: it would put the temp files
     // in the current directory.
@@ -276,11 +275,33 @@ fn parseArgs(allocator: std.mem.Allocator, io: Io, home: ?[]const u8, config: *c
     var args = types.Args{ .audio_files = .empty, .io = io, .config = config };
     errdefer args.deinit(allocator);
 
+    var pipe = false;
+    var raw_pipe = false;
     var i: usize = 0;
     while (i < args_list.len) : (i += 1) {
         const arg = args_list[i];
 
-        if (std.mem.eql(u8, arg, "--threads")) {
+        if (std.mem.eql(u8, arg, "--stdin-format")) {
+            i += 1;
+            if (i >= args_list.len or !std.mem.eql(u8, args_list[i], "f32le")) {
+                print("Expected --stdin-format f32le\n", .{});
+                return error.Usage;
+            }
+            raw_pipe = true;
+        } else if (std.mem.eql(u8, arg, "-")) {
+            const needs_id = std.mem.eql(u8, cmd.name, "store") or std.mem.eql(u8, cmd.name, "cache");
+            if (pipe or args.audio_files.items.len != 0 or (!needs_id and !std.mem.eql(u8, cmd.name, "query") and !std.mem.eql(u8, cmd.name, "print"))) {
+                print("stdin must be the only input to query, print, store or cache\n", .{});
+                return error.Usage;
+            }
+            if ((needs_id and !args.use_audio_ids) or (args.use_audio_ids and (i + 1 >= args_list.len or args_list[i + 1].len == 0 or args_list[i + 1][0] == '-'))) {
+                print("Use --with-ids - <identifier> for stdin\n", .{});
+                return error.Usage;
+            }
+            pipe = true;
+            if (args.use_audio_ids) i += 1;
+            try olaf_cli_util.appendAudioFile(allocator, &args.audio_files, "-", if (args.use_audio_ids) args_list[i] else "stdin");
+        } else if (std.mem.eql(u8, arg, "--threads")) {
             try allow(cmd, .threads, arg);
             if (i + 1 < args_list.len) {
                 const threads_arg = args_list[i + 1];
@@ -370,6 +391,7 @@ fn parseArgs(allocator: std.mem.Allocator, io: Io, home: ?[]const u8, config: *c
                 print("'olaf {s}' takes no audio files (got '{s}').\n", .{ cmd.name, arg });
                 return error.Usage;
             }
+            if (pipe) return error.Usage;
             if (args.use_audio_ids) {
                 if (i + 1 >= args_list.len or (args_list[i + 1].len > 1 and args_list[i + 1][0] == '-')) {
                     print("--with-ids expects pairs: audio_file audio_identifier ('{s}' has no identifier)\n", .{arg});
@@ -382,6 +404,8 @@ fn parseArgs(allocator: std.mem.Allocator, io: Io, home: ?[]const u8, config: *c
             }
         }
     }
+    if (raw_pipe and !pipe) return error.Usage;
+    if (pipe) args.audio_files.items[0].raw_pipe = raw_pipe;
     return args;
 }
 

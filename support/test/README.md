@@ -17,7 +17,9 @@ zig build test --summary all        # all Zig tests (builds and installs olaf fi
 make test                           # legacy C unit tests (builds and runs bin/olaf_tests)
 ```
 
-The functional tests need `ffmpeg` and `ffprobe` on the path and skip themselves when they, or the `olaf` binary, are missing. The dataset is downloaded automatically.
+The CLI decodes audio internally. The Zig suite downloads the dataset automatically. An optional browser comparison still uses Node and an independent FFmpeg executable.
+
+After the fixtures are available, run `python3 support/test/native_audio.py` for empty-PATH stdin and export checks. Pass `--control /path/to/4.1/olaf` with FFmpeg 9.1 on PATH to compare against an existing-format database, and optionally `--ota /path/to/captures` with queries.csv to check physical recordings.
 
 ## The output snapshot
 
@@ -37,7 +39,7 @@ test "functional: store and query workflow" {
     const io = testing.io;
     try dataset.ensureDataset(io, allocator, .ref_only);
 
-    var env = try Fixture.init(allocator, io, "workflow"); // skips without olaf/ffmpeg
+    var env = try Fixture.init(allocator, io, "workflow"); // skips without olaf
     defer env.deinit();
 
     try env.ok(&.{ "store", env.ref });               // expects exit status 0

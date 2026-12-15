@@ -40,7 +40,7 @@ pub const LocalBackend = struct {
             error.OutOfMemory => return err,
             error.ExtractionProfileMismatch => .failure(endpoint_name, 409, "database extraction profile differs from this server"),
             error.FFmpegFailed, error.AudioOpenFailed => .failure(endpoint_name, 422, "could not decode the audio (ffmpeg failed)"),
-            error.FileNotFound => .failure(endpoint_name, 500, "ffmpeg or ffprobe not found"),
+            error.FileNotFound => .failure(endpoint_name, 500, "file not found"),
             else => .failure(endpoint_name, 500, @errorName(err)),
         };
         return results;
@@ -83,7 +83,7 @@ pub const LocalBackend = struct {
 
     /// Like `olaf store --with-ids <upload> <identifier>`: the JSON store
     /// (or skip) record.
-    fn store(self: *LocalBackend, arena: std.mem.Allocator, io: Io, req: rest.Request) !json.Value {
+    fn store(self: *LocalBackend, arena: std.mem.Allocator, _: Io, req: rest.Request) !json.Value {
         const identifier = req.params.identifier.?; // required, checked by the server
         var record: Io.Writer.Allocating = .init(arena);
         const internal_id = olaf_cli_core.nameToId(identifier);
@@ -92,11 +92,10 @@ pub const LocalBackend = struct {
         if (stored and self.config.skip_duplicates and !req.params.force) {
             try olaf_cli_output.formatStoreSkip(&record.writer, .json, 0, 1, identifier, internal_id);
         } else {
-            const upload = try Upload.create(io, arena, req.body);
+            var upload = try olaf_cli_threading.Stream.memory(req.body, self.config);
             defer upload.deinit();
-            const raw = try olaf_cli_threading.TempRaw.create(io, arena, upload.path, self.config, null);
-            defer raw.deinit();
-            const r = try olaf_cli_session.store(arena, raw.path, identifier, self.config);
+            _ = &upload;
+            const r = try olaf_cli_session.store(arena, upload.input(), identifier, self.config);
             try olaf_cli_output.formatStoreSummary(&record.writer, .json, .{
                 .index = 0,
                 .total = 1,
@@ -117,10 +116,10 @@ pub const LocalBackend = struct {
 
     /// Like `olaf query --format json [--fragmented]`: {"queries": [...]},
     /// one query object per fragment (one when not fragmented).
-    fn query(self: *LocalBackend, arena: std.mem.Allocator, io: Io, req: rest.Request) !json.Value {
+    fn query(self: *LocalBackend, arena: std.mem.Allocator, _: Io, req: rest.Request) !json.Value {
         const label = req.params.identifier orelse "upload";
         const exclude: u32 = if (req.params.no_identity_match and req.params.identifier != null) olaf_cli_core.nameToId(label) else 0;
-        const upload = try Upload.create(io, arena, req.body);
+        var upload = try olaf_cli_threading.Stream.memory(req.body, self.config);
         defer upload.deinit();
 
         var out: Io.Writer.Allocating = .init(arena);
@@ -130,13 +129,12 @@ pub const LocalBackend = struct {
         var durations: std.ArrayList(f64) = .empty;
         try w.writeAll("{\"queries\":[");
         if (req.params.fragmented) {
-            var it = try olaf_cli_threading.fragments(try olaf_cli_util_audio.getAudioDuration(arena, io, upload.path), self.config.fragment_duration_in_seconds);
-            while (it.next()) |fragment| {
+            while (try upload.next(self.config)) |fragment| {
                 if (durations.items.len > 0) try w.writeByte(',');
-                try durations.append(arena, try self.queryOne(arena, io, w, upload.path, label, exclude, fragment));
+                try durations.append(arena, try self.queryOne(arena, w, upload, label, exclude, fragment));
             }
         } else {
-            try durations.append(arena, try self.queryOne(arena, io, w, upload.path, label, exclude, null));
+            try durations.append(arena, try self.queryOne(arena, w, upload, label, exclude, null));
         }
         try w.writeAll("]}");
         const data = try json.parseFromSliceLeaky(json.Value, arena, out.written(), rest.envelope.parse_options);
@@ -147,40 +145,19 @@ pub const LocalBackend = struct {
     }
 
     /// Write one query object; returns the exact audio duration queried.
-    fn queryOne(self: *LocalBackend, arena: std.mem.Allocator, io: Io, w: *Io.Writer, upload_path: []const u8, label: []const u8, exclude: u32, fragment: ?olaf_cli_threading.Fragment) !f64 {
-        const raw = try olaf_cli_threading.TempRaw.create(io, arena, upload_path, self.config, fragment);
-        defer raw.deinit();
-        const q = try olaf_cli_session.queryCollectWithStats(arena, raw.path, label, self.config, exclude);
+    fn queryOne(self: *LocalBackend, arena: std.mem.Allocator, w: *Io.Writer, upload: olaf_cli_threading.Stream, label: []const u8, exclude: u32, fragment: ?f32) !f64 {
+        const q = try olaf_cli_session.queryCollectWithStats(arena, upload.input(), label, self.config, exclude);
         try olaf_cli_output.formatQueryJson(w, .{
             .index = 0,
             .total = 1,
             .path = label,
-            .offset = if (fragment) |f| f.start else 0,
+            .offset = fragment orelse 0,
         }, .{
             .fingerprints = q.stats.fingerprints,
             .audio_seconds = q.stats.audio_seconds,
             .cpu_seconds = q.stats.cpu_seconds,
         }, q.matches);
         return q.stats.audio_seconds;
-    }
-};
-
-/// The uploaded audio in a temp file for ffmpeg to decode; deleted by deinit.
-const Upload = struct {
-    path: []const u8,
-    io: Io,
-
-    fn create(io: Io, arena: std.mem.Allocator, body: []const u8) !Upload {
-        const path = try olaf_cli_threading.createTempPath(io, arena, ".upload");
-        const file = try Io.Dir.cwd().createFile(io, path, .{});
-        defer file.close(io);
-        errdefer Io.Dir.cwd().deleteFile(io, path) catch {};
-        try file.writeStreamingAll(io, body);
-        return .{ .path = path, .io = io };
-    }
-
-    fn deinit(self: Upload) void {
-        Io.Dir.cwd().deleteFile(self.io, self.path) catch {};
     }
 };
 
