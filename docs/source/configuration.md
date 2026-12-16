@@ -31,7 +31,7 @@ Without an explicit preset or fingerprint strategy, `number_of_eps_per_fp` can s
 ## When to rebuild
 
 - **Reindex from audio** with fresh database and cache directories after upgrading
-  from v3 or changing extraction settings such as sample rate, frequency limits or
+  from v3, moving an FFT index from v4.0 to v4.1, or changing extraction settings such as sample rate, frequency limits or
   `robust_index_triplets`. Regenerate any compiled reference headers too.
 - **Reuse the index** for matcher changes such as `min_match_count`, `min_score`
   or `robust_query_triplets`. For FFT pairs, `min_pair_frame_runs` accepts 1–5

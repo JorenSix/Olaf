@@ -19,4 +19,4 @@ With the default preset, a peak at second 2 of a query and second 36 of a refere
 votes for a 34-second offset. If the playback speed changes, the offset drifts.
 The `robust` preset can also estimate changes in time scale and pitch.
 
-[Compare the algorithms](olaf-v4.md) · [Configure a preset](configuration.md)
+[Choose a preset](olaf-v4.md) · [Configure a preset](configuration.md)

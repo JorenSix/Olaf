@@ -16,7 +16,7 @@ Olaf finds a recording and the position of a short excerpt within it.
 ## Understand Olaf
 
 - [How acoustic fingerprinting works](source/introduction.md)
-- [Algorithms and measurements](source/olaf-v4.md)
+- [Choose a fingerprinting preset](source/olaf-v4.md)
 - [Limitations and further reading](source/research.md)
 
 ## Develop with Olaf

@@ -16,7 +16,7 @@
 <p>Choose among the <a href="olaf-v4.html">five presets</a> before indexing. Explicit settings for <code>spectral_backend</code>, <code>fingerprint_strategy</code> and <code>matching_strategy</code> override the preset. Only combinations corresponding to a supported preset are valid. For instance, <code>spectral_backend</code> set to <code>gabor</code> alone selects <code>gabor-triplet</code>. Without an explicit preset or fingerprint strategy, <code>number_of_eps_per_fp</code> can select pairs or triplets.</p>
 <h2 id="when-to-rebuild">When to rebuild</h2>
 <ul>
-<li><strong>Reindex from audio</strong> with fresh database and cache directories after upgrading from v3 or changing extraction settings such as sample rate, frequency limits or <code>robust_index_triplets</code>. Regenerate any compiled reference headers too.</li>
+<li><strong>Reindex from audio</strong> with fresh database and cache directories after upgrading from v3, moving an FFT index from v4.0 to v4.1, or changing extraction settings such as sample rate, frequency limits or <code>robust_index_triplets</code>. Regenerate any compiled reference headers too.</li>
 <li><strong>Reuse the index</strong> for matcher changes such as <code>min_match_count</code>, <code>min_score</code> or <code>robust_query_triplets</code>. For FFT pairs, <code>min_pair_frame_runs</code> accepts 1–5 runs of query anchor timestamps. Consecutive hits at one timestamp count once.</li>
 </ul>
 <h2 id="frequency-limits">Frequency limits</h2>

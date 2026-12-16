@@ -1,151 +1,50 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Olaf v4 fingerprinting algorithms · Olaf</title><link rel="stylesheet" href="../site.css">
+<title>Choose a fingerprinting preset · Olaf</title><link rel="stylesheet" href="../site.css">
 <header><a class="brand" href="../index.html">Olaf</a><a href="README.html">Guides</a>
 <a href="../doxygen/index.html">C API</a><a href="https://github.com/JorenSix/Olaf">GitHub ↗</a></header>
-<main class="article"><h1 id="olaf-v4-fingerprinting-algorithms">Olaf v4 fingerprinting algorithms</h1>
-<p>Olaf selects FFT triplets by default. The desktop Zig CLI adds three constant-Q strategies. The C core uses a vendored copy of <a href="https://github.com/JorenSix/Olaf/blob/main/src/vendored/gbr/UPSTREAM.md">gbr</a> and shares PFFFT with the FFT path. The Python wrapper, standard browser matcher and embedded sketches use FFT. The separate browser inspector lets you compare all five presets.</p>
+<main class="article"><h1 id="choose-a-fingerprinting-preset">Choose a fingerprinting preset</h1>
+<p>Start with <code>olaf</code> for files at their original speed and pitch. Choose <code>robust</code> when playback or recording conditions change the sound.</p>
 <table>
 <thead>
 <tr>
-<th>Preset</th>
-<th>Spectrum</th>
-<th>Fingerprint</th>
-<th>Alignment</th>
-<th>Initial support</th>
+<th>What are you matching?</th>
+<th>Start with</th>
+<th>Why</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>olaf</td>
-<td>FFT</td>
-<td>Classic triplet</td>
-<td>Offset</td>
-<td>6 matches across 3 query frame runs</td>
+<td>A large archive, duplicate files or excerpts from broadcasts</td>
+<td><code>olaf</code> (default)</td>
+<td>FFT triplets keep the index compact and search fast when the timing is unchanged.</td>
 </tr>
 <tr>
-<td>olaf-lite</td>
-<td>FFT</td>
-<td>Classic pair</td>
-<td>Offset</td>
-<td>6 matches</td>
+<td>A speaker recorded through a microphone, against a small collection</td>
+<td><code>robust</code></td>
+<td>It found more correct positions in the <a href="#measured-retrieval">over-the-air test</a>. Try it with <a href="rest.html#monitor-a-microphone">live monitoring</a>.</td>
 </tr>
 <tr>
-<td>gabor-pair</td>
-<td>Log</td>
-<td>Ordered pair</td>
-<td>Offset</td>
-<td>32 anchor frames</td>
+<td>Music played faster, slower or in a different key</td>
+<td><code>robust</code></td>
+<td>It estimates tempo and pitch changes independently. The extra search work costs time on large indexes.</td>
 </tr>
 <tr>
-<td>gabor-triplet</td>
-<td>Log</td>
-<td>Conventional triplet</td>
-<td>Offset</td>
-<td>32 anchor frames</td>
-</tr>
-<tr>
-<td>robust</td>
-<td>Log</td>
-<td>Normalized triplet</td>
-<td>Affine</td>
-<td>6 anchor frames and score ≥0.05</td>
+<td>A single reference on an ESP32</td>
+<td><a href="embedded-esp32.html">Embedded matcher</a></td>
+<td>The sketch uses FFT pairs and a compiled reference that fits in memory.</td>
 </tr>
 </tbody>
 </table>
-<h2 id="choose-a-preset">Choose a preset</h2>
-<ul>
-<li><strong>olaf</strong> is the default for large indexes and queries at their original speed and pitch. For each anchor Olaf ranks valid triplets by the product of the two target magnitudes. It stores up to two and probes up to four when querying. This gives queries more chances to find a stored combination without doubling the index. The matcher votes for a fixed time offset, so a tempo change can spread votes across offsets.</li>
-<li><strong>olaf-lite</strong> uses the classic FFT pair hash. Two peaks give each key less geometric context, which can increase the number of candidate occurrences for common patterns.</li>
-<li><strong>gabor-pair</strong> and <strong>gabor-triplet</strong> run fixed-offset matching on a constant-Q spectrum with 24 bands per octave. They help isolate the effect of using logarithmic frequency bands. The conventional hashes and offset matcher are sensitive to scale changes.</li>
-<li><strong>robust</strong> uses a 36-band constant-Q spectrum, normalized triplets and affine verification. It allows tempo and pitch to vary independently. Searching neighboring hash cells and verifying anchors costs more work per query, especially for common geometries. Gabor analysis also buffers input before it emits frames.</li>
-</ul>
-<h3 id="fft-triplet-hash-and-lookup">FFT triplet hash and lookup</h3>
-<p>When the first and last peaks occupy the same FFT bin, bits 9–10 record which has more than four times the power of the other (about 6 dB). Otherwise those bits stay zero. This uses the existing 34-bit key. Rebuild earlier FFT triplet indexes and caches from audio.</p>
-<p>Olaf groups adjacent frequency gaps into four-bin intervals. In a 5,000-recording replay, anchors in bins 9–15 accounted for 16.6% of query fingerprints and 53.5% of unrelated hits. Discarding these anchors also lost useful matches. Instead, for anchors below bin 16, bit 11 distinguishes the two halves of the first four-bin interval. For example, gaps of 8 and 10 bins both encode as 2 in bits 22–27, but bit 11 separates them. Pairs and Gabor keys keep their previous encoding.</p>
-<p>Lookup uses the two <strong>coarse</strong> gap codes, independently of bit 11. The table shows the default <code>search_range</code> of 4 hops.</p>
-<table>
-<thead>
-<tr>
-<th>Triplet</th>
-<th style="text-align: right;">Radius</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Anchor below bin 16 and both absolute gaps below 32 bins</td>
-<td style="text-align: right;">±1 hop</td>
-</tr>
-<tr>
-<td>Other triplets with equal coarse gaps</td>
-<td style="text-align: right;">±2 hops</td>
-</tr>
-<tr>
-<td>All other triplets</td>
-<td style="text-align: right;">±4 hops</td>
-</tr>
-</tbody>
-</table>
-<p>Equal coarse gaps halve the configured range, rounding down. The low-anchor rule then caps the result at one hop. Zero still requests an exact lookup. Changing the radius or collision limit alone does not require reindexing.</p>
-<h3 id="fft-triplet-coverage">FFT triplet coverage</h3>
-<p>For each recording and offset, consecutive hits from the same query anchor frame count as one run. A change of frame starts another run. Olaf requires three runs, or <code>min_match_count</code> runs if that setting is lower. All hits still contribute to the reported vote count. This check is independent of the minimum match duration.</p>
-<p>The default <code>max_db_collisions</code> of 2,500 reserves 20,000 bytes for the classic matcher’s result buffer. The ESP32 preset keeps 50 entries (400 bytes). This buffer is allocated once per matcher.</p>
-<p>A lookup returning more than 1,024 occurrences can update existing triplet candidates but cannot start new ones. The comparison uses the number of hits returned after applying <code>max_db_collisions</code>. Setting that limit to 1,024 or less disables the crowded-range check.</p>
-<h2 id="processing-and-diagnostics">Processing and diagnostics</h2>
-<pre class="text"><code>mono PCM → spectral frontend → power frames and original sample times
-  FFT    → perceptual peaks   → classic hash     → offset votes
-  gbr    → log-band peaks     → pair or triplet  → offset votes
-                              → geometry prefix  → affine verification</code></pre>
-<p>Both Gabor paths use mono 16 kHz audio, an 8 ms hop (128 samples), a 440 Hz reference and a 100–4,000 Hz passband. The filter widths below are in bands and frames.</p>
-<table>
-<thead>
-<tr>
-<th>Setting</th>
-<th style="text-align: right;">Gabor pair and triplet</th>
-<th style="text-align: right;">Robust</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Bands per octave</td>
-<td style="text-align: right;">24</td>
-<td style="text-align: right;">36</td>
-</tr>
-<tr>
-<td>Selected bands</td>
-<td style="text-align: right;">128</td>
-<td style="text-align: right;">191</td>
-</tr>
-<tr>
-<td>Frequency filter</td>
-<td style="text-align: right;">9</td>
-<td style="text-align: right;">13</td>
-</tr>
-<tr>
-<td>Time filter</td>
-<td style="text-align: right;">24</td>
-<td style="text-align: right;">32</td>
-</tr>
-<tr>
-<td>Minimum peak power</td>
-<td style="text-align: right;">0.0001</td>
-<td style="text-align: right;">0.00001</td>
-</tr>
-</tbody>
-</table>
-<p>The <a href="https://github.com/JorenSix/Olaf/blob/main/support/eval/robustness/rc.json">full robust configuration</a> stores up to two triplets per anchor and probes up to five at query time. Changing <code>robust_index_triplets</code>, resolution or peak filters requires a fresh database and cache. Adjust <code>robust_query_triplets</code>, <code>robust_lookup</code>, <code>min_match_count</code> or <code>min_score</code> without rebuilding.</p>
-<p>The invariant key groups two relative frequency displacements and a normalized time ratio above the anchor band and span. Adaptive LMDB lookup first searches nearby time ratios and widens the search to adjacent frequency shapes when few occurrences return. The matcher checks all three points and refines an affine model from distinct anchor frames. A repeated passage can produce two plausible offsets. Check <code>ambiguous</code> and <code>alternative_reference_offset</code> when locating excerpts.</p>
-<p><code>olaf print</code> writes newline-delimited JSON with frequency metadata, profile, peaks and fingerprints. For Gabor, <code>native_step_samples</code> gives the coefficient interval of each band in the same order as <code>hz</code>. Low bands can repeat across several hops. Add <code>--verbose</code> for full spectra. Gabor JSON matches include time and pitch factors, pitch cents, reference offset in seconds, independent inliers, coverage and score. For a query position within the processed fragment, reference time equals <code>time_factor * query_time + reference_offset</code>. Faster playback increases both factors. Faster tempo increases only time factor. Higher pitch increases only pitch factor.</p>
-<p>Robust score is a ranking statistic. Conventional strategies use counts. Enable <code>diagnostic_candidates</code> only in isolated evaluation runs because it relaxes acceptance filtering. Use homogeneous extraction profiles and scoring versions across REST backends.</p>
+<h2 id="switch-presets">Switch presets</h2>
+<p>The default needs no configuration. To try <code>robust</code>, use the <a href="configuration.html#select-a-preset">separate index and cache example</a>. Run <code>olaf store</code> again with the new preset and use that same preset for queries.</p>
+<p>For a quick comparison, drop a recording and an excerpt into the <a href="browser.html#fingerprint-inspector">browser inspector</a> and switch presets. Try a clip from outside your collection too, to check for false matches.</p>
+<p>The other desktop presets are useful for comparisons. <code>olaf-lite</code> uses classic FFT pairs, which can produce more false matches. <code>gabor-pair</code> and <code>gabor-triplet</code> use logarithmic frequency bands but still assume fixed speed and pitch.</p>
 <h2 id="measured-retrieval">Measured retrieval</h2>
-<h3 id="digital-transformations">Digital transformations</h3>
-<p><img src="../v4-recognition.svg" alt="Localized recognition by modification and duration" /></p>
-<p>The 36-band <code>robust</code> profile identified and localized <strong>2,398 of 2,700</strong> queries within 64 ms. Factors are applied to the query. A faster tempo shortens the output, while a positive duration change lengthens it at constant pitch. The pitch decrease and slower playback cases were the hardest in this run.</p>
-<h3 id="index-size-and-false-accepts">Index size and false accepts</h3>
-<p><img src="../v4-query-scaling.svg" alt="Median and p95 query latency by index size, with counts of false accepts" /></p>
-<p>At 5,000 references (333 hours of audio), the index used <strong>1.84 GB</strong> and processed <strong>5.31 queries/s</strong> with a <strong>284 ms p95</strong>. The matcher accepted <strong>3 of 1,000</strong> withheld queries (0.30%, one-sided 95% upper bound 0.77%). These results describe the separate four-minute benchmark. A reserved 40-second cohort was excluded during source-overlap screening before querying. See the <a href="https://github.com/JorenSix/Olaf/blob/main/support/eval/robustness/README.md">benchmark guide</a> for reproduction.</p>
-<h3 id="physical-playback">Physical playback</h3>
-<p><img src="../v4-physical-playback.svg" alt="Localized recognition counts for digital and microphone queries" /></p>
-<p>The same 142 indexed takes included unchanged and digitally modified audio. <code>robust</code> localized <strong>116/142</strong> digital stimuli and <strong>51/142</strong> microphone recordings. The default <code>olaf</code> localized <strong>25/142</strong> and <strong>18/142</strong>, respectively, in this mixed set. The playback run used a MacBook microphone and mostly a quiet external speaker. Of 38 withheld acoustic takes, <code>robust</code> accepted zero and <code>olaf</code> accepted two. Several takes shared source material, so these counts describe the capture set. See the <a href="https://github.com/JorenSix/Olaf/blob/main/support/eval/robustness/OTA_MAC.md">capture guide</a>.</p>
-<p><a href="configuration.html">Configure a preset</a> · <a href="testing.html">Verify the algorithms</a></p>
+<ul>
+<li><strong>Microphone.</strong> In a mix of unchanged and modified clips played through a speaker, <code>robust</code> located 51 of 142 recordings and <code>olaf</code> located 18. Test with your own microphone, room and playback level. <a href="../v4-physical-playback.svg">Playback chart</a></li>
+<li><strong>Digital changes.</strong> <code>robust</code> located 2,398 of 2,700 excerpts within 64 ms. <a href="../v4-recognition.svg">Results by transformation</a></li>
+<li><strong>Scale.</strong> In one <code>robust</code> trial, 5,000 four-minute recordings used 1.84 GB. The matcher processed 5.31 queries per second and accepted 3 of 1,000 queries from outside the index. <a href="../v4-query-scaling.svg">Latency by index size</a></li>
+</ul>
+<p><a href="introduction.html">How matching works</a> · <a href="https://github.com/JorenSix/Olaf/blob/main/support/eval/preset_comparison/README.md">Compare presets on your own audio</a></p>
 <hr><a href="README.html">← All guides</a></main></html>
