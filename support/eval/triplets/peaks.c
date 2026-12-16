@@ -35,7 +35,7 @@ int main(void) {
         break;
       if (ready)
         memcpy(history[frame % 24], f.power, sizeof(history[0]));
-      struct extracted_event_points *p = &stream->ep.eventPoints;
+      Olaf_Event_Points *p = &stream->ep.eventPoints;
       if (ready)
         olaf_ep_extractor_extract_power(&stream->ep, f.power, frame);
       for (int i = retained; i < p->eventPointIndex; i++) {
@@ -52,7 +52,7 @@ int main(void) {
         fwrite(&frame, 4, 1, stdout);
         fwrite(&retained, 4, 1, stdout);
         for (int i = 0; i < retained; i++) {
-          struct eventpoint *e = p->eventPoints + i;
+          Olaf_Event_Point *e = p->eventPoints + i;
           fwrite(&e->timeIndex, 4, 1, stdout);
           fwrite(&e->frequencyBin, 4, 1, stdout);
           fwrite(&e->magnitude, 4, 1, stdout);

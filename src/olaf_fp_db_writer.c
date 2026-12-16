@@ -56,7 +56,7 @@ static void olaf_fp_db_writer_flush(Olaf_FP_DB_Writer * db_writer,bool store){
 }
 
 //A writer is used for either store or delete throughout its lifetime.
-static void olaf_fp_db_writer_append(Olaf_FP_DB_Writer * db_writer,struct extracted_fingerprints * fingerprints,bool store){
+static void olaf_fp_db_writer_append(Olaf_FP_DB_Writer * db_writer,Olaf_Fingerprints * fingerprints,bool store){
 	for(size_t i = 0; i < fingerprints->fingerprintIndex; i++){
 		//Check before each append: a caller's batch may exceed our capacity.
 		if(db_writer->index == OLAF_FP_DB_WRITER_CAPACITY)
@@ -71,11 +71,11 @@ static void olaf_fp_db_writer_append(Olaf_FP_DB_Writer * db_writer,struct extrac
 	fingerprints->fingerprintIndex = 0;
 }
 
-void olaf_fp_db_writer_store(Olaf_FP_DB_Writer * db_writer,struct extracted_fingerprints * fingerprints){
+void olaf_fp_db_writer_store(Olaf_FP_DB_Writer * db_writer,Olaf_Fingerprints * fingerprints){
 	olaf_fp_db_writer_append(db_writer,fingerprints,true);
 }
 
-void olaf_fp_db_writer_delete(Olaf_FP_DB_Writer * db_writer,struct extracted_fingerprints * fingerprints){
+void olaf_fp_db_writer_delete(Olaf_FP_DB_Writer * db_writer,Olaf_Fingerprints * fingerprints){
 	olaf_fp_db_writer_append(db_writer,fingerprints,false);
 }
 

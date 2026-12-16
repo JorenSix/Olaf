@@ -17,21 +17,21 @@ void timed_max(const float *power,size_t n,float *out) {
     frequency+=seconds()-start;
 }
 
-struct extracted_event_points *timed_detect(Olaf_EP_Extractor *ep,const float *power,int frame) {
+Olaf_Event_Points *timed_detect(Olaf_EP_Extractor *ep,const float *power,int frame) {
     double start=seconds();
-    struct extracted_event_points *r=olaf_ep_extractor_extract_power(ep,power,frame);
+    Olaf_Event_Points *r=olaf_ep_extractor_extract_power(ep,power,frame);
     detection+=seconds()-start;
     return r;
 }
 
-struct extracted_fingerprints *timed_combine(Olaf_FP_Extractor *fp,struct extracted_event_points *ep,int frame) {
+Olaf_Fingerprints *timed_combine(Olaf_FP_Extractor *fp,Olaf_Event_Points *ep,int frame) {
     double start=seconds();
-    struct extracted_fingerprints *r=olaf_fp_extractor_extract(fp,ep,frame);
+    Olaf_Fingerprints *r=olaf_fp_extractor_extract(fp,ep,frame);
     combination+=seconds()-start;
     return r;
 }
 
-uint64_t timed_hash(struct fingerprint f) {
+uint64_t timed_hash(Olaf_Fingerprint f) {
     double start=seconds();
     uint64_t hash=olaf_fp_extractor_hash(f);
     hashing+=seconds()-start;

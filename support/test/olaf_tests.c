@@ -83,7 +83,7 @@ void olaf_db_tests(void){
 	Olaf_Config *config = olaf_config_test();
 	db = olaf_db_new(config->dbFolder,false);
 
-	Olaf_Resource_Meta_data d;
+	Olaf_Resource_Metadata d;
 	d.duration = 415.153f;
 	strcpy(d.path,"/home/user/music/t.mp3");
 	d.fingerprints = 3645;
@@ -91,7 +91,7 @@ void olaf_db_tests(void){
 	uint32_t key = 100;
 
 	olaf_db_store_meta_data(db,&key,&d);
-	Olaf_Resource_Meta_data e;
+	Olaf_Resource_Metadata e;
 	key = 102;
 	assert(! olaf_db_has_meta_data(db,&key));
 	olaf_db_find_meta_data(db,&key,&e);

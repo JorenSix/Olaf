@@ -8,6 +8,8 @@ and the README in the target you are changing. Run commands from the repository 
 - Keep the shared core in `src/` portable C11 and memory-efficient on 32-bit devices.
   Use per-instance state, explicit ownership and paired `_new` / `_destroy` calls.
   Keep file-level parallelism in Zig. Document public C interfaces with Doxygen.
+- Name first-party C structures `Olaf_Concept` or `Olaf_Subsystem_Concept`, including
+  private helpers. Keep private structures out of the public Doxygen index.
 - The desktop CLI lives in `targets/cli/`. See [runtime selection](docs/source/configuration.md).
   `olaf_cli_config.zig` resolves presets and overrides. `olaf_cli_core.zig` maps C settings.
   `olaf_cli_session.zig` checks extraction profiles and dispatches to the C pipelines.

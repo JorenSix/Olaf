@@ -49,7 +49,7 @@ static void finite_and_live(Olaf_Config c){
                 ++peaks;
             } else {
                 assert(!r.count && r.closed && b.fingerprint_count == 1);
-                const struct fingerprint *f = b.fingerprints;
+                const Olaf_Fingerprint *f = b.fingerprints;
                 assert(f->timeIndex1 == 11 && f->timeIndex2 == 29 && f->timeIndex3 == 29);
                 assert(f->frequencyBin1 == 20 && f->frequencyBin2 == 50 && f->frequencyBin3 == 50);
                 ++batches;
@@ -116,7 +116,7 @@ static void triplets(Olaf_Config c){
         assert(olaf_features_next(s, &b) == OLAF_READY && !b.peak_count);
         assert(b.fingerprint_count == (query ? 4 : 2));
         for (size_t i = 0; i < b.fingerprint_count; ++i) {
-            struct fingerprint f = b.fingerprints[i];
+            Olaf_Fingerprint f = b.fingerprints[i];
             assert(f.timeIndex1 == 1 && f.timeIndex2 == 11 && f.timeIndex3 == 21);
             assert(f.frequencyBin1 == 10 && f.frequencyBin2 == 50 && f.frequencyBin3 == 100+(int)i);
         }

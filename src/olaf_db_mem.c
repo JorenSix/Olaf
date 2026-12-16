@@ -202,7 +202,7 @@ void olaf_db_print_stats(Olaf_DB * olaf_db, bool include_files){
 //olaf_db_string_hash and olaf_db_identifier_id are implemented in
 //olaf_db_id.c, shared with the other database implementations
 
-void olaf_db_store_meta_data(Olaf_DB * olaf_db, uint32_t * key, Olaf_Resource_Meta_data * value){
+void olaf_db_store_meta_data(Olaf_DB * olaf_db, uint32_t * key, Olaf_Resource_Metadata * value){
 
 	//adds additional fields to the 'database' header file
 	printf("\n/** The length of the fingerprint array */\n");
@@ -221,7 +221,7 @@ void olaf_db_store_meta_data(Olaf_DB * olaf_db, uint32_t * key, Olaf_Resource_Me
 }
 
 //search for meta data
-void olaf_db_find_meta_data(Olaf_DB * olaf_db, uint32_t * key, Olaf_Resource_Meta_data * value){
+void olaf_db_find_meta_data(Olaf_DB * olaf_db, uint32_t * key, Olaf_Resource_Metadata * value){
 	(void)(olaf_db);
 	if(*key == olaf_db_mem_audio_id){
 		value->duration = (float) olaf_db_mem_audio_duration;

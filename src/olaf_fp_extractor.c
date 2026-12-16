@@ -47,7 +47,7 @@ Olaf_FP_Extractor * olaf_fp_extractor_new(Olaf_Config * config){
 	
 	fp_extractor->config = config;
 
-	fp_extractor->fingerprints.fingerprints = (struct fingerprint *) calloc(config->maxFingerprints , sizeof(struct fingerprint));
+	fp_extractor->fingerprints.fingerprints = (Olaf_Fingerprint *) calloc(config->maxFingerprints , sizeof(Olaf_Fingerprint));
 
 	if(fp_extractor->fingerprints.fingerprints == NULL){
 		free(fp_extractor);
@@ -73,8 +73,8 @@ void olaf_fp_extractor_destroy(Olaf_FP_Extractor * fp_extractor){
 }
 
 int olaf_ep_compare_event_points (const void * a, const void * b) {
-	struct eventpoint aPoint = *(struct eventpoint*) a;
-	struct eventpoint bPoint = *(struct eventpoint*) b;
+	Olaf_Event_Point aPoint = *(Olaf_Event_Point*) a;
+	Olaf_Event_Point bPoint = *(Olaf_Event_Point*) b;
 	if(aPoint.usages < 0 || bPoint.usages < 0)
 		return (aPoint.usages < 0) - (bPoint.usages < 0);
 	return (aPoint.timeIndex > bPoint.timeIndex) - (aPoint.timeIndex < bPoint.timeIndex);
@@ -114,7 +114,7 @@ size_t olaf_fp_extractor_total(Olaf_FP_Extractor * fp_extractor){
  * Pairs repeat B as C. Gabor geometry shares the coarse packing, supplies
  * zero magnitudes and clears the FFT-only refinement bit at its call site.
  */
-uint64_t olaf_fp_extractor_hash(struct fingerprint f){
+uint64_t olaf_fp_extractor_hash(Olaf_Fingerprint f){
     const int a = f.frequencyBin1, b = f.frequencyBin2, c = f.frequencyBin3;
     const int ab = abs(b - a), bc = abs(c - b);
     const int first = f.timeIndex2 - f.timeIndex1;
@@ -168,7 +168,7 @@ uint64_t olaf_fp_extractor_hash(struct fingerprint f){
     return key;
 }
 
-void olaf_fp_extractor_print(struct fingerprint f){
+void olaf_fp_extractor_print(Olaf_Fingerprint f){
 	fprintf(stderr,"FP hash: %" PRIu64 " \n", olaf_fp_extractor_hash(f));
 	fprintf(stderr,"\tt1: %d, f1: %d, m1: %.3f\n", f.timeIndex1,f.frequencyBin1,f.magnitude1);
 	fprintf(stderr,"\tt2: %d, f2: %d, m2: %.3f\n", f.timeIndex2,f.frequencyBin2,f.magnitude2);
@@ -177,23 +177,23 @@ void olaf_fp_extractor_print(struct fingerprint f){
 
 // Within one anchor the first magnitude is constant. Rank the two targets
 // by their product, keeping the winners in the existing output buffer.
-static void extract_triplets(Olaf_FP_Extractor *fp, struct extracted_event_points *points, int frame){
+static void extract_triplets(Olaf_FP_Extractor *fp, Olaf_Event_Points *points, int frame){
     const Olaf_Config *c = fp->config;
-    struct extracted_fingerprints *out = &fp->fingerprints;
-    const struct eventpoint *events = points->eventPoints;
+    Olaf_Fingerprints *out = &fp->fingerprints;
+    const Olaf_Event_Point *events = points->eventPoints;
     for (int i = 0; i < points->eventPointIndex; ++i) {
-        const struct eventpoint *a = &events[i];
+        const Olaf_Event_Point *a = &events[i];
         if (a->timeIndex > frame - c->maxTimeDistance) break;
         const size_t start = out->fingerprintIndex;
         for (int j = i + 1; j < points->eventPointIndex; ++j) {
-            const struct eventpoint *b = &events[j];
+            const Olaf_Event_Point *b = &events[j];
             const int dt = b->timeIndex - a->timeIndex;
             if (dt > c->maxTimeDistance) break;
             const int df = abs(b->frequencyBin - a->frequencyBin);
             if (dt < c->minTimeDistance || df < c->minFreqDistance || df > c->maxFreqDistance) continue;
 
             for (int k = j + 1; k < points->eventPointIndex; ++k) {
-                const struct eventpoint *d = &events[k];
+                const Olaf_Event_Point *d = &events[k];
                 const int dt2 = d->timeIndex - b->timeIndex;
                 if (dt2 > c->maxTimeDistance) break;
                 const int df2 = abs(d->frequencyBin - b->frequencyBin);
@@ -212,7 +212,7 @@ static void extract_triplets(Olaf_FP_Extractor *fp, struct extracted_event_point
                     size_t weakest = start;
                     float low = INFINITY;
                     for (size_t n = start; n < slot; ++n) {
-                        const struct fingerprint *f = &out->fingerprints[n];
+                        const Olaf_Fingerprint *f = &out->fingerprints[n];
                         float score = f->magnitude2 * f->magnitude3;
                         if (score < low) {
                             weakest = n;
@@ -222,7 +222,7 @@ static void extract_triplets(Olaf_FP_Extractor *fp, struct extracted_event_point
                     if (b->magnitude * d->magnitude <= low) continue;
                     slot = weakest;
                 }
-                out->fingerprints[slot] = (struct fingerprint){
+                out->fingerprints[slot] = (Olaf_Fingerprint){
                     a->frequencyBin, a->timeIndex, a->magnitude,
                     b->frequencyBin, b->timeIndex, b->magnitude,
                     d->frequencyBin, d->timeIndex, d->magnitude
@@ -235,7 +235,7 @@ static void extract_triplets(Olaf_FP_Extractor *fp, struct extracted_event_point
     }
 }
 
-struct extracted_fingerprints * olaf_fp_extractor_extract_two(Olaf_FP_Extractor * fp_extractor,struct extracted_event_points * eventPoints,int audioBlockIndex){
+Olaf_Fingerprints * olaf_fp_extractor_extract_two(Olaf_FP_Extractor * fp_extractor,Olaf_Event_Points * eventPoints,int audioBlockIndex){
 		
 	for(int i = 0; i < eventPoints->eventPointIndex ; i++){
 
@@ -329,7 +329,7 @@ struct extracted_fingerprints * olaf_fp_extractor_extract_two(Olaf_FP_Extractor 
 	return &fp_extractor->fingerprints;
 }
 
-struct extracted_fingerprints * olaf_fp_extractor_extract(Olaf_FP_Extractor * fp_extractor,struct extracted_event_points * eventPoints,int audioBlockIndex){
+Olaf_Fingerprints * olaf_fp_extractor_extract(Olaf_FP_Extractor * fp_extractor,Olaf_Event_Points * eventPoints,int audioBlockIndex){
 	
 	if(fp_extractor->verbose){
 		fprintf(stderr,"Combining event points into fingerprints: \n");
@@ -352,7 +352,7 @@ struct extracted_fingerprints * olaf_fp_extractor_extract(Olaf_FP_Extractor * fp
 	if(eventPoints->eventPointIndex == 0) return &fp_extractor->fingerprints;
 	int cutoffTime = eventPoints->eventPoints[eventPoints->eventPointIndex-1].timeIndex - fp_extractor->config->maxTimeDistance;
 	int maxEventPointUsages = fp_extractor->config->maxEventPointUsages;
-	struct eventpoint *points = eventPoints->eventPoints;
+	Olaf_Event_Point *points = eventPoints->eventPoints;
 	int retained = 0;
 #if defined(__GLIBC__)
 	// glibc's stable merge sort can allocate scratch space. The input is
@@ -367,7 +367,7 @@ struct extracted_fingerprints * olaf_fp_extractor_extract(Olaf_FP_Extractor * fp
 	for(int i = 0; i < fp_extractor->config->maxEventPoints; ++i){
 		if(i >= eventPoints->eventPointIndex || points[i].timeIndex <= cutoffTime ||
 		   points[i].usages == maxEventPointUsages)
-			points[i] = (struct eventpoint){0, 0, 0, -1};
+			points[i] = (Olaf_Event_Point){0, 0, 0, -1};
 		else
 			++retained;
 	}

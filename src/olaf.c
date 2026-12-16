@@ -67,7 +67,7 @@ int olaf_has(int argc, const char* argv[]){
 		const char* orig_path = argv[arg_index];
 		uint32_t audio_id = olaf_db_identifier_id(orig_path,strlen(orig_path));
 		if(olaf_db_has_meta_data(db,&audio_id)){
-			Olaf_Resource_Meta_data e;
+			Olaf_Resource_Metadata e;
 			olaf_db_find_meta_data(db,&audio_id,&e);
 			printf("%s;%u;%.3f;%ld\n",orig_path,audio_id,e.duration,e.fingerprints);
 		}else{

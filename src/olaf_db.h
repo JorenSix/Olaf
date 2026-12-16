@@ -122,7 +122,7 @@
 	 * @param key The audio identifier.
 	 * @param value The meta-data with information on the audio.
 	 */
-	void olaf_db_store_meta_data(Olaf_DB * db, uint32_t * key, Olaf_Resource_Meta_data * value);
+	void olaf_db_store_meta_data(Olaf_DB * db, uint32_t * key, Olaf_Resource_Metadata * value);
 
 	/**
 	 * Search meta-data.
@@ -130,7 +130,7 @@
 	 * @param key The audio identifier.
 	 * @param value Where to store meta-data information on the audio.
 	 */
-	void olaf_db_find_meta_data(Olaf_DB * db , uint32_t * key, Olaf_Resource_Meta_data * value);
+	void olaf_db_find_meta_data(Olaf_DB * db , uint32_t * key, Olaf_Resource_Metadata * value);
 
 	/**
 	 * Delete meta-data.

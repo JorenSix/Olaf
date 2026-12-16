@@ -17,7 +17,7 @@
 
 bool olaf_gabor_available(void) { return true; }
 
-struct Sink {
+struct Olaf_Gabor_Sink {
     int mode;
     uint32_t id;
     Olaf_DB *db;
@@ -27,7 +27,7 @@ struct Sink {
 };
 
 static bool emit(void *ctx,uint64_t key,uint32_t frame) {
-    struct Sink *s=ctx;
+    struct Olaf_Gabor_Sink *s=ctx;
     s->stats->fingerprints++;
     if (s->alignment) return olaf_alignment_add(s->alignment,key,frame);
     if (s->cache) return fprintf(s->cache,"%" PRIu64 ", %" PRIu32 "\n",key,frame)>0;
@@ -40,20 +40,19 @@ static bool emit(void *ctx,uint64_t key,uint32_t frame) {
 /* Keep at most maxResults records between reports. For live streams this
  * represents the preceding report. For files it holds the best verified
  * window per recording, preserving early matches on long queries. */
-typedef struct Olaf_Alignment_Result Result;
-struct Reports {
-    Result *window, *kept;
+struct Olaf_Gabor_Reports {
+    struct Olaf_Alignment_Result *window, *kept;
     size_t count;
 };
 
-static bool better(Result x,Result y) {
+static bool better(struct Olaf_Alignment_Result x,struct Olaf_Alignment_Result y) {
     if (x.score!=y.score) return x.score>y.score;
     if (x.count!=y.count) return x.count>y.count;
     return x.id<y.id;
 }
 
-static void remember(struct Reports *reports,size_t cap,Result x) {
-    Result *v=reports->kept;
+static void remember(struct Olaf_Gabor_Reports *reports,size_t cap,struct Olaf_Alignment_Result x) {
+    struct Olaf_Alignment_Result *v=reports->kept;
     for (size_t i=0;i<reports->count;i++) {
         if (v[i].id!=x.id) continue;
         if (!better(x,v[i])) return;
@@ -72,9 +71,9 @@ static void remember(struct Reports *reports,size_t cap,Result x) {
 
 /* Compare predictions at a common local time. Direct offset comparisons
  * amplify tiny slope changes as a live session gets longer. */
-static bool continuing(const struct Reports *reports,Result current,double step) {
+static bool continuing(const struct Olaf_Gabor_Reports *reports,struct Olaf_Alignment_Result current,double step) {
     for (size_t i=0;i<reports->count;i++) {
-        Result prior=reports->kept[i];
+        struct Olaf_Alignment_Result prior=reports->kept[i];
         if (prior.id!=current.id || prior.query_stop<current.query_start) continue;
         if (prior.query_stop==current.query_stop) return true;
         double drift=prior.offset-current.offset+
@@ -85,16 +84,16 @@ static bool continuing(const struct Reports *reports,Result current,double step)
     return false;
 }
 
-static void deliver(struct Sink *s,Result *r,Olaf_Gabor_Callback cb,double step) {
-    Olaf_Resource_Meta_data meta={0};
+static void deliver(struct Olaf_Gabor_Sink *s,struct Olaf_Alignment_Result *r,Olaf_Gabor_Callback cb,double step) {
+    Olaf_Resource_Metadata meta={0};
     olaf_db_find_meta_data(s->db,&r->id,&meta);
     cb(r,meta.path,step);
 }
 
-static bool report(struct Sink *s,const Olaf_Gabor_Config *g,const Olaf_Config *c,
-                   Olaf_Gabor_Callback cb,struct Reports *reports,bool live,
+static bool report(struct Olaf_Gabor_Sink *s,const Olaf_Gabor_Config *g,const Olaf_Config *c,
+                   Olaf_Gabor_Callback cb,struct Olaf_Gabor_Reports *reports,bool live,
                    int64_t frame,bool final) {
-    Result *r=reports->window;
+    struct Olaf_Alignment_Result *r=reports->window;
     const double step=(double)c->audioStepSize/c->audioSampleRate;
     size_t n=olaf_alignment_results_timed(s->alignment,r,c->maxResults,step,c->minMatchCount);
     if (n==SIZE_MAX) return false;
@@ -131,13 +130,13 @@ bool olaf_gabor_run(const Olaf_Gabor_Config *g,const Olaf_Config *c,int mode,
     if (!in && !c->pcmRead) return false;
     clock_t start=clock();
     *stats=(Olaf_Gabor_Stats){0};
-    struct Sink s={mode,olaf_db_identifier_id(id,strlen(id)),db,cache,NULL,stats};
+    struct Olaf_Gabor_Sink s={mode,olaf_db_identifier_id(id,strlen(id)),db,cache,NULL,stats};
     Olaf_Spectral_Config sc={true,false,c->audioSampleRate,c->audioStepSize,
                              g->bands,g->low,g->high,g->reference};
     Olaf_Spectral_Frontend *front=olaf_spectral_frontend_new(&sc);
     Olaf_Log_Peaks *peaks=NULL;
     Olaf_Geometry *geometry=NULL;
-    struct Reports reports={0};
+    struct Olaf_Gabor_Reports reports={0};
     bool ok=false;
     if (!front || olaf_spectral_frontend_bin_count(front)>512) goto done;
     peaks=olaf_log_peaks_new(olaf_spectral_frontend_bin_count(front),
@@ -146,8 +145,8 @@ bool olaf_gabor_run(const Olaf_Gabor_Config *g,const Olaf_Config *c,int mode,
     if (mode==OLAF_RUNNER_MODE_QUERY) {
         s.alignment=olaf_alignment_new(db,g->strategy,g->bands,c->searchRange);
         if (g->lookup!=OLAF_LOOKUP_BROAD && !olaf_alignment_set_lookup(s.alignment,g->lookup)) goto done;
-        reports.window=calloc(c->maxResults,sizeof(Result));
-        reports.kept=calloc(c->maxResults,sizeof(Result));
+        reports.window=calloc(c->maxResults,sizeof(struct Olaf_Alignment_Result));
+        reports.kept=calloc(c->maxResults,sizeof(struct Olaf_Alignment_Result));
         if (!s.alignment || !reports.window || !reports.kept || !c->maxResults) goto done;
     }
     int limit=s.alignment ? g->query_triplets : g->index_triplets;
@@ -193,7 +192,7 @@ bool olaf_gabor_run(const Olaf_Gabor_Config *g,const Olaf_Config *c,int mode,
     else {
         if (mode==OLAF_RUNNER_MODE_DELETE) olaf_db_delete_meta_data(db,&s.id);
         else {
-            Olaf_Resource_Meta_data data={0};
+            Olaf_Resource_Metadata data={0};
             snprintf(data.path,sizeof(data.path),"%s",id);
             data.duration=stats->duration;
             data.fingerprints=stats->fingerprints;

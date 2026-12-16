@@ -49,7 +49,7 @@ bool olaf_triplet_decode(uint64_t key, struct Olaf_Triplet *t) {
 }
 
 /** A pending log-frequency peak: hop, band and power. */
-struct Peak { uint32_t time; int bin; float power; };
+struct Olaf_Geometry_Peak { uint32_t time; int bin; float power; };
 /** Per-stream state that combines pending peaks into pair or triplet keys. */
 struct Olaf_Geometry {
     int strategy, bands, n, fanout;
@@ -59,7 +59,7 @@ struct Olaf_Geometry {
     Olaf_Geometry_Points observe;
 #endif
     void *ctx;
-    struct Peak peaks[MAX_PEAKS];
+    struct Olaf_Geometry_Peak peaks[MAX_PEAKS];
 };
 
 static bool valid_strategy(int strategy, int bands) {
@@ -94,7 +94,7 @@ Olaf_Geometry *olaf_geometry_query_new(int bands, int fanout, Olaf_Geometry_Emit
 /** A candidate fingerprint key and its rank among an anchor's combinations.
  * Rank by relative power, favoring stable temporal baselines. Equal ranks
  * retain the deterministic input order. Each key gets a single vote. */
-struct Choice {
+struct Olaf_Geometry_Candidate {
     double rank;
     uint64_t key;
 #ifdef OLAF_INSPECTOR
@@ -112,12 +112,12 @@ void olaf_geometry_observe(Olaf_Geometry *g, Olaf_Geometry_Points callback) {
 #define CHOICE_MEMBERS(middle, end)
 #endif
 
-static void offer(struct Choice *top, int limit, struct Choice candidate) {
+static void offer(struct Olaf_Geometry_Candidate *top, int limit, struct Olaf_Geometry_Candidate candidate) {
     for (int i = 0; i < limit; ++i) {
         if (top[i].key != candidate.key) continue;
         if (top[i].rank >= candidate.rank) return;
         memmove(top+i,top+i+1,(limit-i-1)*sizeof(*top));
-        top[limit-1] = (struct Choice){0};
+        top[limit-1] = (struct Olaf_Geometry_Candidate){0};
         break;
     }
     for (int i = 0; i < limit; ++i) {
@@ -130,22 +130,22 @@ static void offer(struct Choice *top, int limit, struct Choice candidate) {
 }
 
 static bool consume_anchor(Olaf_Geometry *g) {
-    const struct Peak a = g->peaks[0];
-    struct Choice top[MAX_FANOUT] = {0};
+    const struct Olaf_Geometry_Peak a = g->peaks[0];
+    struct Olaf_Geometry_Candidate top[MAX_FANOUT] = {0};
     const bool invariant = g->strategy == OLAF_GEOMETRY_INVARIANT;
     const int gap = invariant ? 4 : 2;
     for (int i = 1; i < g->n; ++i) {
-        struct Peak b = g->peaks[i];
+        struct Olaf_Geometry_Peak b = g->peaks[i];
         int ab = (int)(b.time-a.time), df = b.bin-a.bin;
         if (ab < gap || !df || abs(df) > g->bands) continue;
         if (g->strategy == OLAF_GEOMETRY_PAIR) {
             if (ab > 33) break;
             uint64_t key = ((uint64_t)a.bin << 20) | ((uint64_t)(df+512) << 10) | (uint64_t)ab;
-            offer(top,g->fanout,(struct Choice){b.power,key CHOICE_MEMBERS(i,0)});
+            offer(top,g->fanout,(struct Olaf_Geometry_Candidate){b.power,key CHOICE_MEMBERS(i,0)});
             continue;
         }
         for (int j = i+1; j < g->n; ++j) {
-            struct Peak c = g->peaks[j];
+            struct Olaf_Geometry_Peak c = g->peaks[j];
             int ac = (int)(c.time-a.time), bc = ac-ab;
             if (bc < gap || b.bin == c.bin || abs(c.bin-b.bin) > g->bands) continue;
             uint64_t key;
@@ -156,19 +156,19 @@ static bool consume_anchor(Olaf_Geometry *g) {
             } else {
                 if (ab > 33 || bc > 33 || ac > 63 || abs(df)>255 || abs(c.bin-b.bin)>255) continue;
                 /* The legacy encoder only uses relative times. */
-                struct fingerprint f = {.frequencyBin1=a.bin,.frequencyBin2=b.bin,
+                Olaf_Fingerprint f = {.frequencyBin1=a.bin,.frequencyBin2=b.bin,
                     .frequencyBin3=c.bin,.timeIndex2=ab,.timeIndex3=ac};
                 /* Bit 11 refines linear FFT gaps only. Preserve log-bin keys. */
                 key = olaf_fp_extractor_hash(f) & ~(UINT64_C(1) << 11);
             }
-            offer(top,g->fanout,(struct Choice){(double)b.power*c.power*ac,key CHOICE_MEMBERS(i,j)});
+            offer(top,g->fanout,(struct Olaf_Geometry_Candidate){(double)b.power*c.power*ac,key CHOICE_MEMBERS(i,j)});
         }
     }
     for (int i = 0; i < g->fanout && top[i].rank; ++i) {
         if (!g->emit(g->ctx,top[i].key,a.time)) return false;
 #ifdef OLAF_INSPECTOR
         if (g->observe) {
-            struct Peak b = g->peaks[top[i].middle], c = g->peaks[top[i].end];
+            struct Olaf_Geometry_Peak b = g->peaks[top[i].middle], c = g->peaks[top[i].end];
             struct Olaf_Geometry_Point points[] = {{a.time,a.bin},{b.time,b.bin},{c.time,c.bin}};
             g->observe(g->ctx,top[i].key,points,top[i].end ? 3 : 2);
         }
@@ -190,7 +190,7 @@ bool olaf_geometry_peak(void *ctx, int64_t frame, int bin, float power) {
         if (g->peaks[i].bin == bin) return true;
     }
     if (g->n == MAX_PEAKS) return false;
-    g->peaks[g->n++] = (struct Peak){(uint32_t)frame,bin,power};
+    g->peaks[g->n++] = (struct Olaf_Geometry_Peak){(uint32_t)frame,bin,power};
     return true;
 }
 
@@ -206,7 +206,7 @@ void olaf_geometry_destroy(Olaf_Geometry *g) { free(g); }
 /** One query-reference correspondence in the bounded alignment history.
  * Keep the two non-anchor time differences so verification checks all three
  * points after fitting. */
-struct Hit {
+struct Olaf_Alignment_Hit {
     uint32_t id,q,r;
     int16_t k[3], qm,rm,qs,rs;
 #ifdef OLAF_INSPECTOR
@@ -227,7 +227,7 @@ struct Olaf_Alignment {
     uint32_t anchors[HISTORY];
     struct Olaf_Alignment_Stats stats;
     struct Olaf_DB_Hit bucket[MAX_BUCKET];
-    struct Hit history[MAX_HITS];
+    struct Olaf_Alignment_Hit history[MAX_HITS];
 };
 
 Olaf_Alignment *olaf_alignment_new(Olaf_DB *db,int strategy,int bands,int range) {
@@ -246,19 +246,19 @@ Olaf_Alignment *olaf_alignment_new(Olaf_DB *db,int strategy,int bands,int range)
  * repeats a recording and approximate offset across distinct anchor frames.
  * Two staggered 32-hop cells avoid hard boundaries. Hash collisions only
  * retain extra candidates, never count as verification evidence. */
-static size_t vote_cell(const struct Hit *h, unsigned stagger) {
+static size_t vote_cell(const struct Olaf_Alignment_Hit *h, unsigned stagger) {
     uint32_t offset = h->r - h->q + stagger;
     return ((h->id * 2654435761u) ^ ((offset >> 5) * 2246822519u)) >> 14;
 }
 
 static void compact_history(Olaf_Alignment *a) {
-    struct Cell { uint16_t last, count; };
-    struct Cell *cells=calloc(1u<<18,sizeof(*cells));
+    struct Olaf_Alignment_Cell { uint16_t last, count; };
+    struct Olaf_Alignment_Cell *cells=calloc(1u<<18,sizeof(*cells));
     if (!cells) return; /* fall back to rolling eviction */
     for (size_t i=0;i<a->size;i++) {
-        const struct Hit *h=&a->history[(a->start+i)%MAX_HITS];
+        const struct Olaf_Alignment_Hit *h=&a->history[(a->start+i)%MAX_HITS];
         for (unsigned shift=0;shift<=16;shift+=16) {
-            struct Cell *c=cells+vote_cell(h,shift);
+            struct Olaf_Alignment_Cell *c=cells+vote_cell(h,shift);
             if (!c->count || c->last!=(uint16_t)h->q) {
                 c->last=(uint16_t)h->q;
                 c->count++;
@@ -267,7 +267,7 @@ static void compact_history(Olaf_Alignment *a) {
     }
     size_t kept=0;
     for (size_t i=0;i<a->size;i++) {
-        struct Hit h=a->history[(a->start+i)%MAX_HITS];
+        struct Olaf_Alignment_Hit h=a->history[(a->start+i)%MAX_HITS];
         if (cells[vote_cell(&h,0)].count>=6 || cells[vote_cell(&h,16)].count>=6)
             a->history[(a->start+kept++)%MAX_HITS]=h;
     }
@@ -308,7 +308,7 @@ static bool scan(Olaf_Alignment *a, uint32_t frame, uint64_t lo, uint64_t hi,
     a->stats.hits += n;
     for (size_t i=0; i<n; ++i) {
         struct Olaf_DB_Hit item = a->bucket[i];
-        struct Hit h = {.id=(uint32_t)item.value, .q=frame, .r=(uint32_t)(item.value >> 32)};
+        struct Olaf_Alignment_Hit h = {.id=(uint32_t)item.value, .q=frame, .r=(uint32_t)(item.value >> 32)};
 #ifdef OLAF_INSPECTOR
         h.query_fingerprint = a->query_fingerprint;
         h.reference_key = item.key;
@@ -444,7 +444,7 @@ bool olaf_alignment_add_traced(Olaf_Alignment *a, uint64_t key, uint32_t frame,
 #endif
 
 static int order_hits(const void *lhs,const void *rhs) {
-    const struct Hit *a=lhs,*b=rhs;
+    const struct Olaf_Alignment_Hit *a=lhs,*b=rhs;
     if (a->id != b->id) return a->id < b->id ? -1 : 1;
     if (a->q != b->q) return a->q < b->q ? -1 : 1;
     if (a->r != b->r) return a->r < b->r ? -1 : 1;
@@ -463,30 +463,30 @@ static int order_hits(const void *lhs,const void *rhs) {
 }
 
 /** A fitted alignment: time factor a, offset b and pitch shift k. */
-struct Model { double a,b,k; };
-/** Hits that agree with a Model: count, first and last query hop, and error. */
-struct Support {
+struct Olaf_Alignment_Model { double a,b,k; };
+/** Hits that agree with an alignment model: count, first and last query hop, and error. */
+struct Olaf_Alignment_Support {
     size_t n;
     uint32_t first,last;
     double error;
 };
-static double pitch(const struct Hit *h) {
+static double pitch(const struct Olaf_Alignment_Hit *h) {
     return (h->k[0]+h->k[1]+h->k[2])/3.0;
 }
 
 /* Among repeated votes at a query frame, use the best compatible one.
  * Require strictly increasing reference positions for independent support. */
-static struct Support verify(const struct Hit *hits,size_t n, struct Model m,
-                             const struct Hit **chosen) {
-    struct Support s = {0};
+static struct Olaf_Alignment_Support verify(const struct Olaf_Alignment_Hit *hits,size_t n, struct Olaf_Alignment_Model m,
+                             const struct Olaf_Alignment_Hit **chosen) {
+    struct Olaf_Alignment_Support s = {0};
     uint32_t prev = 0;
     for (size_t i=0; i<n;) {
-        const struct Hit *pick = NULL;
+        const struct Olaf_Alignment_Hit *pick = NULL;
         double best = HUGE_VAL;
         uint32_t q = hits[i].q;
         double prediction = m.a*q+m.b;
         do {
-            const struct Hit *h = hits+i++;
+            const struct Olaf_Alignment_Hit *h = hits+i++;
             if (s.n && h->r<=prev) continue;
             double dt = h->r-prediction;
             if (fabs(dt)>4 || fabs(dt+h->rm-m.a*h->qm)>5 || fabs(dt+h->rs-m.a*h->qs)>5)
@@ -511,22 +511,22 @@ static struct Support verify(const struct Hit *hits,size_t n, struct Model m,
 bool olaf_alignment_evidence(const Olaf_Alignment *a, const struct Olaf_Alignment_Result *r,
                              Olaf_Alignment_Evidence emit, void *ctx) {
     if (!a->size) return true;
-    struct Hit *hits = malloc(a->size * sizeof(*hits));
+    struct Olaf_Alignment_Hit *hits = malloc(a->size * sizeof(*hits));
     if (!hits) return false;
     size_t n = 0;
     for (size_t i = 0; i < a->size; ++i) {
-        const struct Hit *hit = &a->history[(a->start+i)%MAX_HITS];
+        const struct Olaf_Alignment_Hit *hit = &a->history[(a->start+i)%MAX_HITS];
         if (hit->id == r->id) hits[n++] = *hit;
     }
     qsort(hits,n,sizeof(*hits),order_hits);
     /* Pitch hypotheses are differences of integer bins averaged over three
      * peaks, or the midpoint of two such values. Undo exp2 rounding. */
     double k = round(6*log2(r->pitch_factor)*a->bands)/6;
-    struct Model model = {r->time_factor,r->offset,k};
-    const struct Hit *chosen[HISTORY];
-    struct Support support = verify(hits,n,model,chosen);
+    struct Olaf_Alignment_Model model = {r->time_factor,r->offset,k};
+    const struct Olaf_Alignment_Hit *chosen[HISTORY];
+    struct Olaf_Alignment_Support support = verify(hits,n,model,chosen);
     for (size_t i = 0; i < support.n; ++i) {
-        const struct Hit *hit = chosen[i];
+        const struct Olaf_Alignment_Hit *hit = chosen[i];
         emit(ctx,hit->query_fingerprint,hit->reference_key,hit->r);
     }
     free(hits);
@@ -545,11 +545,11 @@ static double median(double *v,size_t n) {
 
 /* Fit in local coordinates for references near the uint32 limit.
  * Huber weights transition at one hop. */
-static struct Model refine(const struct Hit **chosen,size_t n,struct Model m,bool affine) {
+static struct Olaf_Alignment_Model refine(const struct Olaf_Alignment_Hit **chosen,size_t n,struct Olaf_Alignment_Model m,bool affine) {
     double k[HISTORY], sw=0,sx=0,sy=0,sxx=0,sxy=0;
     double q0=chosen[0]->q,r0=chosen[0]->r;
     for (size_t i=0;i<n;++i) {
-        const struct Hit *h = chosen[i];
+        const struct Olaf_Alignment_Hit *h = chosen[i];
         double x=h->q-q0,y=h->r-r0;
         double residual=fabs(h->r-(m.a*h->q+m.b));
         double w=residual<=1 ? 1 : 1/residual;
@@ -571,22 +571,22 @@ static struct Model refine(const struct Hit **chosen,size_t n,struct Model m,boo
  * An 8-hop cell tolerates the drift from rounding a slope to 1/400 over
  * HISTORY. Hash collisions cancel votes, never combine unrelated cells.
  * Only hypotheses passing full verification can affect the final fit. */
-static void vote_offsets(const struct Hit *v,size_t n,struct Model *model,
-                         struct Support *best) {
-    struct Vote { int64_t cell; uint32_t last; uint16_t generation, count; };
+static void vote_offsets(const struct Olaf_Alignment_Hit *v,size_t n,struct Olaf_Alignment_Model *model,
+                         struct Olaf_Alignment_Support *best) {
+    struct Olaf_Alignment_Vote { int64_t cell; uint32_t last; uint16_t generation, count; };
     enum { SLOTS=4096 };
-    struct Vote votes[SLOTS]={0};
+    struct Olaf_Alignment_Vote votes[SLOTS]={0};
     for (int step=-52;step<=52;step++) {
         const double slope = 1.0+step/400.0;
         const int generation = step+53;
         int maximum = 0;
-        struct Model trial={0};
+        struct Olaf_Alignment_Model trial={0};
         for (size_t i=0;i<n;++i) {
             double offset=v[i].r-slope*v[i].q;
             int64_t cell=(int64_t)floor(offset/8);
-            struct Vote *vote=&votes[((uint64_t)cell*UINT64_C(11400714819323198485))>>52];
+            struct Olaf_Alignment_Vote *vote=&votes[((uint64_t)cell*UINT64_C(11400714819323198485))>>52];
             if (vote->generation!=generation || !vote->count) {
-                *vote=(struct Vote){cell,v[i].q,(uint16_t)generation,1};
+                *vote=(struct Olaf_Alignment_Vote){cell,v[i].q,(uint16_t)generation,1};
             } else if (vote->cell!=cell) {
                 vote->count--;
                 continue;
@@ -596,11 +596,11 @@ static void vote_offsets(const struct Hit *v,size_t n,struct Model *model,
             }
             if (vote->count>maximum) {
                 maximum=vote->count;
-                trial=(struct Model){slope,offset,pitch(v+i)};
+                trial=(struct Olaf_Alignment_Model){slope,offset,pitch(v+i)};
             }
         }
         if (maximum<3) continue;
-        struct Support s=verify(v,n,trial,NULL);
+        struct Olaf_Alignment_Support s=verify(v,n,trial,NULL);
         if (s.n>best->n || (s.n==best->n && s.error<best->error)) {
             *best=s;
             *model=trial;
@@ -608,18 +608,18 @@ static void vote_offsets(const struct Hit *v,size_t n,struct Model *model,
     }
 }
 
-static struct Olaf_Alignment_Result fit(const Olaf_Alignment *a,const struct Hit *v,size_t n) {
+static struct Olaf_Alignment_Result fit(const Olaf_Alignment *a,const struct Olaf_Alignment_Hit *v,size_t n) {
     bool affine = a->strategy == OLAF_GEOMETRY_INVARIANT;
-    struct Model m={1,0,0};
-    struct Support best={0};
+    struct Olaf_Alignment_Model m={1,0,0};
+    struct Olaf_Alignment_Support best={0};
     /* Evenly spaced offset seeds and deterministic pairs spanning the group. */
     size_t seeds = n<MAX_TRIALS ? n : MAX_TRIALS;
     for (size_t i=0;i<seeds;++i) {
-        const struct Hit *h=&v[i*n/seeds];
-        struct Model trial={1,(double)h->r-h->q,pitch(h)};
+        const struct Olaf_Alignment_Hit *h=&v[i*n/seeds];
+        struct Olaf_Alignment_Model trial={1,(double)h->r-h->q,pitch(h)};
         for (int j=0; j<(affine ? 2 : 1); ++j) {
             if (j) {
-                const struct Hit *other= i==0 ? &v[n-1] : &v[((i*97+seeds/2)%seeds)*n/seeds];
+                const struct Olaf_Alignment_Hit *other= i==0 ? &v[n-1] : &v[((i*97+seeds/2)%seeds)*n/seeds];
                 double dt=(double)other->q-h->q;
                 if (fabs(dt)<16 || fabs(pitch(other)-pitch(h))>1.5) continue;
                 trial.a=((double)other->r-h->r)/dt;
@@ -627,7 +627,7 @@ static struct Olaf_Alignment_Result fit(const Olaf_Alignment *a,const struct Hit
                 trial.b=h->r-trial.a*h->q;
                 trial.k=(pitch(h)+pitch(other))/2;
             }
-            struct Support s=verify(v,n,trial,NULL);
+            struct Olaf_Alignment_Support s=verify(v,n,trial,NULL);
             if (s.n>best.n || (s.n==best.n && s.error<best.error)) {
                 best=s;
                 m=trial;
@@ -636,12 +636,12 @@ static struct Olaf_Alignment_Result fit(const Olaf_Alignment *a,const struct Hit
         if (best.n==a->nanchors && !best.error) break;
     }
     if (affine && n>32 && best.n*2<a->nanchors) vote_offsets(v,n,&m,&best);
-    const struct Hit *chosen[HISTORY];
+    const struct Olaf_Alignment_Hit *chosen[HISTORY];
     for (int i=0;i<3;++i) {
-        struct Support s=verify(v,n,m,chosen);
+        struct Olaf_Alignment_Support s=verify(v,n,m,chosen);
         if (!s.n) break;
-        struct Model next=refine(chosen,s.n,m,affine);
-        struct Support updated=verify(v,n,next,NULL);
+        struct Olaf_Alignment_Model next=refine(chosen,s.n,m,affine);
+        struct Olaf_Alignment_Support updated=verify(v,n,next,NULL);
         /* A chance hit at the residual limit can lock a short fragment
          * to a biased slope. Allow refinement to discard one such vote
          * when the remaining anchors gain more than a full gate of error. */
@@ -675,7 +675,7 @@ static bool better(struct Olaf_Alignment_Result a,struct Olaf_Alignment_Result b
 /* Refit a disjoint set of correspondences in the temporary sorted copy.
  * One query anchor can occur in both passages, but its original reference
  * vote cannot support the second fit. Never replace or rerank the winner. */
-static void check_repeat(const Olaf_Alignment *a,struct Hit *v,size_t n,
+static void check_repeat(const Olaf_Alignment *a,struct Olaf_Alignment_Hit *v,size_t n,
                          struct Olaf_Alignment_Result *primary,double step,uint32_t minimum) {
     if (primary->count<minimum || n-primary->count<minimum) return;
     size_t kept=0,anchors=0;
@@ -710,7 +710,7 @@ size_t olaf_alignment_results_timed(Olaf_Alignment *a,struct Olaf_Alignment_Resu
     if (!isfinite(step) || step<=0) return 0;
     if (minimum<3) minimum=3; /* Two anchors alone determine an affine line. */
     if (!a || !out || !cap || !a->size) return 0;
-    struct Hit *v=malloc(a->size*sizeof(*v));
+    struct Olaf_Alignment_Hit *v=malloc(a->size*sizeof(*v));
     if (!v) return SIZE_MAX;
     for (size_t i=0;i<a->size;++i) v[i]=a->history[(a->start+i)%MAX_HITS];
     qsort(v,a->size,sizeof(*v),order_hits);

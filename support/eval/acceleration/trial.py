@@ -32,7 +32,7 @@ def build(root, trial):
         p = src / "olaf_ep_extractor.h"
         p.write_text(
             p.read_text()
-            + "\nstruct extracted_event_points *bench_early_power(Olaf_EP_Extractor *, const float *, int);\n"
+            + "\nOlaf_Event_Points *bench_early_power(Olaf_EP_Extractor *, const float *, int);\n"
         )
         p = src / "early.c"
         p.write_text(

@@ -62,7 +62,7 @@
 	 * @param      olaf_fp_file_writer  The olaf fp file writer state information.
 	 * @param      fingerprints         The fingerprint list to store.
 	 */
-	void olaf_fp_file_writer_write( Olaf_FP_File_Writer * olaf_fp_file_writer, struct extracted_fingerprints * fingerprints);
+	void olaf_fp_file_writer_write( Olaf_FP_File_Writer * olaf_fp_file_writer, Olaf_Fingerprints * fingerprints);
 
 	/**
 	 * @brief      Close the file and free up memory.
@@ -71,6 +71,6 @@
 	 * @param      meta_data           The meta data related to the audio file.
 	 * @param      fp_meta_file        The file to write meta data to.
 	 */
-	void olaf_fp_file_writer_destroy(Olaf_FP_File_Writer * olaf_fp_file_writer, Olaf_Resource_Meta_data * meta_data, FILE * fp_meta_file);
+	void olaf_fp_file_writer_destroy(Olaf_FP_File_Writer * olaf_fp_file_writer, Olaf_Resource_Metadata * meta_data, FILE * fp_meta_file);
 
 #endif //OLAF_FP_FILE_WRITER_H

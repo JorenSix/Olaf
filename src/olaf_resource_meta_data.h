@@ -25,20 +25,14 @@
 	#include <stdbool.h>
 	#include <stdint.h>
 
-    /**
-	 * @struct Olaf_Resource_Meta_data
-	 * @brief A struct containing meta data on indexed audio files
-	 * 
-	 */
-	typedef struct Olaf_Resource_Meta_data Olaf_Resource_Meta_data;
-
-    struct Olaf_Resource_Meta_data{
+    /** Duration, fingerprint count and path of an indexed recording. */
+    typedef struct Olaf_Resource_Metadata {
 		/** Duration of the audio file in seconds. */
 		float duration;
 		/** The number of fingerprints extracted from the audio file. */
 		long fingerprints;
 		/** The path of the audio file, limited to 512 characters! */
 		char path[512];
-	};
+    } Olaf_Resource_Metadata;
 
 #endif // OLAF_RESOURCE_META_DATA_H

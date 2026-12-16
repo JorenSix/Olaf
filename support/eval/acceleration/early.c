@@ -12,7 +12,7 @@ static bool survives(const float *rows, int count, int j, float candidate) {
     return true;
 }
 
-struct extracted_event_points *bench_early_power(
+Olaf_Event_Points *bench_early_power(
     Olaf_EP_Extractor *ep, const float *power, int frame) {
     const Olaf_Config *c=ep->config;
     int rows=c->filterSizeTime;
@@ -42,7 +42,7 @@ struct extracted_event_points *bench_early_power(
                 continue;
             }
             ep->eventPoints.eventPoints[ep->eventPoints.eventPointIndex++]=
-                (struct eventpoint){j,frame-c->halfFilterSizeTime,row[j],0};
+                (Olaf_Event_Point){j,frame-c->halfFilterSizeTime,row[j],0};
         }
     }
     return &ep->eventPoints;

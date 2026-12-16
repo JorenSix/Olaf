@@ -37,7 +37,7 @@ static inline const char * olaf_config_fft_error(const Olaf_Config * c){
 static inline const char * olaf_config_ep_error(const Olaf_Config * c){
 	const char * error = olaf_config_fft_error(c);
 	if(error) return error;
-	OLAF_REQUIRE(c->maxEventPoints > 0 && (size_t)c->maxEventPoints <= SIZE_MAX / sizeof(struct eventpoint), "maxEventPoints must be positive and fit an event point buffer");
+	OLAF_REQUIRE(c->maxEventPoints > 0 && (size_t)c->maxEventPoints <= SIZE_MAX / sizeof(Olaf_Event_Point), "maxEventPoints must be positive and fit an event point buffer");
 	OLAF_REQUIRE(c->eventPointThreshold >= 0 && c->eventPointThreshold < c->maxEventPoints, "eventPointThreshold must be nonnegative and below maxEventPoints");
 	OLAF_REQUIRE(c->filterSizeTime >= 2 && (size_t)c->filterSizeTime <= SIZE_MAX / sizeof(float *) && (size_t)c->filterSizeTime <= SIZE_MAX / sizeof(float), "filterSizeTime must be at least 2 and fit filter buffers");
 	OLAF_REQUIRE(c->halfFilterSizeTime == c->filterSizeTime / 2, "halfFilterSizeTime must equal filterSizeTime / 2");
@@ -51,11 +51,11 @@ static inline const char * olaf_config_ep_error(const Olaf_Config * c){
 
 static inline const char * olaf_config_fp_error(const Olaf_Config * c){
 	OLAF_REQUIRE(c != NULL, "config must not be NULL");
-	OLAF_REQUIRE(c->maxEventPoints > 0 && (size_t)c->maxEventPoints <= SIZE_MAX / sizeof(struct eventpoint), "maxEventPoints must be positive and fit an event point buffer");
+	OLAF_REQUIRE(c->maxEventPoints > 0 && (size_t)c->maxEventPoints <= SIZE_MAX / sizeof(Olaf_Event_Point), "maxEventPoints must be positive and fit an event point buffer");
 	OLAF_REQUIRE(c->numberOfEPsPerFP == 2 || c->numberOfEPsPerFP == 3, "numberOfEPsPerFP must be 2 or 3");
 	OLAF_REQUIRE(c->minTimeDistance >= 1 && c->maxTimeDistance >= c->minTimeDistance, "minTimeDistance must be positive and at most maxTimeDistance");
 	OLAF_REQUIRE(c->minFreqDistance >= 0 && c->maxFreqDistance >= c->minFreqDistance, "minFreqDistance must be nonnegative and at most maxFreqDistance");
-	OLAF_REQUIRE(c->maxFingerprints > 0 && c->maxFingerprints <= SIZE_MAX / sizeof(struct fingerprint), "maxFingerprints must be positive and fit a fingerprint buffer");
+	OLAF_REQUIRE(c->maxFingerprints > 0 && c->maxFingerprints <= SIZE_MAX / sizeof(Olaf_Fingerprint), "maxFingerprints must be positive and fit a fingerprint buffer");
 	OLAF_REQUIRE(c->maxEventPointUsages > 0 && c->maxFingerprints <= (size_t)(INT_MAX - c->maxEventPointUsages), "maxEventPointUsages plus maxFingerprints must fit int");
 	return NULL;
 }

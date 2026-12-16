@@ -35,10 +35,10 @@
 #include "olaf_features_storage.h"
 #include "olaf_fp_matcher.h"
 
-/** @struct Olaf_State
+/** @struct Olaf_Wasm_State
  * @brief Holds the complete processing state for the WASM-based Olaf instance.
  */
-struct Olaf_State{
+struct Olaf_Wasm_State{
 	float * audio; /**< Buffer for incoming audio samples */
 
 	size_t audio_block_index; /**< Index of the current audio block */
@@ -60,7 +60,7 @@ struct Olaf_State{
 //the static keyword ensures that
 //state is maintained between subsequent
 //calls
-static struct Olaf_State state;
+static struct Olaf_Wasm_State state;
 
 /**
  * Match results are reported to JavaScript: this function is imported from
@@ -164,13 +164,13 @@ int olaf_fingerprint_match(float * audio_buffer, size_t audio_buffer_size){
 				// Display the physical center. Hashes retain the legacy time label.
 				int correction = 2 * state.config->halfFilterSizeTime + 1 - state.config->filterSizeTime;
 				for (size_t j = 0; j < batch.peak_count; ++j) {
-					struct eventpoint ep = batch.peaks[j];
+					Olaf_Event_Point ep = batch.peaks[j];
 					olaf_event_point_callback(ep.timeIndex + correction, ep.frequencyBin, ep.magnitude);
 				}
 			}
 			if (status == OLAF_ERROR) return -1;
 			if (batch.fingerprint_count) {
-				struct extracted_fingerprints view = olaf_features_view(&batch);
+				Olaf_Fingerprints view = olaf_features_view(&batch);
 				olaf_fp_matcher_match(state.fp_matcher, &view);
 			}
 

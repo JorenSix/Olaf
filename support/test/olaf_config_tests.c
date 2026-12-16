@@ -133,7 +133,7 @@ static void filters(Olaf_Config base){
 		CHECK(ep != NULL);
 		float spectrum[1024] = {0};
 		for(int block = 0; block < sizes[i] + 3; block++){
-			struct extracted_event_points * points = olaf_ep_extractor_extract(ep, spectrum, block);
+			Olaf_Event_Points * points = olaf_ep_extractor_extract(ep, spectrum, block);
 			CHECK(points->eventPointIndex == 0);
 		}
 		olaf_ep_extractor_destroy(ep);

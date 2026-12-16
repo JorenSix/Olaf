@@ -166,8 +166,8 @@ pub fn constructorError(fallback: anyerror) anyerror {
 }
 
 test "Zig and C configuration safety rules agree" {
-    try std.testing.expectEqual(@as(usize, 4 * @sizeOf(c_int)), @sizeOf(c.struct_eventpoint));
-    try std.testing.expectEqual(@as(usize, 9 * @sizeOf(c_int)), @sizeOf(c.struct_fingerprint));
+    try std.testing.expectEqual(@as(usize, 4 * @sizeOf(c_int)), @sizeOf(c.Olaf_Event_Point));
+    try std.testing.expectEqual(@as(usize, 9 * @sizeOf(c_int)), @sizeOf(c.Olaf_Fingerprint));
     const ptr = c.olaf_config_default() orelse return error.OutOfMemory;
     defer c.olaf_config_destroy(ptr);
     inline for (.{ .{ "audio_block_size", 2048 }, .{ "audio_step_size", 0 }, .{ "bytes_per_audio_sample", 8 }, .{ "max_results", 0 }, .{ "number_of_eps_per_fp", 4 }, .{ "filter_size_time", 1 }, .{ "event_point_threshold", 60 }, .{ "min_frequency_bin", 512 }, .{ "max_frequency_bin", 512 }, .{ "min_frequency_bin", 471 }, .{ "min_time_distance", 34 }, .{ "min_freq_distance", 129 }, .{ "max_event_point_usages", std.math.maxInt(c_int) } }) |pair| {

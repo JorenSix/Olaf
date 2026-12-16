@@ -55,7 +55,7 @@ Olaf_FP_DB_Writer * olaf_fp_db_writer_new(Olaf_DB* db,uint32_t audio_file_identi
 	return db_writer;
 }
 
-void olaf_fp_db_writer_store( Olaf_FP_DB_Writer * db_writer , struct extracted_fingerprints * fingerprints ){
+void olaf_fp_db_writer_store( Olaf_FP_DB_Writer * db_writer , Olaf_Fingerprints * fingerprints ){
 
 	for(size_t i = 0; !db_writer->failed && i < fingerprints->fingerprintIndex; i++){
 		uint64_t hash = olaf_fp_extractor_hash(fingerprints->fingerprints[i]);
@@ -73,7 +73,7 @@ void olaf_fp_db_writer_store( Olaf_FP_DB_Writer * db_writer , struct extracted_f
 	fingerprints->fingerprintIndex = 0;
 }
 
-void olaf_fp_db_writer_delete( Olaf_FP_DB_Writer * db_writer , struct extracted_fingerprints * fingerprints ){
+void olaf_fp_db_writer_delete( Olaf_FP_DB_Writer * db_writer , Olaf_Fingerprints * fingerprints ){
 	//Not supported
 	(void)(db_writer);
 	(void)(fingerprints);

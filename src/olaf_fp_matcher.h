@@ -73,7 +73,7 @@
 	 * @param      olaf_fp_matcher  The olaf fp matcher
 	 * @param      olaf_fps         The fingerprints
 	 */
- 	void olaf_fp_matcher_match(Olaf_FP_Matcher * olaf_fp_matcher, struct extracted_fingerprints * olaf_fps);
+	void olaf_fp_matcher_match(Olaf_FP_Matcher * olaf_fp_matcher, Olaf_Fingerprints * olaf_fps);
 	
 	/**
 	 * @brief      Print a header for the CSV output.

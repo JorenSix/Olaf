@@ -372,18 +372,18 @@ void olaf_db_store_internal(Olaf_DB * olaf_db,uint64_t * keys,uint64_t * values,
 }
 
 //store the meta data 
-void olaf_db_store_meta_data(Olaf_DB * olaf_db, uint32_t * key, Olaf_Resource_Meta_data * value){
+void olaf_db_store_meta_data(Olaf_DB * olaf_db, uint32_t * key, Olaf_Resource_Metadata * value){
 	MDB_val mdb_key, mdb_value;
 
 	mdb_key.mv_size = sizeof(uint32_t);
 	mdb_key.mv_data = key;
 
-	Olaf_Resource_Meta_data r;
+	Olaf_Resource_Metadata r;
 	snprintf(r.path,sizeof(r.path),"%s",value->path);
 	r.duration = value->duration;
 	r.fingerprints = value->fingerprints;
 
-	mdb_value.mv_size = sizeof(Olaf_Resource_Meta_data);
+	mdb_value.mv_size = sizeof(Olaf_Resource_Metadata);
 	mdb_value.mv_data = &r;
 
 	//printf("Storing: %s %f %ld \n" ,value->path, value->duration, value->fingerprints);
@@ -400,9 +400,9 @@ void olaf_db_delete_meta_data(Olaf_DB * olaf_db, uint32_t * key){
 	mdb_key.mv_size = sizeof(uint32_t);
 	mdb_key.mv_data = key;
 
-	Olaf_Resource_Meta_data r;
+	Olaf_Resource_Metadata r;
 	
-	mdb_value.mv_size = sizeof(Olaf_Resource_Meta_data);
+	mdb_value.mv_size = sizeof(Olaf_Resource_Metadata);
 	mdb_value.mv_data = &r;
 
 	pthread_mutex_lock(&olaf_db->shared->snapshots);
@@ -412,21 +412,21 @@ void olaf_db_delete_meta_data(Olaf_DB * olaf_db, uint32_t * key){
 }
 
 //return meta data
-void olaf_db_find_meta_data(Olaf_DB * olaf_db, uint32_t * key, Olaf_Resource_Meta_data * value){
+void olaf_db_find_meta_data(Olaf_DB * olaf_db, uint32_t * key, Olaf_Resource_Metadata * value){
 	MDB_val mdb_key, mdb_value;
 
 	mdb_key.mv_size = sizeof(uint32_t);
 	mdb_key.mv_data = key;
 
-	Olaf_Resource_Meta_data r;
+	Olaf_Resource_Metadata r;
 
-	mdb_value.mv_size = sizeof(Olaf_Resource_Meta_data);
+	mdb_value.mv_size = sizeof(Olaf_Resource_Metadata);
 	mdb_value.mv_data = &r;
 
 	int result = mdb_get(olaf_db->txn, olaf_db->dbi_resource_map, &mdb_key, &mdb_value);
 
 	if(result == 0){
-		r = *((Olaf_Resource_Meta_data *) (mdb_value.mv_data));
+		r = *((Olaf_Resource_Metadata *) (mdb_value.mv_data));
 
 		snprintf(value->path,sizeof(value->path),"%s",r.path);
 		value->duration=r.duration;
@@ -453,9 +453,9 @@ static Olaf_DB_Stats olaf_db_stats_walk(Olaf_DB * olaf_db, bool verbose, bool pr
 	mdb_key.mv_size = sizeof(uint32_t);
 	mdb_key.mv_data = &key;
 
-	Olaf_Resource_Meta_data r;
+	Olaf_Resource_Metadata r;
 
-	mdb_value.mv_size = sizeof(Olaf_Resource_Meta_data);
+	mdb_value.mv_size = sizeof(Olaf_Resource_Metadata);
 	mdb_value.mv_data = &r;
 
 	//Position at first key greater than or equal to specified key.
@@ -471,7 +471,7 @@ static Olaf_DB_Stats olaf_db_stats_walk(Olaf_DB * olaf_db, bool verbose, bool pr
 	//query
 	do {
 		uint32_t keyInt = *((uint32_t *) (mdb_key.mv_data));
-		Olaf_Resource_Meta_data val = *((Olaf_Resource_Meta_data *) (mdb_value.mv_data));
+		Olaf_Resource_Metadata val = *((Olaf_Resource_Metadata *) (mdb_value.mv_data));
 
 		float fps_per_second =  (float) val.fingerprints / val.duration;
 
@@ -518,7 +518,7 @@ bool olaf_db_has_meta_data(Olaf_DB * olaf_db, uint32_t * key){
 	mdb_key.mv_size = sizeof(uint32_t);
 	mdb_key.mv_data = key;
 
-	mdb_value.mv_size = sizeof(Olaf_Resource_Meta_data);
+	mdb_value.mv_size = sizeof(Olaf_Resource_Metadata);
 	mdb_value.mv_data = NULL;
 
 	int result = mdb_get(olaf_db->txn, olaf_db->dbi_resource_map, &mdb_key, &mdb_value);

@@ -29,7 +29,7 @@ static void *watchdog(void *unused){
 static void put(Olaf_DB *db,uint32_t id){
 	uint64_t key = id, value = ((uint64_t) id << 32) | id;
 	olaf_db_store(db,&key,&value,1);
-	Olaf_Resource_Meta_data meta = {0};
+	Olaf_Resource_Metadata meta = {0};
 	snprintf(meta.path,sizeof(meta.path),"record-%u",id);
 	meta.duration = id;
 	meta.fingerprints = 1;
@@ -43,7 +43,7 @@ static void check(Olaf_DB *db,uint32_t id,bool present){
 	assert(count == (present ? 1 : 0));
 	if(present){
 		assert(value == (((uint64_t) id << 32) | id));
-		Olaf_Resource_Meta_data meta = {0};
+		Olaf_Resource_Metadata meta = {0};
 		olaf_db_find_meta_data(db,&id,&meta);
 		assert(meta.duration == id && meta.fingerprints == 1);
 		char path[64];

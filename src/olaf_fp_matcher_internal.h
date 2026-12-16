@@ -13,7 +13,7 @@
  * Olaf_FP_Matcher opaque; callback setup adds no exported API symbol. */
 struct Olaf_FP_Matcher{
 
-	struct match_result ** match_results;
+	struct Olaf_FP_Match_Result ** match_results;
 	int max_age;
 	int print_interval;
 	HashTable *result_hash_table; /**< Hash table mapping match_id/time-diff combinations to match structs */

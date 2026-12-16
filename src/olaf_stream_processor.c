@@ -203,7 +203,7 @@ bool olaf_stream_processor_run(Olaf_Stream_Processor *processor){
 		}
 		if (status != OLAF_READY) break;
 		if (!batch.fingerprint_count) continue;
-		struct extracted_fingerprints view = olaf_features_view(&batch);
+		Olaf_Fingerprints view = olaf_features_view(&batch);
 		switch (processor->runner->mode) {
 			case OLAF_RUNNER_MODE_QUERY: olaf_fp_matcher_match(fp_matcher, &view); break;
 			case OLAF_RUNNER_MODE_STORE: olaf_fp_db_writer_store(fp_db_writer, &view); break;
@@ -232,7 +232,7 @@ bool olaf_stream_processor_run(Olaf_Stream_Processor *processor){
 	}else if(processor->runner->mode == OLAF_RUNNER_MODE_STORE){
 		//use the fp's to store in the db
 		olaf_fp_db_writer_destroy(fp_db_writer,true);
-		Olaf_Resource_Meta_data meta_data;
+		Olaf_Resource_Metadata meta_data;
 		meta_data.duration = (float) audioDuration;
 		if(processor->orig_path == NULL){
 			fprintf(stderr,"Original path is NULL, please add the parameter");
@@ -246,7 +246,7 @@ bool olaf_stream_processor_run(Olaf_Stream_Processor *processor){
 		olaf_db_delete_meta_data(processor->runner->db,&processor->audio_identifier);
 	} else if(processor->runner->mode == OLAF_RUNNER_MODE_PRINT || processor->runner->mode == OLAF_RUNNER_MODE_CACHE){
 
-		Olaf_Resource_Meta_data meta_data;
+		Olaf_Resource_Metadata meta_data;
 		meta_data.duration = (float) audioDuration;
 		if(processor->orig_path == NULL){
 			fprintf(stderr,"Original path is NULL, please add the parameter");
