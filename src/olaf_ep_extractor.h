@@ -25,18 +25,18 @@
 	#include "olaf_config.h"
 
 	/** One spectral peak and its fingerprint reuse count. */
-	struct eventpoint {
+	typedef struct Olaf_Event_Point {
 		int frequencyBin; /**< FFT bin index. */
 		int timeIndex; /**< Peak time in hops, corrected for temporal lookahead. */
 		float magnitude; /**< Power or amplitude according to sqrtMagnitude. */
 		int usages; /**< Fingerprint use count, or -1 for an inactive slot. */
-	};
+	} Olaf_Event_Point;
 
 	/** Rolling set of peaks shared with the fingerprint extractor. */
-	struct extracted_event_points{
-		struct eventpoint * eventPoints; /**< Buffer owned by the event point extractor. */
+	typedef struct Olaf_Event_Points {
+		Olaf_Event_Point * eventPoints; /**< Buffer owned by the event point extractor. */
 		int eventPointIndex; /**< Number of active entries. */
-	};
+	} Olaf_Event_Points;
 
 	/** Per-stream peak detector and spectral history. */
 	typedef struct Olaf_EP_Extractor Olaf_EP_Extractor;
@@ -48,7 +48,7 @@
 	Olaf_EP_Extractor * olaf_ep_extractor_new(Olaf_Config * config);
 
 	/** Print one event point to standard error. */
-	void olaf_ep_extractor_print_ep(struct eventpoint);
+	void olaf_ep_extractor_print_ep(Olaf_Event_Point);
 
 	/**
 	 * @param olaf_ep_extractor Peak detector for this stream.
@@ -56,13 +56,13 @@
 	 * @param audioBlockIndex Current frame index in hops.
 	 * @return The extractor's updated event point buffer.
 	 */
-	struct extracted_event_points * olaf_ep_extractor_extract(Olaf_EP_Extractor * olaf_ep_extractor, float* fft_magnitudes, int audioBlockIndex);
+	Olaf_Event_Points * olaf_ep_extractor_extract(Olaf_EP_Extractor * olaf_ep_extractor, float* fft_magnitudes, int audioBlockIndex);
 
 	/**
 	 * Copy audioBlockSize / 2 power values, or amplitudes when sqrtMagnitude is set.
 	 * @return The same rolling buffer as olaf_ep_extractor_extract().
 	 */
-	struct extracted_event_points * olaf_ep_extractor_extract_power(Olaf_EP_Extractor *ep_extractor, const float *power, int audioBlockIndex);
+	Olaf_Event_Points * olaf_ep_extractor_extract_power(Olaf_EP_Extractor *ep_extractor, const float *power, int audioBlockIndex);
 
 	/** @return The latest borrowed spectrum. Call only after processing a frame. */
 	float * olaf_ep_extractor_mags(Olaf_EP_Extractor * olaf_ep_extractor);

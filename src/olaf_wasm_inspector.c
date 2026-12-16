@@ -110,11 +110,11 @@ static bool classic_features(struct Olaf_Inspector *inspector, const float *powe
     const bool triple = inspector->strategy == FFT_TRIPLET;
     while ((status = olaf_features_next(inspector->features, &batch)) == OLAF_READY) {
         for (size_t i = 0; i < batch.peak_count; ++i) {
-            struct eventpoint p = batch.peaks[i];
+            Olaf_Event_Point p = batch.peaks[i];
             olaf_inspect_peak((uint32_t)p.timeIndex,p.frequencyBin,p.magnitude);
         }
         for (size_t i = 0; i < batch.fingerprint_count; ++i) {
-            struct fingerprint f = batch.fingerprints[i];
+            Olaf_Fingerprint f = batch.fingerprints[i];
             uint64_t key = olaf_fp_extractor_hash(f);
             olaf_inspect_fingerprint((uint32_t)key,(uint32_t)(key >> 32),
                 f.timeIndex1,f.frequencyBin1,f.timeIndex2,f.frequencyBin2,
@@ -212,23 +212,23 @@ int olaf_inspect_finish(struct Olaf_Inspector *inspector) {
 /** One reference fingerprint: key halves, frame and recording identifier.
  * The worker passes four u32s per fingerprint. Only this reactor links the
  * temporary in-memory reference table. Its values match the desktop packing. */
-struct Record { uint32_t low, high, frame, id; };
-struct Olaf_DB { struct Record *records; size_t length; };
+struct Olaf_Inspector_Record { uint32_t low, high, frame, id; };
+struct Olaf_DB { struct Olaf_Inspector_Record *records; size_t length; };
 enum { REFERENCE_ID = 1 };
 
-static uint64_t record_key(struct Record r) {
+static uint64_t record_key(struct Olaf_Inspector_Record r) {
     return ((uint64_t)r.high << 32) | r.low;
 }
 
 static int by_frame(const void *left, const void *right) {
-    const struct Record *l = left, *r = right;
+    const struct Olaf_Inspector_Record *l = left, *r = right;
     if (l->frame != r->frame) return l->frame < r->frame ? -1 : 1;
     return (l->id > r->id) - (l->id < r->id);
 }
 
 static int by_key(const void *left, const void *right) {
-    uint64_t l = record_key(*(const struct Record *)left);
-    uint64_t r = record_key(*(const struct Record *)right);
+    uint64_t l = record_key(*(const struct Olaf_Inspector_Record *)left);
+    uint64_t r = record_key(*(const struct Olaf_Inspector_Record *)right);
     return l == r ? by_frame(left,right) : l < r ? -1 : 1;
 }
 
@@ -236,7 +236,7 @@ static size_t lower_bound(const Olaf_DB *db, uint64_t key, uint32_t frame) {
     size_t i = 0, end = db->length;
     while (i < end) {
         size_t mid = i+(end-i)/2;
-        struct Record r = db->records[mid];
+        struct Olaf_Inspector_Record r = db->records[mid];
         uint64_t k = record_key(r);
         if (k < key || (k == key && r.frame < frame)) i = mid+1;
         else end = mid;
@@ -264,15 +264,15 @@ size_t olaf_db_find(Olaf_DB *db, uint64_t lo, uint64_t hi, uint64_t *out, size_t
     return n;
 }
 
-void olaf_db_find_meta_data(Olaf_DB *db, uint32_t *key, Olaf_Resource_Meta_data *meta) {
+void olaf_db_find_meta_data(Olaf_DB *db, uint32_t *key, Olaf_Resource_Metadata *meta) {
     (void)db;
     (void)key;
-    *meta = (Olaf_Resource_Meta_data){0};
+    *meta = (Olaf_Resource_Metadata){0};
 }
 
 /** Best fixed-offset match of the classic FFT strategies. */
-struct Classic_Result { int count; double offset, start, stop; };
-static struct Classic_Result *classic_result;
+struct Olaf_Inspector_FFT_Result { int count; double offset, start, stop; };
+static struct Olaf_Inspector_FFT_Result *classic_result;
 
 static void receive_classic(int count, float qs, float qe, const char *path, uint32_t id,
                             float rs, float re) {
@@ -280,15 +280,15 @@ static void receive_classic(int count, float qs, float qe, const char *path, uin
     (void)id;
     (void)re;
     if (classic_result && count > classic_result->count)
-        *classic_result = (struct Classic_Result){count,rs-qs,qs,qe};
+        *classic_result = (struct Olaf_Inspector_FFT_Result){count,rs-qs,qs,qe};
 }
 
-static int match_classic(Olaf_Config *c, Olaf_DB *db, const struct Record *query, size_t n) {
+static int match_classic(Olaf_Config *c, Olaf_DB *db, const struct Olaf_Inspector_Record *query, size_t n) {
     Olaf_FP_Matcher *matcher = olaf_fp_matcher_new(c,db,receive_classic);
     if (!matcher) return -1;
     for (size_t i = 0; i < n; ++i)
         olaf_fp_matcher_match_single_fingerprint(matcher,query[i].frame,record_key(query[i]));
-    struct Classic_Result result = {0};
+    struct Olaf_Inspector_FFT_Result result = {0};
     classic_result = &result;
     olaf_fp_matcher_print_results(matcher);
     classic_result = NULL;
@@ -304,7 +304,7 @@ static int match_classic(Olaf_Config *c, Olaf_DB *db, const struct Record *query
         uint64_t range = (uint64_t)olaf_fp_matcher_radius(c,key);
         size_t first = lower_bound(db,key-range,0);
         for (size_t j = first; j < db->length && j-first < c->maxDBCollisions; ++j) {
-            struct Record r = db->records[j];
+            struct Olaf_Inspector_Record r = db->records[j];
             if (record_key(r) > key+range) break;
             if ((((int64_t)query[i].frame-r.frame) >> 2) == cell)
                 olaf_inspect_evidence(query[i].id,r.id);
@@ -314,26 +314,26 @@ static int match_classic(Olaf_Config *c, Olaf_DB *db, const struct Record *query
 }
 
 /** A matched pair of query and reference fingerprint indices. */
-struct Link { uint32_t query, reference; };
+struct Olaf_Inspector_Link { uint32_t query, reference; };
 /** Best Gabor alignment with the fingerprint links that support it. */
-struct Gabor_Result {
+struct Olaf_Inspector_Gabor_Result {
     Olaf_DB *db;
     struct Olaf_Alignment_Result fit;
-    struct Link *links;
+    struct Olaf_Inspector_Link *links;
     size_t length, capacity;
 };
 
 static void remember_link(void *ctx, uint32_t query, uint64_t key, uint32_t frame) {
-    struct Gabor_Result *result = ctx;
+    struct Olaf_Inspector_Gabor_Result *result = ctx;
     size_t i = lower_bound(result->db,key,frame);
     if (i < result->db->length && result->length < result->capacity) {
-        struct Record r = result->db->records[i];
+        struct Olaf_Inspector_Record r = result->db->records[i];
         if (record_key(r) == key && r.frame == frame)
-            result->links[result->length++] = (struct Link){query,r.id};
+            result->links[result->length++] = (struct Olaf_Inspector_Link){query,r.id};
     }
 }
 
-static bool gabor_snapshot(Olaf_Alignment *alignment, struct Gabor_Result *best,
+static bool gabor_snapshot(Olaf_Alignment *alignment, struct Olaf_Inspector_Gabor_Result *best,
                            double step, uint32_t minimum, bool affine) {
     struct Olaf_Alignment_Result r;
     size_t n = olaf_alignment_results_timed(alignment,&r,1,step,minimum);
@@ -342,7 +342,7 @@ static bool gabor_snapshot(Olaf_Alignment *alignment, struct Gabor_Result *best,
         r.score < best->fit.score || (r.score == best->fit.score && r.count <= best->fit.count))
         return true;
     if (best->capacity < r.count) {
-        struct Link *links = realloc(best->links,r.count*sizeof(*links));
+        struct Olaf_Inspector_Link *links = realloc(best->links,r.count*sizeof(*links));
         if (!links) return false;
         best->links = links;
         best->capacity = r.count;
@@ -353,11 +353,11 @@ static bool gabor_snapshot(Olaf_Alignment *alignment, struct Gabor_Result *best,
 }
 
 static int match_gabor(const Olaf_Config *c, int strategy, Olaf_DB *db,
-                       struct Record *query, size_t n) {
+                       struct Olaf_Inspector_Record *query, size_t n) {
     const bool affine = strategy == ROBUST;
     const double step = (double)c->audioStepSize/c->audioSampleRate;
     const uint32_t minimum = (uint32_t)c->minMatchCount;
-    struct Gabor_Result best = {.db = db};
+    struct Olaf_Inspector_Gabor_Result best = {.db = db};
     Olaf_Alignment *alignment = olaf_alignment_new(db,geometry_for(strategy),bands_for(strategy),c->searchRange);
     int matched = -1;
     if (!alignment) return -1;
@@ -365,7 +365,7 @@ static int match_gabor(const Olaf_Config *c, int strategy, Olaf_DB *db,
     qsort(query,n,sizeof(*query),by_frame);
     uint32_t window = GABOR_WINDOW;
     for (size_t i = 0; i < n; ++i) {
-        struct Record q = query[i];
+        struct Olaf_Inspector_Record q = query[i];
         if (q.frame >= window) {
             if (!gabor_snapshot(alignment,&best,step,minimum,affine)) goto done;
             window = (q.frame/(GABOR_WINDOW/2)+1)*(GABOR_WINDOW/2);
@@ -389,8 +389,8 @@ done:
 
 /** Match a reference and query. Arrays are writable until the call returns. */
 EXPORT(olaf_inspect_match)
-int olaf_inspect_match(int strategy, struct Record *reference, size_t nref,
-                       struct Record *query, size_t nquery) {
+int olaf_inspect_match(int strategy, struct Olaf_Inspector_Record *reference, size_t nref,
+                       struct Olaf_Inspector_Record *query, size_t nquery) {
     if ((unsigned)strategy > ROBUST || !reference || !query) return -1;
     if (!nref || !nquery) return 0;
     Olaf_Config *c = preset(strategy);
@@ -398,7 +398,7 @@ int olaf_inspect_match(int strategy, struct Record *reference, size_t nref,
     qsort(reference,nref,sizeof(*reference),by_key);
     size_t unique = 1;
     for (size_t i = 1; i < nref; ++i) {
-        struct Record prev = reference[unique-1], next = reference[i];
+        struct Olaf_Inspector_Record prev = reference[unique-1], next = reference[i];
         if (prev.frame != next.frame || record_key(prev) != record_key(next))
             reference[unique++] = next;
     }

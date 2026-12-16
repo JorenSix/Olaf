@@ -32,10 +32,10 @@
 #include "olaf_fp_extractor.h"
 #include "olaf_db.h"
 
-/** @struct match_result
+/** @struct Olaf_FP_Match_Result
  * @brief Represents a single fingerprint match result between a query and a reference.
  */
-struct match_result{
+struct Olaf_FP_Match_Result{
 	int referenceFingerprintT1; /**< The time of the matched reference fingerprint t1 */
 
 	int queryFingerprintT1; /**< The time of the query fingerprint t1 */
@@ -108,7 +108,7 @@ Olaf_FP_Matcher * olaf_fp_matcher_new(Olaf_Config * config,Olaf_DB* db,Olaf_FP_M
 	fp_matcher->result_callback = callback;
 	fp_matcher->header = NULL;
 
-	fp_matcher->match_results = (struct match_result **) calloc(config->maxResults, sizeof(struct match_result *));
+	fp_matcher->match_results = (struct Olaf_FP_Match_Result **) calloc(config->maxResults, sizeof(struct Olaf_FP_Match_Result *));
 	if(!fp_matcher->db_results || !fp_matcher->result_hash_table || !fp_matcher->match_results){
 		olaf_fp_matcher_destroy(fp_matcher);
 		errno = ENOMEM;
@@ -133,7 +133,7 @@ void olaf_fp_matcher_remove_old_matches(Olaf_FP_Matcher * fp_matcher, int curren
 	hash_table_iterate(fp_matcher->result_hash_table, &iterator);
 	while (hash_table_iter_has_more(&iterator)) {
 		pair = hash_table_iter_next(&iterator);
-		struct match_result * match = (struct match_result *) pair.value;
+		struct Olaf_FP_Match_Result * match = (struct Olaf_FP_Match_Result *) pair.value;
 		int age = current_query_time - match->queryFingerprintT1;
 		bool too_old = age > max_age;
 		if(too_old){
@@ -162,7 +162,7 @@ static void tally_result(Olaf_FP_Matcher *fp_matcher, int queryFingerprintT1,
 
 	uint64_t result_hash_table_key = diff_part + match_part;
 	
-	struct match_result * match = (struct match_result *) hash_table_lookup(fp_matcher->result_hash_table,&result_hash_table_key);
+	struct Olaf_FP_Match_Result * match = (struct Olaf_FP_Match_Result *) hash_table_lookup(fp_matcher->result_hash_table,&result_hash_table_key);
 
 	if(match!=NULL){
 		// Multiple fingerprints and database hits from one frame count as one
@@ -177,7 +177,7 @@ static void tally_result(Olaf_FP_Matcher *fp_matcher, int queryFingerprintT1,
 		//if(match->matchCount>5) printf("UPDATE  %llu hash table size: %d  match_count: %d  %llu index, query time %d \n",result_hash_table_key,hash_table_num_entries(fp_matcher->result_hash_table),match->matchCount,fp_matcher->m_results_index,match->queryFingerprintT1);
 	}else if(allow_new){
 
-		match = (struct match_result *) malloc(sizeof(struct match_result));
+		match = (struct Olaf_FP_Match_Result *) malloc(sizeof(struct Olaf_FP_Match_Result));
 
 		match->referenceFingerprintT1 = referenceFingerprintT1;
 		match->firstReferenceFingerprintT1 = referenceFingerprintT1;
@@ -235,10 +235,10 @@ void olaf_fp_matcher_print_header(Olaf_FP_Matcher * fp_matcher){
 	printf("%s", fp_matcher->header);
 }
 
-void olaf_fp_matcher_match(Olaf_FP_Matcher * fp_matcher, struct extracted_fingerprints *  fingerprints ){
+void olaf_fp_matcher_match(Olaf_FP_Matcher * fp_matcher, Olaf_Fingerprints *  fingerprints ){
 	
 	for(size_t i = 0 ; i < fingerprints->fingerprintIndex ; i++ ){
-		struct fingerprint f = fingerprints->fingerprints[i];
+		Olaf_Fingerprint f = fingerprints->fingerprints[i];
 		uint64_t hash = olaf_fp_extractor_hash(f);
 		olaf_fp_matcher_match_single_fingerprint(fp_matcher,f.timeIndex1,hash);
 	}
@@ -268,8 +268,8 @@ void olaf_fp_matcher_match(Olaf_FP_Matcher * fp_matcher, struct extracted_finger
 //for use with qsort: a comparator that sorts result structs by match count
 //Highest count first!
 int olaf_fp_sort_results_by_match_count(const void * a, const void * b) {
-	struct match_result * aResult = *(struct match_result**)a;
-	struct match_result * bResult = *(struct match_result**)b;
+	struct Olaf_FP_Match_Result * aResult = *(struct Olaf_FP_Match_Result**)a;
+	struct Olaf_FP_Match_Result * bResult = *(struct Olaf_FP_Match_Result**)b;
 
 	//first sort by match count from high to Low
 	int diff = (bResult->matchCount - aResult->matchCount);
@@ -288,20 +288,20 @@ void olaf_fp_matcher_print_results(Olaf_FP_Matcher * fp_matcher){
 	const int required_runs = config->numberOfEPsPerFP == 3 ? min(3, config->minMatchCount) : config->minPairFrameRuns;
 	size_t match_results_index = 0;
 	size_t match_results_max = fp_matcher->config->maxResults;
-	struct match_result ** match_results = fp_matcher->match_results;
+	struct Olaf_FP_Match_Result ** match_results = fp_matcher->match_results;
 
 	HashTableIterator iterator;
 	HashTablePair pair;
 	hash_table_iterate(fp_matcher->result_hash_table, &iterator);
 	while (hash_table_iter_has_more(&iterator)) {
 		pair = hash_table_iter_next(&iterator);
-		struct match_result * match = (struct match_result *) pair.value;
+		struct Olaf_FP_Match_Result * match = (struct Olaf_FP_Match_Result *) pair.value;
 
 		if(match->frame_runs < (uint32_t)required_runs) continue;
 		if(match->matchCount >= config->minMatchCount){
 
 			if(match_results_max == match_results_index){
-				qsort(match_results, match_results_index, sizeof(struct match_result *), olaf_fp_sort_results_by_match_count);
+				qsort(match_results, match_results_index, sizeof(struct Olaf_FP_Match_Result *), olaf_fp_sort_results_by_match_count);
 		
 				//replace the match with the lowes count with the current if it has a higher count
 				int current_least = match_results[match_results_index-1]->matchCount;
@@ -319,12 +319,12 @@ void olaf_fp_matcher_print_results(Olaf_FP_Matcher * fp_matcher){
 
 	if(match_results_index > 0){
 
-		qsort(match_results, match_results_index, sizeof(struct match_result *), olaf_fp_sort_results_by_match_count);
+		qsort(match_results, match_results_index, sizeof(struct Olaf_FP_Match_Result *), olaf_fp_sort_results_by_match_count);
 	}
 
 	//print the result from high to low
 	for(size_t i = 0 ; i < match_results_index ; i++){
-		struct match_result * match = match_results[i];
+		struct Olaf_FP_Match_Result * match = match_results[i];
 		float secondsPerBlock = ((float) fp_matcher->config->audioStepSize) / ((float) fp_matcher->config->audioSampleRate);
 		float timeDelta = secondsPerBlock * (match->queryFingerprintT1 - match->referenceFingerprintT1);
 		
@@ -338,7 +338,7 @@ void olaf_fp_matcher_print_results(Olaf_FP_Matcher * fp_matcher){
 			
 			uint32_t matchIdentifier = (uint32_t)match->result_hash_table_key;
 
-			Olaf_Resource_Meta_data meta_data;
+			Olaf_Resource_Metadata meta_data;
 			olaf_db_find_meta_data(fp_matcher->db,&matchIdentifier,&meta_data);
 
 			fp_matcher->result_callback(match->matchCount,queryStart,queryStop,meta_data.path,matchIdentifier,referenceStart,referenceStop);

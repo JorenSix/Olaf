@@ -146,7 +146,7 @@ void olaf_fp_db_writer_cache_store( Olaf_FP_DB_Writer_Cache * db_writer_cache){
 	//approximate duration of audio file using the last t1
 	float approximateDuration = db_writer_cache->last_fp_t1 * secondsPerBlock;
 	//store meta data
-    Olaf_Resource_Meta_data meta_data;
+    Olaf_Resource_Metadata meta_data;
     snprintf(meta_data.path,sizeof(meta_data.path),"%s",db_writer_cache->audio_filename);
     //printf("Store meta data %s \n",meta_data.path);
 	meta_data.duration = approximateDuration;	

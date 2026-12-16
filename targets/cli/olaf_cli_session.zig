@@ -373,7 +373,7 @@ fn importCache(session: *Session, path: []const u8, identifier: []const u8, dura
     errdefer c.olaf_db_abort(db);
     try session.checkProfile(db);
     if (!c.olaf_db_import(db, z.ptr, core.nameToId(identifier), @intCast(fingerprints))) return error.MalformedCacheFile;
-    var meta: c.Olaf_Resource_Meta_data = std.mem.zeroes(c.Olaf_Resource_Meta_data);
+    var meta: c.Olaf_Resource_Metadata = std.mem.zeroes(c.Olaf_Resource_Metadata);
     meta.duration = duration;
     meta.fingerprints = @intCast(fingerprints);
     const path_len = @min(identifier.len, meta.path.len - 1);
@@ -655,7 +655,7 @@ pub const ReadDb = struct {
     pub fn meta(self: *ReadDb, allocator: std.mem.Allocator, id: u32) !?ResourceMeta {
         var key = id;
         if (!c.olaf_db_has_meta_data(self.db, &key)) return null;
-        var m: c.Olaf_Resource_Meta_data = undefined;
+        var m: c.Olaf_Resource_Metadata = undefined;
         c.olaf_db_find_meta_data(self.db, &key, &m);
         return .{
             .duration = m.duration,

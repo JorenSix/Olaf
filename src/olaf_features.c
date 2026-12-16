@@ -16,8 +16,8 @@ static_assert(sizeof(Olaf_Feature_Stream) <= 56 * 1024, "FFT storage exceeds hos
 #endif
 
 // All variable-length regions have four-byte alignment and stride.
-static_assert(alignof(float) == 4 && alignof(struct eventpoint) == 4 &&
-               alignof(struct fingerprint) == 4, "check FFT workspace alignment");
+static_assert(alignof(float) == 4 && alignof(Olaf_Event_Point) == 4 &&
+               alignof(Olaf_Fingerprint) == 4, "check FFT workspace alignment");
 
 static bool reserve(size_t *bytes, size_t count, size_t stride){
     if (count > (SIZE_MAX - *bytes) / stride) return false;
@@ -29,8 +29,8 @@ size_t olaf_features_bytes(const Olaf_Config *c){
     size_t bytes = sizeof(Olaf_Features);
     if (olaf_config_ep_error(c) || olaf_config_fp_error(c) ||
         !reserve(&bytes, c->filterSizeTime, (OLAF_BINS + 1) * sizeof(float) + OLAF_MASK_BYTES) ||
-        !reserve(&bytes, c->maxEventPoints, 2 * sizeof(struct eventpoint)) ||
-        !reserve(&bytes, c->maxFingerprints, sizeof(struct fingerprint))) return 0;
+        !reserve(&bytes, c->maxEventPoints, 2 * sizeof(Olaf_Event_Point)) ||
+        !reserve(&bytes, c->maxFingerprints, sizeof(Olaf_Fingerprint))) return 0;
     return bytes;
 }
 
@@ -45,9 +45,9 @@ Olaf_Features *olaf_features_bind(void *memory, size_t bytes, const Olaf_Config 
     s->ep.maxes = (float *)(s + 1);
     s->ep.time_slice = s->ep.maxes + rows * OLAF_BINS;
     s->ep.masks = (unsigned char *)(s->ep.time_slice + rows);
-    s->ep.eventPoints.eventPoints = (struct eventpoint *)(s->ep.masks + rows * OLAF_MASK_BYTES);
+    s->ep.eventPoints.eventPoints = (Olaf_Event_Point *)(s->ep.masks + rows * OLAF_MASK_BYTES);
     s->snapshot = s->ep.eventPoints.eventPoints + c->maxEventPoints;
-    s->fp.fingerprints.fingerprints = (struct fingerprint *)(s->snapshot + c->maxEventPoints);
+    s->fp.fingerprints.fingerprints = (Olaf_Fingerprint *)(s->snapshot + c->maxEventPoints);
     olaf_features_reset(s, reader);
     return s;
 }
@@ -84,7 +84,7 @@ void olaf_features_reset(Olaf_Features *s, Olaf_Feature_Reader *reader){
 
 static void combine(Olaf_Features *s, Olaf_Feature_Batch *batch, int frame){
     s->fp.fingerprints.fingerprintIndex = 0;
-    struct extracted_fingerprints *out = olaf_fp_extractor_extract(&s->fp, &s->ep.eventPoints, frame);
+    Olaf_Fingerprints *out = olaf_fp_extractor_extract(&s->fp, &s->ep.eventPoints, frame);
     batch->fingerprints = out->fingerprints;
     batch->fingerprint_count = out->fingerprintIndex;
     s->totals.fingerprints = s->fp.total_fp_extracted;
@@ -96,7 +96,7 @@ Olaf_Status olaf_features_next(Olaf_Features *s, Olaf_Feature_Batch *batch){
     *batch = (Olaf_Feature_Batch){0};
     if (s->status == OLAF_EOF || s->status == OLAF_ERROR) return s->status;
     Olaf_Feature_Reader *r = s->reader;
-    struct extracted_event_points *points = &s->ep.eventPoints;
+    Olaf_Event_Points *points = &s->ep.eventPoints;
     if (r->failed || (r->count && !r->frames)) return s->status = OLAF_ERROR;
     while (r->count) {
         if (s->totals.frames == INT_MAX) return s->status = OLAF_ERROR;
@@ -136,6 +136,6 @@ Olaf_Status olaf_features_next(Olaf_Features *s, Olaf_Feature_Batch *batch){
 const float *olaf_features_magnitudes(const Olaf_Features *s){ return s->ep.latest; }
 const Olaf_Feature_Totals *olaf_features_totals(const Olaf_Features *s){ return &s->totals; }
 
-struct extracted_fingerprints olaf_features_view(const Olaf_Feature_Batch *batch){
-    return (struct extracted_fingerprints){(struct fingerprint *)batch->fingerprints, batch->fingerprint_count};
+Olaf_Fingerprints olaf_features_view(const Olaf_Feature_Batch *batch){
+    return (Olaf_Fingerprints){(Olaf_Fingerprint *)batch->fingerprints, batch->fingerprint_count};
 }

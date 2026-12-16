@@ -8,7 +8,7 @@ static size_t emitted;
 static bool deleting;
 static const uint32_t identifier = 0xf1234567;
 
-uint64_t olaf_fp_extractor_hash(struct fingerprint f){
+uint64_t olaf_fp_extractor_hash(Olaf_Fingerprint f){
 	return (uint64_t) f.timeIndex1 + 123;
 }
 
@@ -38,7 +38,7 @@ static void check(size_t first, size_t second, bool is_delete){
 	size_t sizes[] = {first, second};
 	size_t total = 0;
 	for(size_t batch = 0; batch < 2; batch++){
-		struct extracted_fingerprints f = {0};
+		Olaf_Fingerprints f = {0};
 		f.fingerprintIndex = sizes[batch];
 		f.fingerprints = calloc(sizes[batch] + 1, sizeof(*f.fingerprints));
 		assert(f.fingerprints);

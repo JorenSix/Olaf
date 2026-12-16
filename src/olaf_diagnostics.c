@@ -71,11 +71,11 @@ static bool print_features(Olaf_Features *stream, Olaf_Feature_Reader *input, co
     Olaf_Status status;
     while ((status = olaf_features_next(stream, &batch)) == OLAF_READY) {
         for (size_t i = 0; i < batch.peak_count; ++i) {
-            struct eventpoint p = batch.peaks[i];
+            Olaf_Event_Point p = batch.peaks[i];
             if (!peak(NULL, p.timeIndex, p.frequencyBin, p.magnitude)) return false;
         }
         for (size_t i = 0; i < batch.fingerprint_count; ++i) {
-            struct fingerprint f = batch.fingerprints[i];
+            Olaf_Fingerprint f = batch.fingerprints[i];
             if (!fingerprint(NULL, olaf_fp_extractor_hash(f), f.timeIndex1)) return false;
         }
     }

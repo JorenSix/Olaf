@@ -14,14 +14,14 @@ struct Olaf_EP_Extractor {
     float *maxes, *time_slice;
     unsigned char *masks;
     float latest[OLAF_BINS];
-    struct extracted_event_points eventPoints;
+    Olaf_Event_Points eventPoints;
     int head, filled;
     size_t overflows;
 };
 
 struct Olaf_FP_Extractor {
     int triplet_limit;
-    struct extracted_fingerprints fingerprints;
+    Olaf_Fingerprints fingerprints;
     const Olaf_Config *config;
     size_t total_fp_extracted, overflows;
     bool verbose, warn;
@@ -31,7 +31,7 @@ struct Olaf_Features {
     Olaf_EP_Extractor ep;
     Olaf_FP_Extractor fp;
     Olaf_Feature_Reader *reader;
-    struct eventpoint *snapshot;
+    Olaf_Event_Point *snapshot;
     Olaf_Feature_Totals totals;
     Olaf_Status status;
 };
@@ -53,8 +53,8 @@ struct Olaf_Feature_Stream {
     Olaf_Features state;
     float maxima[OLAF_ROWS * OLAF_BINS], slice[OLAF_ROWS];
     unsigned char masks[OLAF_ROWS * OLAF_MASK_BYTES];
-    struct eventpoint points[OLAF_POINTS], snapshot[OLAF_POINTS];
-    struct fingerprint prints[OLAF_PRINTS];
+    Olaf_Event_Point points[OLAF_POINTS], snapshot[OLAF_POINTS];
+    Olaf_Fingerprint prints[OLAF_PRINTS];
     /** @endcond */
 };
 #endif

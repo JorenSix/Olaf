@@ -44,10 +44,10 @@ static int compare(const void *a, const void *b) {
 
 static void consume(Olaf_Feature_Batch *batch, bool reference) {
     if (!batch->fingerprint_count) return;
-    struct extracted_fingerprints view = olaf_features_view(batch);
+    Olaf_Fingerprints view = olaf_features_view(batch);
     if (reference) {
         for (size_t j = 0; j < view.fingerprintIndex; j++) {
-            struct fingerprint f = view.fingerprints[j];
+            Olaf_Fingerprint f = view.fingerprints[j];
             if (db.ref_fp_length >= sizeof(packed)/sizeof(*packed) ||
                 !olaf_db_mem_try_pack(olaf_fp_extractor_hash(f), f.timeIndex1,
                                       &packed[db.ref_fp_length++])) abort();

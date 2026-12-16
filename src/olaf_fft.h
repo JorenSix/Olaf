@@ -9,17 +9,13 @@
 
 #include "olaf_config.h"
 
-	/**
-     * @struct Olaf_FFT
-     * @brief An opaque struct with state information related to the fft.
-     * 
-     */
+	/** Opaque state for a windowed forward FFT. */
 	typedef struct Olaf_FFT Olaf_FFT;
 
 	/**
-	 * Initialize a new @ref Olaf_FFT struct according to the given configuration.
-	 * @param config The configuration currenlty in use.
-	 * @return An initialized @ref Olaf_FFT struct or undefined if memory could not be allocated.
+	 * Create a windowed FFT using the configured block size.
+	 * @param config Borrowed configuration that must outlive the FFT.
+	 * @return An initialized FFT or NULL on invalid configuration or allocation failure.
 	 */
 	Olaf_FFT * olaf_fft_new(Olaf_Config * config);
 

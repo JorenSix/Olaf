@@ -58,11 +58,11 @@ static void measure(uint32_t samples, int query, int pairs, int batch, int repea
             while ((status=olaf_features_next(stream,&data))==OLAF_READY) {
                 if (used+data.peak_count+data.fingerprint_count>limit) abort();
                 for (size_t j=0;j<data.peak_count;j++) {
-                    struct eventpoint ep=data.peaks[j];
+                    Olaf_Event_Point ep=data.peaks[j];
                     events[used++]=(Record){ep.frequencyBin,ep.timeIndex,0};
                 }
                 for (size_t j=0;j<data.fingerprint_count;j++) {
-                    struct fingerprint f=data.fingerprints[j];
+                    Olaf_Fingerprint f=data.fingerprints[j];
                     events[used++]=(Record){olaf_fp_extractor_hash(f),f.timeIndex1,1};
                 }
             }

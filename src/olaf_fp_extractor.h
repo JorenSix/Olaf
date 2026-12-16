@@ -30,16 +30,8 @@
 	#include "olaf_ep_extractor.h"
 	#include <stdint.h>
 	
-    /**
-	 * @struct fingerprint
-	 * 
-	 * @brief A fingerprint is a combination of three event points each 
-	 * with a frequency bin, time bin and magnitude. 
-	 * 
-	 * Potentially the thrid event point information can be set to zero. 
-	 * This is basically means falling back to using only 2 event points.
-	 */
-	struct fingerprint{
+    /** Two or three event points. An unused third point is zeroed for pairs. */
+	typedef struct Olaf_Fingerprint {
 		int frequencyBin1; /**< Frequency bin of the first event point. */
 		int timeIndex1; /**< Time index of the first event point. */
 		float magnitude1; /**< Magnitude of the first event point. */
@@ -51,19 +43,13 @@
 		int frequencyBin3; /**< Frequency bin of the third event point. */
 		int timeIndex3; /**< Time index of the third event point. */
 		float magnitude3; /**< Magnitude of the third event point. */
-	};
+	} Olaf_Fingerprint;
 
-	/**
-	 * @struct extracted_fingerprints
-	 * 
-	 * @brief The result of fingerprint extraction: a list of fingerprints
-	 * with a size. 
-	 * 
-	 */
-	struct extracted_fingerprints{
-		struct fingerprint * fingerprints; /**< Array of extracted fingerprints. */
+	/** Extracted fingerprints and their count. */
+	typedef struct Olaf_Fingerprints {
+		Olaf_Fingerprint * fingerprints; /**< Array of extracted fingerprints. */
 		size_t fingerprintIndex; /**< The current index into the fingerprints array. */
-	};
+	} Olaf_Fingerprints;
 	
 	/**
 	 * @struct Olaf_FP_Extractor
@@ -101,7 +87,7 @@
 	 * @param eps A pointer to a list of event points.
 	 * @param audioBlockIndex The current audio block index.
 	 */ 
-	struct extracted_fingerprints * olaf_fp_extractor_extract(Olaf_FP_Extractor * olaf_fp_extractor,struct extracted_event_points * eps,int audioBlockIndex);
+	Olaf_Fingerprints * olaf_fp_extractor_extract(Olaf_FP_Extractor * olaf_fp_extractor,Olaf_Event_Points * eps,int audioBlockIndex);
 	
 	/**
 	 * @brief      Returns the total number of extracted fingerprints.
@@ -123,14 +109,14 @@
 	 * @details Store the anchor time separately for offset voting. See the
 	 * implementation in olaf_fp_extractor.c for the bit layout and rationale.
 	 */
-	uint64_t olaf_fp_extractor_hash(struct fingerprint f);
+	uint64_t olaf_fp_extractor_hash(Olaf_Fingerprint f);
 
 	/**
 	 * @brief      Print a single fingerprint, mainly for debug purposes.
 	 *
 	 * @param[in]  f     The single fingerprint to print.
 	 */
-	void olaf_fp_extractor_print(struct fingerprint f);
+	void olaf_fp_extractor_print(Olaf_Fingerprint f);
 
 	//to sort hashes use this comparator
 	

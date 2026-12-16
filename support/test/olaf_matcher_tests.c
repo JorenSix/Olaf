@@ -18,13 +18,13 @@ size_t olaf_db_find(Olaf_DB *db, uint64_t lo, uint64_t hi, uint64_t *out, size_t
     return hits;
 }
 
-void olaf_db_find_meta_data(Olaf_DB *db, uint32_t *id, Olaf_Resource_Meta_data *meta) {
+void olaf_db_find_meta_data(Olaf_DB *db, uint32_t *id, Olaf_Resource_Metadata *meta) {
     (void)db;
     assert(*id == recording);
     meta->path[0] = 0;
 }
 
-uint64_t olaf_fp_extractor_hash(struct fingerprint f) {
+uint64_t olaf_fp_extractor_hash(Olaf_Fingerprint f) {
     (void)f;
     return 0;
 }

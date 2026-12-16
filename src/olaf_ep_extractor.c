@@ -38,7 +38,7 @@ Olaf_EP_Extractor *olaf_ep_extractor_new(Olaf_Config *config){
     Olaf_EP_Extractor *ep = (Olaf_EP_Extractor *)calloc(1, sizeof(*ep));
     if (!ep) { errno = ENOMEM; return NULL; }
     ep->config = config;
-    ep->eventPoints.eventPoints = (struct eventpoint *)calloc(config->maxEventPoints, sizeof(struct eventpoint));
+    ep->eventPoints.eventPoints = (Olaf_Event_Point *)calloc(config->maxEventPoints, sizeof(Olaf_Event_Point));
     if (!ep->eventPoints.eventPoints) goto failed;
     ep->time_slice = (float *)calloc(config->filterSizeTime, sizeof(float));
     if (!ep->time_slice) goto failed;
@@ -97,7 +97,7 @@ void olaf_ep_extractor_destroy(Olaf_EP_Extractor *ep){
 #endif
 
 
-void olaf_ep_extractor_print_ep(struct eventpoint e){
+void olaf_ep_extractor_print_ep(Olaf_Event_Point e){
 	fprintf(stderr,"t:%d, f:%d, u:%d, mag:%.4f\n",e.timeIndex,e.frequencyBin,e.usages,e.magnitude);
 }
 
@@ -105,7 +105,7 @@ float *olaf_ep_extractor_mags(Olaf_EP_Extractor *ep){
     return ep->latest;
 }
 
-static struct extracted_event_points *process_magnitudes(Olaf_EP_Extractor *ep, int frame){
+static Olaf_Event_Points *process_magnitudes(Olaf_EP_Extractor *ep, int frame){
     const Olaf_Config *c = ep->config;
     const int first = c->minFrequencyBin < 9 ? 9 : c->minFrequencyBin;
     const int rows = c->filterSizeTime;
@@ -149,18 +149,18 @@ static struct extracted_event_points *process_magnitudes(Olaf_EP_Extractor *ep, 
                 continue;
             }
             ep->eventPoints.eventPoints[ep->eventPoints.eventPointIndex++] =
-                (struct eventpoint){j, frame - c->halfFilterSizeTime, row[j], 0};
+                (Olaf_Event_Point){j, frame - c->halfFilterSizeTime, row[j], 0};
         }
     }
     return &ep->eventPoints;
 }
 
-struct extracted_event_points *olaf_ep_extractor_extract_power(Olaf_EP_Extractor *ep, const float *power, int frame){
+Olaf_Event_Points *olaf_ep_extractor_extract_power(Olaf_EP_Extractor *ep, const float *power, int frame){
     memcpy(ep->latest, power, sizeof(ep->latest));
     return process_magnitudes(ep, frame);
 }
 
-struct extracted_event_points *olaf_ep_extractor_extract(Olaf_EP_Extractor *ep, float *fft, int frame){
+Olaf_Event_Points *olaf_ep_extractor_extract(Olaf_EP_Extractor *ep, float *fft, int frame){
     for (int j = 0; j < OLAF_BINS; ++j) {
         float re = fft[2*j], im = fft[2*j+1];
         float power = re * re + im * im;

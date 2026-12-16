@@ -115,7 +115,7 @@ class Olaf:
 		workspace = ffi.new("char[]", size)
 		stream = self._require(lib.olaf_features_bind(workspace, size, self.config, reader))
 		batch = ffi.new("Olaf_Feature_Batch *")
-		view = ffi.new("struct extracted_fingerprints *")
+		view = ffi.new("Olaf_Fingerprints *")
 		event_points, fingerprints, magnitudes = [], [], []
 		reader.closed = not len(blocks)
 		index = 0
@@ -164,7 +164,7 @@ class Olaf:
 			#also store meta-data for the file. Duration in seconds is
 			#blocks * step / sample_rate (each iteration of the main loop
 			#advances by audioStepSize samples, not audioBlockSize).
-			meta_data = ffi.new("Olaf_Resource_Meta_data *")
+			meta_data = ffi.new("Olaf_Resource_Metadata *")
 			meta_data.duration = index * self.config.audioStepSize / self.config.audioSampleRate;
 
 			meta_data.path = ffi.new("char [512]", str.encode(self.path))

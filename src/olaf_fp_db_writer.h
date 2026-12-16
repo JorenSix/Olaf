@@ -54,7 +54,7 @@
 	 * @param      olaf_fp_db_writer  The olaf fp database writer.
 	 * @param      fingerprints       The fingerprints.
 	 */
-	void olaf_fp_db_writer_store( Olaf_FP_DB_Writer * olaf_fp_db_writer, struct extracted_fingerprints * fingerprints);
+	void olaf_fp_db_writer_store( Olaf_FP_DB_Writer * olaf_fp_db_writer, Olaf_Fingerprints * fingerprints);
 
 	/**
 	 * @brief      Cache and delete fingerprints.
@@ -62,7 +62,7 @@
 	 * @param      olaf_fp_db_writer  The olaf fp database writer.
 	 * @param      fingerprints       The fingerprints.
 	 */
-	void olaf_fp_db_writer_delete( Olaf_FP_DB_Writer * olaf_fp_db_writer, struct extracted_fingerprints * fingerprints);
+	void olaf_fp_db_writer_delete( Olaf_FP_DB_Writer * olaf_fp_db_writer, Olaf_Fingerprints * fingerprints);
 
 	/**
 	 * @brief      Free up memory and release resources.

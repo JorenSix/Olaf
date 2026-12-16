@@ -27,12 +27,12 @@ typedef struct {
 /** Output spans expire on the next pull or reset. Peaks are newly detected,
  * before combination. A final fingerprint batch can have no new peaks. */
 typedef struct {
-    const struct eventpoint *peaks; /**< Newly detected peaks in bin order. */
+    const Olaf_Event_Point *peaks; /**< Newly detected peaks in bin order. */
     size_t peak_count; /**< Number of new peaks. */
-    const struct fingerprint *fingerprints; /**< One logical batch for storage or matching. */
+    const Olaf_Fingerprint *fingerprints; /**< One logical batch for storage or matching. */
     size_t fingerprint_count; /**< Number of available fingerprints. */
     /** Pre-combination snapshot for the Python event-list compatibility API. */
-    const struct eventpoint *combination;
+    const Olaf_Event_Point *combination;
     size_t combination_count; /**< Number of points in the snapshot. */
 } Olaf_Feature_Batch;
 
@@ -67,5 +67,5 @@ const float *olaf_features_magnitudes(const Olaf_Features *stream);
 /** Borrow the current counters. */
 const Olaf_Feature_Totals *olaf_features_totals(const Olaf_Features *stream);
 /** Non-owning cursor for old matchers and writers that clear their input count. */
-struct extracted_fingerprints olaf_features_view(const Olaf_Feature_Batch *batch);
+Olaf_Fingerprints olaf_features_view(const Olaf_Feature_Batch *batch);
 #endif

@@ -46,9 +46,9 @@ void olaf_fp_file_writer_write_header(Olaf_FP_File_Writer * file_writer){
 	fprintf(file_writer->output_file, "t3, f3, m3\n");
 }
 
-void olaf_fp_file_writer_write( Olaf_FP_File_Writer * file_writer , struct extracted_fingerprints * fingerprints ){
+void olaf_fp_file_writer_write( Olaf_FP_File_Writer * file_writer , Olaf_Fingerprints * fingerprints ){
 	for(size_t i = 0 ; i < fingerprints->fingerprintIndex; i++){
-		struct fingerprint f = fingerprints->fingerprints[i];
+		Olaf_Fingerprint f = fingerprints->fingerprints[i];
 		fprintf(file_writer->output_file, "%"PRIu64 ", ", olaf_fp_extractor_hash(f));
 		fprintf(file_writer->output_file, "%d, %d, %.6f, ", f.timeIndex1,f.frequencyBin1,f.magnitude1);
 		fprintf(file_writer->output_file, "%d, %d, %.6f, ", f.timeIndex2,f.frequencyBin2,f.magnitude2);
@@ -56,7 +56,7 @@ void olaf_fp_file_writer_write( Olaf_FP_File_Writer * file_writer , struct extra
 	}
 }
 
-void olaf_fp_file_writer_destroy(Olaf_FP_File_Writer * file_writer, Olaf_Resource_Meta_data * meta_data, FILE * fp_meta_file){
+void olaf_fp_file_writer_destroy(Olaf_FP_File_Writer * file_writer, Olaf_Resource_Metadata * meta_data, FILE * fp_meta_file){
 
 
 	if(file_writer->output_file != NULL && file_writer->output_file !=stdout) {
