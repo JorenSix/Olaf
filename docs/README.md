@@ -1,29 +1,29 @@
 # Olaf documentation
 
-[Interactive demos](https://jorensix.github.io/Olaf/) · [C API](https://jorensix.github.io/Olaf/doxygen/)
+Olaf finds a recording and the position of a short excerpt within it.
+[Try the browser demos](https://jorensix.github.io/Olaf/) or [make your first match](source/getting-started.md).
 
-## Start here
+## Use Olaf
 
-- [Getting started](source/getting-started.md)
-- [Store and query audio](source/cli.md)
-- [Configure Olaf](source/configuration.md)
-- [Olaf v4 fingerprinting algorithms](source/olaf-v4.md)
+- [Install Olaf and recognize an excerpt](source/getting-started.md)
+- [Index, search and deduplicate recordings](source/cli.md)
+- [Choose a preset and configure the index](source/configuration.md)
+- [Try the browser demos](source/browser.md)
+- [Run a REST server or load balancer](source/rest.md)
+- [Compare recordings and monitor a microphone in the REST browser interface](source/rest.md#browser-interface)
+- [Run Olaf in Docker](source/docker.md)
 
-## Platforms and services
+## Understand Olaf
 
-- [Olaf in the browser](source/browser.md)
-- [Python wrapper](source/python-wrapper.md)
-- [Embedded Olaf](source/embedded-esp32.md)
-- [Docker](source/docker.md)
-- [REST API and load balancer](source/rest.md)
-- [OLAF on Windows](source/windows-notes.md)
-
-## Development
-
-- [Tests and benchmarks](source/testing.md)
-- [Testing Olaf with Zig](source/testing-with-zig.md)
+- [How acoustic fingerprinting works](source/introduction.md)
+- [Choose a fingerprinting preset](source/olaf-v4.md)
 - [Limitations and further reading](source/research.md)
 
-## Preview the website
+## Develop with Olaf
 
-Install Zig 0.17.1, Python 3, Pandoc and Doxygen. Run `just docs` from the repository root, then `python3 -m http.server 8000 --directory docs`. Open [localhost](http://localhost:8000/).
+- [Build from source](source/build.md)
+- [Extract features in C](source/c-api.md) · [C API reference](https://jorensix.github.io/Olaf/doxygen/)
+- [Python wrapper](source/python-wrapper.md)
+- [WebAssembly](source/webassembly.md)
+- [Embedded systems and ESP32](source/embedded-esp32.md)
+- [Testing and evaluation](source/testing.md)

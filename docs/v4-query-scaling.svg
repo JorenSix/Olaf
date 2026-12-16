@@ -48,6 +48,6 @@
 <text x="89" y="320" >Median</text>
 <rect x="338" y="309" width="13" height="13" fill="#9d4511"/>
 <text x="357" y="320" >95th percentile</text>
-<text x="30" y="351" >Hebe · milliseconds per query · 4 min per reference · false accepts per 1,000: 1, 2, 2, 2, 2, 3</text>
+<text x="30" y="351" >Milliseconds per query · 4 min per reference · false accepts per 1,000: 1, 2, 2, 2, 2, 3</text>
 </g>
 </svg>

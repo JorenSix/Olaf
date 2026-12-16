@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a fingerprinting preset · Olaf</title><link rel="stylesheet" href="../site.css">
+<header><a class="brand" href="../index.html">Olaf</a><a href="README.html">Guides</a>
+<a href="../doxygen/index.html">C API</a><a href="https://github.com/JorenSix/Olaf">GitHub ↗</a></header>
+<main class="article"><h1 id="choose-a-fingerprinting-preset">Choose a fingerprinting preset</h1>
+<p>Start with <code>olaf</code> for files at their original speed and pitch. Choose <code>robust</code> when playback or recording conditions change the sound.</p>
+<table>
+<thead>
+<tr>
+<th>What are you matching?</th>
+<th>Start with</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A large archive, duplicate files or excerpts from broadcasts</td>
+<td><code>olaf</code> (default)</td>
+<td>FFT triplets keep the index compact and search fast when the timing is unchanged.</td>
+</tr>
+<tr>
+<td>A speaker recorded through a microphone, against a small collection</td>
+<td><code>robust</code></td>
+<td>It found more correct positions in the <a href="#measured-retrieval">over-the-air test</a>. Try it with <a href="rest.html#monitor-a-microphone">live monitoring</a>.</td>
+</tr>
+<tr>
+<td>Music played faster, slower or in a different key</td>
+<td><code>robust</code></td>
+<td>It estimates tempo and pitch changes independently. The extra search work costs time on large indexes.</td>
+</tr>
+<tr>
+<td>A single reference on an ESP32</td>
+<td><a href="embedded-esp32.html">Embedded matcher</a></td>
+<td>The sketch uses FFT pairs and a compiled reference that fits in memory.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="switch-presets">Switch presets</h2>
+<p>The default needs no configuration. To try <code>robust</code>, use the <a href="configuration.html#select-a-preset">separate index and cache example</a>. Run <code>olaf store</code> again with the new preset and use that same preset for queries.</p>
+<p>For a quick comparison, drop a recording and an excerpt into the <a href="browser.html#fingerprint-inspector">browser inspector</a> and switch presets. Try a clip from outside your collection too, to check for false matches.</p>
+<p>The other desktop presets are useful for comparisons. <code>olaf-lite</code> uses classic FFT pairs, which can produce more false matches. <code>gabor-pair</code> and <code>gabor-triplet</code> use logarithmic frequency bands but still assume fixed speed and pitch.</p>
+<h2 id="measured-retrieval">Measured retrieval</h2>
+<ul>
+<li><strong>Microphone.</strong> In a mix of unchanged and modified clips played through a speaker, <code>robust</code> located 51 of 142 recordings and <code>olaf</code> located 18. Test with your own microphone, room and playback level. <a href="../v4-physical-playback.svg">Playback chart</a></li>
+<li><strong>Digital changes.</strong> <code>robust</code> located 2,398 of 2,700 excerpts within 64 ms. <a href="../v4-recognition.svg">Results by transformation</a></li>
+<li><strong>Scale.</strong> In one <code>robust</code> trial, 5,000 four-minute recordings used 1.84 GB. The matcher processed 5.31 queries per second and accepted 3 of 1,000 queries from outside the index. <a href="../v4-query-scaling.svg">Latency by index size</a></li>
+</ul>
+<p><a href="introduction.html">How matching works</a> · <a href="https://github.com/JorenSix/Olaf/blob/main/support/eval/preset_comparison/README.md">Compare presets on your own audio</a></p>
+<hr><a href="README.html">← All guides</a></main></html>

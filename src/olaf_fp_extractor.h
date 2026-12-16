@@ -30,7 +30,7 @@
 	#include "olaf_ep_extractor.h"
 	#include <stdint.h>
 	
-    /** Two or three event points. An unused third point is zeroed for pairs. */
+    /** Two or three event points. Pairs repeat the second point in the third slot. */
 	typedef struct Olaf_Fingerprint {
 		int frequencyBin1; /**< Frequency bin of the first event point. */
 		int timeIndex1; /**< Time index of the first event point. */
@@ -51,16 +51,15 @@
 		size_t fingerprintIndex; /**< The current index into the fingerprints array. */
 	} Olaf_Fingerprints;
 	
-	/**
-	 * @struct Olaf_FP_Extractor
-	 * 
-	 * @brief State information for the fingerprint extractor. 
-	 * 
-	 */
-	/** @typedef Olaf_FP_Extractor
-	 *  @brief Typedef for struct Olaf_FP_Extractor.
-	 */
-	typedef struct Olaf_FP_Extractor Olaf_FP_Extractor;
+	/** @struct Olaf_FP_Extractor
+     * @brief Combines FFT event points into pairs or triplets.
+     * @see olaf_fp_extractor_new
+     * @see olaf_fp_extractor_destroy
+     */
+    /** @typedef Olaf_FP_Extractor
+     *  Handle returned by @ref olaf_fp_extractor_new.
+     */
+    typedef struct Olaf_FP_Extractor Olaf_FP_Extractor;
 
 	/**
 	 * Create an index extractor. FFT triplets retain up to two combinations per anchor.
@@ -117,17 +116,5 @@
 	 * @param[in]  f     The single fingerprint to print.
 	 */
 	void olaf_fp_extractor_print(Olaf_Fingerprint f);
-
-	//to sort hashes use this comparator
-	
-	/**
-	 * @brief      A comparator to sort fingerprint hashes.
-	 *
-	 * @param[in]  a     The first fingerprint hash.
-	 * @param[in]  b     The second fingerprint hash.
-	 *
-	 * @return     An integer describing the hash order.
-	 */
-	//int olaf_fp_extractor_compare_fp(const void * a, const void * b);
 
 #endif // OLAF_FP_EXTRACTOR_H

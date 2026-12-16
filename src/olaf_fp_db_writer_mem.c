@@ -33,12 +33,14 @@ int fp_hash_compare(const void * a, const void * b) {
 	}
 }
 
+/** @cond INTERNAL */
 struct Olaf_FP_DB_Writer{
 	bool failed;
 	uint64_t* hashes; /**< Array of fingerprint hashes */
 	size_t hashes_size; /**< Allocated capacity of the hashes array */
 	size_t index; /**< Current write index into the hashes array */
 };
+/** @endcond */
 
 
 Olaf_FP_DB_Writer * olaf_fp_db_writer_new(Olaf_DB* db,uint32_t audio_file_identifier){

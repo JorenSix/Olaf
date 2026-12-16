@@ -28,7 +28,13 @@ enum Olaf_Lookup {
     OLAF_LOOKUP_BOUNDED         /**< Retry saturated shapes with exact span bounds, at most 21 probes. */
 };
 
-/** Pending peaks and combinations for a single recording. */
+/** @struct Olaf_Geometry
+ * @brief Pending peaks and combinations for a single recording.
+ * @see olaf_geometry_new, olaf_geometry_destroy
+ */
+/** @typedef Olaf_Geometry
+ *  Handle returned by @ref olaf_geometry_new.
+ */
 typedef struct Olaf_Geometry Olaf_Geometry;
 
 /** Receive a packed key and its anchor hop. Return false to stop extraction. */
@@ -91,7 +97,13 @@ bool olaf_triplet_encode(const struct Olaf_Triplet *, uint64_t *key);
 /** Reconstruct a triplet. Returns false for reserved bits or impossible geometry. */
 bool olaf_triplet_decode(uint64_t key, struct Olaf_Triplet *);
 
-/** Bounded candidate history for one query stream. */
+/** @struct Olaf_Alignment
+ * @brief Bounded candidate history for one query stream.
+ * @see olaf_alignment_new, olaf_alignment_destroy
+ */
+/** @typedef Olaf_Alignment
+ *  Handle returned by @ref olaf_alignment_new.
+ */
 typedef struct Olaf_Alignment Olaf_Alignment;
 
 /**

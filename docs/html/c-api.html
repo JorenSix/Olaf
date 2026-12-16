@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extract FFT features in C · Olaf</title><link rel="stylesheet" href="../site.css">
+<header><a class="brand" href="../index.html">Olaf</a><a href="README.html">Guides</a>
+<a href="../doxygen/index.html">C API</a><a href="https://github.com/JorenSix/Olaf">GitHub ↗</a></header>
+<main class="article"><h1 id="extract-fft-features-in-c">Extract FFT features in C</h1>
+<p>The <a href="https://jorensix.github.io/Olaf/doxygen/">C API reference</a> describes the recording pipeline. Use the feature reader when your application already produces spectra.</p>
+<p>Each frame holds 1,024 packed PFFFT floats, or 512 magnitudes when <code>power</code> is true. Supply amplitudes instead of powers if <code>sqrtMagnitude</code> is enabled. Set <code>query</code> before initialization to use query-time triplet selection.</p>
+<h2 id="process-a-finite-span">Process a finite span</h2>
+<p>Save this as <code>features.c</code>. The example uses 24 silent frames so it needs no audio file. It checks that every frame was consumed before releasing the workspace.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;olaf_features.h&quot;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;stdlib.h&gt;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> main<span class="op">(</span><span class="dt">void</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">static</span> <span class="dt">const</span> <span class="dt">float</span> power<span class="op">[</span><span class="dv">24</span><span class="op">][</span><span class="dv">512</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">0</span><span class="op">};</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    Olaf_Config <span class="op">*</span>config <span class="op">=</span> olaf_config_default<span class="op">();</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(!</span>config<span class="op">)</span> <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    Olaf_Feature_Reader reader <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        <span class="op">.</span>frames <span class="op">=</span> power<span class="op">[</span><span class="dv">0</span><span class="op">],</span> <span class="op">.</span>count <span class="op">=</span> <span class="dv">24</span><span class="op">,</span> <span class="op">.</span>power <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> <span class="op">.</span>closed <span class="op">=</span> <span class="kw">true</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="op">};</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="dt">size_t</span> bytes <span class="op">=</span> olaf_features_bytes<span class="op">(</span>config<span class="op">);</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="op">*</span>memory <span class="op">=</span> bytes <span class="op">?</span> malloc<span class="op">(</span>bytes<span class="op">)</span> <span class="op">:</span> NULL<span class="op">;</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    Olaf_Features <span class="op">*</span>stream <span class="op">=</span> olaf_features_bind<span class="op">(</span>memory<span class="op">,</span> bytes<span class="op">,</span> config<span class="op">,</span> <span class="op">&amp;</span>reader<span class="op">);</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> result <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>stream<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>        Olaf_Status status<span class="op">;</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>        Olaf_Feature_Batch batch<span class="op">;</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">while</span> <span class="op">((</span>status <span class="op">=</span> olaf_features_next<span class="op">(</span>stream<span class="op">,</span> <span class="op">&amp;</span>batch<span class="op">))</span> <span class="op">==</span> OLAF_READY<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>            <span class="co">// Consume batch.peaks and batch.fingerprints before the next pull.</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>status <span class="op">==</span> OLAF_EOF <span class="op">&amp;&amp;</span> olaf_features_totals<span class="op">(</span>stream<span class="op">)-&gt;</span>frames <span class="op">==</span> <span class="dv">24</span><span class="op">)</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>            result <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    free<span class="op">(</span>memory<span class="op">);</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>    olaf_config_destroy<span class="op">(</span>config<span class="op">);</span></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> result<span class="op">;</span></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>From the repository root on Linux or macOS:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cc</span> <span class="at">-std</span><span class="op">=</span>c11 <span class="at">-Isrc</span> features.c <span class="at">-Lbin</span> <span class="at">-lolaf</span> <span class="at">-Wl,-rpath,</span><span class="st">&quot;</span><span class="va">$PWD</span><span class="st">/bin&quot;</span> <span class="at">-o</span> features</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">./features</span></span></code></pre></div>
+<h2 id="embedded-and-live-input">Embedded and live input</h2>
+<p>For static storage, include <code>olaf_features_storage.h</code>, use <code>olaf_config_esp_32()</code> and replace the allocation and bind calls with the following. Omit <code>free(memory)</code>.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> Olaf_Feature_Stream storage<span class="op">;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>Olaf_Features <span class="op">*</span>stream <span class="op">=</span> olaf_features_init<span class="op">(&amp;</span>storage<span class="op">,</span> config<span class="op">,</span> <span class="op">&amp;</span>reader<span class="op">);</span></span></code></pre></div>
+<p>Use one workspace per stream. Desktop defaults exceed the static capacity. For live input, leave <code>closed</code> false. On <code>OLAF_NEED_INPUT</code> refill the reader, keeping its buffer alive until consumed. Mark the final span closed or set <code>failed</code> on error. EOF and errors persist until <code>olaf_features_reset</code>.</p>
+<hr><a href="README.html">← All guides</a></main></html>

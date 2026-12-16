@@ -30,6 +30,7 @@
 #include "olaf_config.h"
 #include "olaf_db.h"
 
+/** @cond INTERNAL */
 struct Olaf_FP_DB_Writer_Cache{
 	Olaf_DB * db; /**< Reference to the fingerprint database */
 	Olaf_Config * config; /**< Reference to the Olaf configuration */
@@ -46,6 +47,7 @@ struct Olaf_FP_DB_Writer_Cache{
 	uint64_t audio_file_identifier; /**< Identifier of the current audio file */
 	const char* audio_filename; /**< File name of the current audio file */
 };
+/** @endcond */
 
 
 
@@ -63,6 +65,7 @@ void olaf_fp_db_writer_cache_set_audio_file_info(Olaf_FP_DB_Writer_Cache *db_wri
 //281260083, 11997, 28, 13566.224609, 12024, 15, 4625.463379, 12048, 19, 6334.749023
 //1638900200, 12012, 381, 22.856133, 12032, 408, 24.121077, 12052, 382, 456.642639
 
+/** @cond INTERNAL */
 int olaf_fp_db_writer_cache_parse_csv_line(Olaf_FP_DB_Writer_Cache * db_writer_cache,char *line) {
 
     int column_counter = 0;
@@ -94,8 +97,10 @@ int olaf_fp_db_writer_cache_parse_csv_line(Olaf_FP_DB_Writer_Cache * db_writer_c
 
     return column_counter;
 }
+/** @endcond */
 
 
+/** @cond INTERNAL */
 void olaf_fp_db_writer_cache_read_csv_file(Olaf_FP_DB_Writer_Cache * db_writer_cache) {
 
     FILE *fp = fopen(db_writer_cache->csv_filename, "r");
@@ -119,6 +124,7 @@ void olaf_fp_db_writer_cache_read_csv_file(Olaf_FP_DB_Writer_Cache * db_writer_c
     olaf_db_store(db_writer_cache->db,db_writer_cache->fp_hashes,db_writer_cache->fp_values,db_writer_cache->fp_index);
 	db_writer_cache->fp_index = 0;    
 }
+/** @endcond */
 
 Olaf_FP_DB_Writer_Cache * olaf_fp_db_writer_cache_new(Olaf_DB* db,Olaf_Config * config,const char *csv_filename){
 	Olaf_FP_DB_Writer_Cache *db_writer_cache = (Olaf_FP_DB_Writer_Cache *) malloc(sizeof(Olaf_FP_DB_Writer_Cache));

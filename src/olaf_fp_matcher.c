@@ -58,6 +58,7 @@ static inline int min ( int a, int b ) { return a < b ? a : b; }
 
 
 //For the hash table use a 64 bit key mapped to 32 bits
+/** @cond INTERNAL */
 unsigned int uint64_t_hash(void *vlocation){
 	uint64_t *location;
 
@@ -69,8 +70,10 @@ unsigned int uint64_t_hash(void *vlocation){
 	//simply or them together
 	return (unsigned int) (low_bits ^ high_bits);
 }
+/** @endcond */
 
 //Check whether two hash keys are equal
+/** @cond INTERNAL */
 int uint64_t_equal(void *vlocation1, void *vlocation2){
 	uint64_t *location1;
 	uint64_t *location2;
@@ -80,6 +83,7 @@ int uint64_t_equal(void *vlocation1, void *vlocation2){
 
 	return *location1 == *location2;
 }
+/** @endcond */
 
 
 //void olaf_hash_table_key_free_func(void *key){
@@ -89,9 +93,11 @@ int uint64_t_equal(void *vlocation1, void *vlocation2){
 	//free(key);
 //}
 
+/** @cond INTERNAL */
 void olaf_hash_table_value_free_func(void *value){
 	free(value);
 }
+/** @endcond */
 
 //Creates a new matcher 
 Olaf_FP_Matcher * olaf_fp_matcher_new(Olaf_Config * config,Olaf_DB* db,Olaf_FP_Matcher_Result_Callback callback ){
@@ -123,6 +129,7 @@ Olaf_FP_Matcher * olaf_fp_matcher_new(Olaf_Config * config,Olaf_DB* db,Olaf_FP_M
 
 // This iterates the hash table with matches and 
 // removes old matches for streaming purposes reset all matches which are too old
+/** @cond INTERNAL */
 void olaf_fp_matcher_remove_old_matches(Olaf_FP_Matcher * fp_matcher, int current_query_time ){
 	
 	//from seconds to the number of blocks 
@@ -142,6 +149,7 @@ void olaf_fp_matcher_remove_old_matches(Olaf_FP_Matcher * fp_matcher, int curren
 		}
 	}
 }
+/** @endcond */
 
 // Counts matches for each hash hit and puts them in a hash table.
 // A match_id and time difference are keys in the hash table, the value
@@ -194,6 +202,7 @@ static void tally_result(Olaf_FP_Matcher *fp_matcher, int queryFingerprintT1,
 }
 
 //Match a single fingerprint with the database
+/** @cond INTERNAL */
 void olaf_fp_matcher_match_single_fingerprint(Olaf_FP_Matcher * fp_matcher,uint32_t queryFingerprintT1,uint64_t queryFingerprintHash){
 
 	int range = olaf_fp_matcher_radius(fp_matcher->config, queryFingerprintHash);
@@ -225,6 +234,7 @@ void olaf_fp_matcher_match_single_fingerprint(Olaf_FP_Matcher * fp_matcher,uint3
 		tally_result(fp_matcher,queryFingerprintT1,referenceFingerprintT1,matchIdentifier,allow_new);
 	}
 }
+/** @endcond */
 
 void olaf_fp_matcher_set_header(Olaf_FP_Matcher * fp_matcher, const char * header){
 	fp_matcher->header = header;
@@ -267,6 +277,7 @@ void olaf_fp_matcher_match(Olaf_FP_Matcher * fp_matcher, Olaf_Fingerprints *  fi
 
 //for use with qsort: a comparator that sorts result structs by match count
 //Highest count first!
+/** @cond INTERNAL */
 int olaf_fp_sort_results_by_match_count(const void * a, const void * b) {
 	struct Olaf_FP_Match_Result * aResult = *(struct Olaf_FP_Match_Result**)a;
 	struct Olaf_FP_Match_Result * bResult = *(struct Olaf_FP_Match_Result**)b;
@@ -276,6 +287,7 @@ int olaf_fp_sort_results_by_match_count(const void * a, const void * b) {
 
 	return diff;
 }
+/** @endcond */
 
 void olaf_fp_matcher_callback_print_result(int matchCount, float queryStart, float queryStop, const char* path, uint32_t matchIdentifier, float referenceStart, float referenceStop) {
     printf("%d, %.2f, %.2f, %s, %u, %.2f, %.2f\n", matchCount, queryStart, queryStop, path, matchIdentifier, referenceStart, referenceStop);

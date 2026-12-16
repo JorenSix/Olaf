@@ -72,6 +72,7 @@ void olaf_fp_extractor_destroy(Olaf_FP_Extractor * fp_extractor){
 	free(fp_extractor);
 }
 
+/** @cond INTERNAL */
 int olaf_ep_compare_event_points (const void * a, const void * b) {
 	Olaf_Event_Point aPoint = *(Olaf_Event_Point*) a;
 	Olaf_Event_Point bPoint = *(Olaf_Event_Point*) b;
@@ -79,6 +80,7 @@ int olaf_ep_compare_event_points (const void * a, const void * b) {
 		return (aPoint.usages < 0) - (bPoint.usages < 0);
 	return (aPoint.timeIndex > bPoint.timeIndex) - (aPoint.timeIndex < bPoint.timeIndex);
 }
+/** @endcond */
 
 size_t olaf_fp_extractor_total(Olaf_FP_Extractor * fp_extractor){
 	return fp_extractor->total_fp_extracted;
@@ -235,6 +237,7 @@ static void extract_triplets(Olaf_FP_Extractor *fp, Olaf_Event_Points *points, i
     }
 }
 
+/** @cond INTERNAL */
 Olaf_Fingerprints * olaf_fp_extractor_extract_two(Olaf_FP_Extractor * fp_extractor,Olaf_Event_Points * eventPoints,int audioBlockIndex){
 		
 	for(int i = 0; i < eventPoints->eventPointIndex ; i++){
@@ -328,6 +331,7 @@ Olaf_Fingerprints * olaf_fp_extractor_extract_two(Olaf_FP_Extractor * fp_extract
 	}
 	return &fp_extractor->fingerprints;
 }
+/** @endcond */
 
 Olaf_Fingerprints * olaf_fp_extractor_extract(Olaf_FP_Extractor * fp_extractor,Olaf_Event_Points * eventPoints,int audioBlockIndex){
 	

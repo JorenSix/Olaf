@@ -40,7 +40,7 @@
 
 	
 	/** @typedef Olaf_Config
-	 *  @brief Typedef for struct Olaf_Config.
+	 *  @brief Shared settings created by @ref olaf_config_default or a platform preset.
 	 */
 	typedef struct Olaf_Config Olaf_Config;
 
@@ -146,25 +146,22 @@
 
 		//------------ Matcher configuration
 
-		/** The maximum number of result in the matching step. */
+		/** Maximum number of matches to report. */
 		size_t maxResults;
 
 		/** Lookup radius in hops. FFT triplets narrow it for equal gaps and clustered low bins. */
 		int searchRange;
 
-		/** The minimum number of aligned matches before reporting match */
+		/** Minimum aligned hits required for a match. */
 		int minMatchCount;
 
-		/** The minimum duration of a match before it is reported: 5 matches over 2 seconds indicates a more reliable 
-		 * match than 5 matches in 0.1s. It is expressed in seconds. 
-		 * Zero means that all matches are reported.
-		 */
+		/** Minimum span of aligned hits in seconds. Zero disables the duration filter. */
 		float minMatchTimeDiff;
 
-		/** After this time, in seconds, a match is forgotten. This especially relevant for streams. Set to 0 to keep all matches. */
+		/** Expire matches after this many seconds. Zero retains all matches. */
 		float keepMatchesFor;
 
-		/** Print result every x seconds */
+		/** Interval between live reports in seconds. */
 		float printResultEvery;
 
 		/** maximum number of results returned from the database
@@ -177,29 +174,17 @@
         void *pcmContext; /**< Caller-owned state for pcmRead. */
 	};
 
-	/**
-	 * The default configuration to use on traditional computers.
-	 *  @return   A new configuration struct, or NULL if it was not possible to allocate the memory.
-	 */
+	/** Create desktop settings. Returns NULL on allocation failure. */
 	Olaf_Config* olaf_config_default(void);
 
 
-	/**
-	 * The configuration to use for (unit) tests.
-	 * @return   A new configuration struct, or NULL if it was not possible to allocate the memory.
-	 */
+	/** Create test settings. Returns NULL on allocation failure. */
 	Olaf_Config* olaf_config_test(void);
 
-	/**
-	 * The configuration to use on ESP32 microcontrollers.
-	 * @return   A new configuration struct, or NULL if it was not possible to allocate the memory.
-	 */
+	/** Create ESP32 settings. Returns NULL on allocation failure. */
 	Olaf_Config* olaf_config_esp_32(void);
 
-	/**
-	 * The configuration to use for an in memory database. This is mainly to test the ESP32 code.
-	 * @return   A new configuration struct, or NULL if it was not possible to allocate the memory.
-	 */
+	/** Create in-memory matching settings. Returns NULL on allocation failure. */
 	Olaf_Config* olaf_config_mem(void);
 
 	/**

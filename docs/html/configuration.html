@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configure Olaf · Olaf</title><link rel="stylesheet" href="../site.css">
+<header><a class="brand" href="../index.html">Olaf</a><a href="README.html">Guides</a>
+<a href="../doxygen/index.html">C API</a><a href="https://github.com/JorenSix/Olaf">GitHub ↗</a></header>
+<main class="article"><h1 id="configure-olaf">Configure Olaf</h1>
+<p>Run <code>olaf config</code> to see effective values and their source. Olaf looks first for <code>~/.olaf/olaf_config.json</code>, then <code>olaf_config.json</code> beside the executable. If neither exists it uses built-in defaults. Unknown keys produce warnings. Values of the wrong type or outside the allowed range are errors.</p>
+<p>Use the <a href="https://github.com/JorenSix/Olaf/blob/main/targets/cli/olaf_config.schema.json">schema</a> for types and limits. The <a href="https://github.com/JorenSix/Olaf/blob/main/targets/cli/olaf_config.example.json">full example</a> sets many FFT values explicitly. Start with a minimal file when choosing a different preset.</p>
+<h2 id="select-a-preset">Select a preset</h2>
+<p>The default <code>olaf</code> works well for unchanged recordings. To search across speed and pitch changes, use a separate index and cache:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;preset&quot;</span><span class="fu">:</span> <span class="st">&quot;robust&quot;</span><span class="fu">,</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;db_folder&quot;</span><span class="fu">:</span> <span class="st">&quot;~/.olaf/robust/db/&quot;</span><span class="fu">,</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;cache_folder&quot;</span><span class="fu">:</span> <span class="st">&quot;~/.olaf/robust/cache/&quot;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>Choose among the <a href="olaf-v4.html">five presets</a> before indexing. Explicit settings for <code>spectral_backend</code>, <code>fingerprint_strategy</code> and <code>matching_strategy</code> override the preset. Only combinations corresponding to a supported preset are valid. For instance, <code>spectral_backend</code> set to <code>gabor</code> alone selects <code>gabor-triplet</code>. Without an explicit preset or fingerprint strategy, <code>number_of_eps_per_fp</code> can select pairs or triplets.</p>
+<h2 id="when-to-rebuild">When to rebuild</h2>
+<ul>
+<li><strong>Reindex from audio</strong> with fresh database and cache directories after upgrading from v3, moving an FFT index from v4.0 to v4.1, or changing extraction settings such as sample rate, frequency limits or <code>robust_index_triplets</code>. Regenerate any compiled reference headers too.</li>
+<li><strong>Reuse the index</strong> for matcher changes such as <code>min_match_count</code>, <code>min_score</code> or <code>robust_query_triplets</code>. For FFT pairs, <code>min_pair_frame_runs</code> accepts 1–5 runs of query anchor timestamps. Consecutive hits at one timestamp count once.</li>
+</ul>
+<h2 id="frequency-limits">Frequency limits</h2>
+<p>For FFT presets the default candidate bins are 9 through 470 inclusive. The perceptual filter starts at 9. The upper limit must be at least the minimum and between 9 and 511. Higher bins cannot suppress lower peaks.</p>
+<p>Multiply the bin by the sample rate and divide by 1,024 to get Hz. At 16 kHz, <code>{"max_frequency_bin": 384}</code> sets a 6 kHz cutoff. Gabor presets use <code>minimum_frequency</code> and <code>maximum_frequency</code> directly in Hz.</p>
+<p>See <a href="cli.html">CLI inputs and fragments</a> and <a href="rest.html">REST server settings</a>.</p>
+<hr><a href="README.html">← All guides</a></main></html>

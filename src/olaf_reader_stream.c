@@ -30,6 +30,7 @@
 #include "olaf_reader.h"
 
 /** Reader state: configuration, input file and read position. */
+/** @cond INTERNAL */
 struct Olaf_Reader{
 	Olaf_Config* config; /**< The Olaf configuration */
 
@@ -40,6 +41,7 @@ struct Olaf_Reader{
 	bool failed;
     bool end_of_file_reached; /**< Per-reader EOF flag (was a process-global, unsafe under threads) */
 };
+/** @endcond */
 
 //void olaf_reader_trap(int signal){
 //	if(signal == SIGINT){

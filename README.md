@@ -6,23 +6,45 @@
 
 Olaf identifies recordings from short audio excerpts. The same portable C core runs on desktops, microcontrollers and in browsers.
 
-[Get started](docs/source/getting-started.md) · [Guides](docs/README.md) · [Try the browser demos](https://jorensix.github.io/Olaf/) · [C API](https://jorensix.github.io/Olaf/doxygen/)
+## Install Olaf on desktop
 
-## Why Olaf?
+Olaf is a single executable for macOS, Linux (glibc) and Windows on x86-64 and ARM64.
+It decodes audio and mixes it down to mono internally. No separate codecs or runtime are needed.
 
-- **Large collections** — The default FFT triplets use fast fixed-offset matching at the original tempo and pitch.
-- **Modified recordings** — Opt in to the Gabor-based `robust` preset for speed, tempo or pitch changes. See [measurements and trade-offs](docs/source/olaf-v4.md).
-- **Small devices** — Use a compiled fingerprint index on ESP32 or run the matcher locally in WebAssembly.
+Run this in Bash on macOS or Linux, or in Git Bash on Windows.
 
-## How it works
+```bash
+curl -fsSL https://jorensix.github.io/Olaf/install.sh | bash
+```
 
-Olaf finds peaks in a spectrogram, combines them into fingerprints and looks up matching hashes. Consistent matches identify the recording and locate the excerpt.
+The [installer](docs/install.sh) puts the latest stable release in `~/.local/bin`.
+Run the `export PATH` command if prompted, then check with `olaf help`.
+You can also [download and extract a release](https://github.com/JorenSix/Olaf/releases/latest).
+In PowerShell, run `.\olaf.exe help` from the extracted folder.
 
-![Acoustic fingerprinting pipeline](docs/general_acoustic_fingerprinting_schema.png)
+## Get started
+
+In an empty folder, download a recording and a 20-second excerpt from the Panako test dataset.
+Index the full recording with `store`, then identify the excerpt with `query`.
+
+```bash
+curl -fsSLO https://0110.be/releases/Panako/Panako-test-dataset/reference/1051039.mp3
+curl -fsSLO https://0110.be/releases/Panako/Panako-test-dataset/queries/1051039_34s-54s.mp3
+olaf store 1051039.mp3
+olaf query 1051039_34s-54s.mp3
+```
+
+The first match should name `1051039.mp3`. Subtract `query_start` from `reference_start`
+to find where the excerpt begins, about **34 seconds** into the recording.
+
+For your own collection, run `olaf store music/` once, then `olaf query excerpt.mp3`
+for each clip. Run `olaf` without arguments to browse files interactively.
+
+[Getting started and troubleshooting](docs/source/getting-started.md) · [Command line](docs/source/cli.md) · [Browser demos](https://jorensix.github.io/Olaf/) · [Guides](docs/README.md) · [Build from source](docs/source/build.md) · [C API](https://jorensix.github.io/Olaf/doxygen/)
+
+## Patent advisory
 
 Please be aware of the patents US7627477 B2 and US6990453 and perhaps others. They describe techniques used in algorithms implemented within Olaf. These patents limit the use of Olaf under various conditions and for several regions. Please make sure to consult your intellectual property rights specialist if you are in doubt about these restrictions. If these restrictions apply, please **respect the patent holders rights**. The main aim of Olaf is to serve as a learning platform on efficient (embedded) acoustic fingerprinting algorithms.
-
-![Olaf components](docs/olaf-architecture.svg)
 
 ## Authors and licenses
 

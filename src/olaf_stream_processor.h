@@ -17,10 +17,7 @@
 /**
  * @file olaf_stream_processor.h
  *
- * @brief Makes it more easy to process an audio stream.
- * 
- * The stream processor 
- *
+ * @brief Run the FFT pipeline on a raw file or PCM callback.
  */
 
 #ifndef OLAF_STREAM_PROCESSOR_H
@@ -30,27 +27,26 @@
     #include "olaf_runner.h"
     #include "olaf_fp_matcher.h"
     
-    /**
-     * @struct Olaf_Stream_Processor
-     * @brief An opaque struct with state information related to the stream processor.
-     * 
+    /** @struct Olaf_Stream_Processor
+     * @brief Processes a single recording using a borrowed runner.
+     * @see olaf_stream_processor_new
+     * @see olaf_stream_processor_destroy
      */
     /** @typedef Olaf_Stream_Processor
-     *  @brief Typedef for struct Olaf_Stream_Processor.
+     *  Handle returned by @ref olaf_stream_processor_new.
      */
     typedef struct Olaf_Stream_Processor Olaf_Stream_Processor;
 
     /**
      * @brief      Initialize a new stream processor.
      *
-     * @param      runner     The runner which determines the type of processing to take place (query, match, print,... )
+     * @param      runner     Borrowed runner that selects the processing mode.
      * @param[in]  raw_path   The path to the transcoded raw audio samples file 
      * @param[in]  orig_path  The original audio path to store in meta-data.
      *
-     * @return     Newly created state information related to the processor.
+     * @return     A processor or NULL on invalid settings, allocation failure or
+     *             input error. See errno for the cause.
      */
-    /* Returns NULL on invalid config (EINVAL), allocation failure (ENOMEM),
-     * or an audio open failure (the underlying errno). Borrows runner. */
     Olaf_Stream_Processor * olaf_stream_processor_new(Olaf_Runner * runner,const char* raw_path,const char* orig_path);
 
     /** Process one recording. On failure discard the database transaction

@@ -29,9 +29,11 @@
 #include "olaf_fp_extractor.h"
 #include "olaf_db.h"
 
+/** @cond INTERNAL */
 struct Olaf_FP_File_Writer{
 	FILE * output_file; /**< The output file handle for writing fingerprints */
 };
+/** @endcond */
 
 Olaf_FP_File_Writer * olaf_fp_file_writer_new( FILE * output_file){
 	Olaf_FP_File_Writer *file_writer = (Olaf_FP_File_Writer *) malloc(sizeof(Olaf_FP_File_Writer));

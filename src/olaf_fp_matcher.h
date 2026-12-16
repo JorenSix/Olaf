@@ -41,31 +41,28 @@
 	 */
 	typedef void (*Olaf_FP_Matcher_Result_Callback)(int matchCount, float queryStart, float queryStop, const char* path, uint32_t matchIdentifier, float referenceStart, float referenceStop);
 	
-	/**
-	 * @struct Olaf_FP_Matcher
-	 * @brief A matcher matches extracted fingerprints with a database. 
-	 * A struct to keep the internal state of the matcher hidden and should 
-	 * not be used in other places
-	 */
-	/** @typedef Olaf_FP_Matcher
-	 *  @brief Typedef for struct Olaf_FP_Matcher.
-	 */
-	typedef struct Olaf_FP_Matcher Olaf_FP_Matcher;
+	/** @struct Olaf_FP_Matcher
+     * @brief Accumulated votes for a query against a borrowed database.
+     * @see olaf_fp_matcher_new
+     * @see olaf_fp_matcher_destroy
+     */
+    /** @typedef Olaf_FP_Matcher
+     *  Handle returned by @ref olaf_fp_matcher_new.
+     */
+    typedef struct Olaf_FP_Matcher Olaf_FP_Matcher;
 
-	//Create a new matcher which matches incoming fingerprints with a database. 
 
 	/**
 	 * @brief      Initialize a new matcher
 	 *
-	 * @param      config    The current configuration
-	 * @param      db        The database
+	 * @param      config    Borrowed configuration
+	 * @param      db        Borrowed database
 	 * @param      callback  The callback function for match results
 	 *
-	 * @return     A newly initialzed state struct, or undefined if memory could not be allocated.
+	 * @return     A matcher or NULL on invalid configuration or allocation failure.
 	 */
 	Olaf_FP_Matcher * olaf_fp_matcher_new(Olaf_Config * config,Olaf_DB* db,Olaf_FP_Matcher_Result_Callback callback );
-	
-	//Matches fingerprints to the database and updates internal state
+
 	
 	/**
 	 * @brief      Match fingerprints with the database.
@@ -80,22 +77,8 @@
 	 */
 	void olaf_fp_matcher_print_header(Olaf_FP_Matcher * fp_matcher);
 
-	/**
-	 * @brief Prints a match result using the specified format.
-	 *
-	 * This function is an example of a callback function that can be used with
-	 * `olaf_fp_matcher_callback_print_results`. It prints a single match result in a
-	 * specific format.
-	 *
-	 * @param matchCount         The number of matches.
-	 * @param queryStart         The match start time, in seconds,  in the query.
-	 * @param queryStop          The match end time, in seconds, of the query fingerprint.
-	 * @param path               The path of the matched resource.
-	 * @param matchIdentifier    The identifier of the matched audio file.
-	 * @param referenceStart     The match start time, in seconds, of the reference fingerprint.
-	 * @param referenceStop      The match end time, in seconds, of the reference fingerprint.
-	 */
-	void olaf_fp_matcher_callback_print_result(int matchCount, float queryStart, float queryStop, const char* path, uint32_t matchIdentifier, float referenceStart, float referenceStop);
+	/** Print one CSV result. See @ref Olaf_FP_Matcher_Result_Callback for units. */
+    void olaf_fp_matcher_callback_print_result(int matchCount, float queryStart, float queryStop, const char* path, uint32_t matchIdentifier, float referenceStart, float referenceStop);
 
 	/**
 	 * @brief      Print the current results.

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing and evaluation · Olaf</title><link rel="stylesheet" href="../site.css">
+<header><a class="brand" href="../index.html">Olaf</a><a href="README.html">Guides</a>
+<a href="../doxygen/index.html">C API</a><a href="https://github.com/JorenSix/Olaf">GitHub ↗</a></header>
+<main class="article"><h1 id="testing-and-evaluation">Testing and evaluation</h1>
+<p>After <a href="build.html">building from source</a>, run the tests from the repository root.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">zig</span> build test <span class="at">--summary</span> all</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> test</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> support/test/run_v4_tests.py</span></code></pre></div>
+<p>The Zig suite downloads fixtures to <code>dataset/</code> and runs the CLI with isolated databases. Check the summary for skips. See the <a href="https://github.com/JorenSix/Olaf/blob/main/support/test/README.md">test guide</a> for dependencies, snapshots, database safety and sanitizers.</p>
+<h2 id="check-the-algorithms">Check the algorithms</h2>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">zig</span> build <span class="at">-Doptimize</span><span class="op">=</span>fast</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> support/test/fft_baseline.py zig-out/bin/olaf</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> support/test/diagnostics.py zig-out/bin/olaf</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> support/test/olaf_v4_smoke.py zig-out/bin/olaf</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> <span class="at">-m</span> unittest discover <span class="at">-s</span> support/eval/robustness/tests</span></code></pre></div>
+<p>The transformation smoke test needs FFmpeg with Rubber Band to prepare test audio. Use <code>--transform-ffmpeg /path/to/ffmpeg</code> for a separate installation.</p>
+<h2 id="measure-performance">Measure performance</h2>
+<p>Use the <a href="https://github.com/JorenSix/Olaf/blob/main/support/eval/README.md">evaluation guide</a> for recognition and throughput benchmarks. Record the preset, hardware, corpus and build mode with each result. See <a href="olaf-v4.html">published measurements</a> for example workloads.</p>
+<hr><a href="README.html">← All guides</a></main></html>

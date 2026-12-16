@@ -49,19 +49,15 @@
 
 	#include "olaf_resource_meta_data.h"
 	
-	/**
-	 * @struct Olaf_DB
-	 * @brief A struct with state information on the data store.
-	 * 
-	 * The state information depends on the implementation.
-	 * This state can contain open files if it is a Key-Value store or 
-	 * arrays in memory if it is memory backed.
-	 * 
-	 */
-	/** @typedef Olaf_DB
-	 *  @brief Typedef for struct Olaf_DB.
-	 */
-	typedef struct Olaf_DB Olaf_DB;
+	/** @struct Olaf_DB
+     * @brief Handle to a desktop database transaction or a compiled in-memory index.
+     * @see olaf_db_new
+     * @see olaf_db_destroy
+     */
+    /** @typedef Olaf_DB
+     *  Handle returned by @ref olaf_db_new.
+     */
+    typedef struct Olaf_DB Olaf_DB;
 
 	/** A desktop fingerprint occurrence returned by an ordered lookup. */
 	struct Olaf_DB_Hit {

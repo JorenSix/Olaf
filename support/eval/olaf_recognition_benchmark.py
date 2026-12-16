@@ -100,7 +100,7 @@ for _pct in (0.5, 1.0, 3.0):
     DISTORTIONS["pitch_shift_%s" % _tag] = ["pitch", "%.2f" % _cents]
     DISTORTIONS["speed_up_%s" % _tag] = ["speed", "%.5f" % _factor]
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 OLAF_BINARY = os.path.join(REPO_ROOT, "zig-out", "bin", "olaf")
 
 # Mirrors targets/cli/olaf_cli_config.zig allowed_audio_file_extensions (case-insensitive).

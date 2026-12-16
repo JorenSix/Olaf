@@ -49,10 +49,7 @@ RND = random.Random(0)
 
 
 class Benchmark:
-    """Captured CPU/wall times for a block, mirroring Ruby's Benchmark.measure.
-
-    Reported fields, in order: user CPU, system CPU, the children user+sys CPU
-    (Ruby's third "total" column), and real (wall-clock) time.
+    """Report user CPU, system CPU, combined child CPU and elapsed wall time.
     """
 
     def __init__(self, user_cpu, sys_cpu, child_cpu, real_time):

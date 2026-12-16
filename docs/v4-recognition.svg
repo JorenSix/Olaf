@@ -83,6 +83,6 @@
 <text x="357" y="320" >20 s source excerpt</text>
 <rect x="606" y="309" width="13" height="13" fill="#2c7256"/>
 <text x="625" y="320" >30 s source excerpt</text>
-<text x="30" y="351" >Hebe · robust, 36 bands/octave · 5,000 four-minute references · 100 queries per bar · within 64 ms</text>
+<text x="30" y="351" >robust, 36 bands/octave · 5,000 four-minute references · 100 queries per bar · within 64 ms</text>
 </g>
 </svg>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embedded Olaf · Olaf</title><link rel="stylesheet" href="../site.css">
+<header><a class="brand" href="../index.html">Olaf</a><a href="README.html">Guides</a>
+<a href="../doxygen/index.html">C API</a><a href="https://github.com/JorenSix/Olaf">GitHub ↗</a></header>
+<main class="article"><h1 id="embedded-olaf">Embedded Olaf</h1>
+<p>The ESP32 matcher and classic browser demo search fingerprints compiled into <code>src/olaf_fp_ref_mem.h</code>. To replace the reference, use a <a href="build.html">source build</a> and the <a href="getting-started.html">sample recording</a> in the repository root.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> mem</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">zig-out/bin/olaf</span> to_raw 1051039.mp3</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">bin/olaf_mem</span> store olaf_audio_1051039.raw 1051039 <span class="op">&gt;</span> reference.h</span></code></pre></div>
+<p>Review <code>reference.h</code> before replacing the tracked header. After replacement run <code>make mem</code> again so the query uses the new index, then check it with <code>bin/olaf_mem query olaf_audio_1051039.raw 1051039</code>. Rebuild the sketch or browser module too.</p>
+<h2 id="check-the-sketches">Check the sketches</h2>
+<p>Install Arduino CLI and the ESP32 board package. Run <code>just esp32</code> from the repository root to compile all three sketches without uploading firmware.</p>
+<p>The recipe looks for <code>arduino-cli</code> on PATH. Set <code>ARDUINO_TOOLCHAIN_DIR</code> to the directory containing it or override the executable with <code>ARDUINO_CLI</code>. The executable override takes precedence. The sketches were checked with the <code>esp32:esp32</code> board package version 3.1.1.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="va">ARDUINO_TOOLCHAIN_DIR</span><span class="op">=</span><span class="st">&quot;</span><span class="va">$HOME</span><span class="st">/tools/arduino/bin&quot;</span> <span class="ex">just</span> esp32</span></code></pre></div>
+<h2 id="fft-memory-and-timing">FFT memory and timing</h2>
+<p>The microphone matcher keeps its FFT feature workspace in static storage, off the task stack. It includes a ring of 12 maximum rows, a candidate bit per bin, the latest spectrum and the peak and fingerprint buffers. The Arduino ESP32 build checks a 30 KiB ceiling. The workspace occupies 30,216 bytes on ESP32. FFT setup, microphone buffers, matching and database storage have separate costs.</p>
+<p>At 16 kHz the 256-sample hop advances by 16 ms. Twelve rows cover a nominal 192 ms. The extractor pairs peaks 1–17 hops apart (16–272 ms).</p>
+<p>The matcher groups votes by recording and offset. It requires a one-second span and five runs of query anchor timestamps before reporting a pair match. Consecutive hits with the same anchor count once toward coverage. The 50-hit lookup buffer occupies 400 bytes.</p>
+<p>Define <code>OLAF_PROFILE</code> when compiling the matcher to print the workspace size, minimum free heap and task stack, peak and fingerprint overflow counts and worst block processing time every 1,000 frames. Compare the worst time with the 16,000 µs hop. Timing includes windowing, FFT, extraction and matching, excluding the microphone read and the profiling print.</p>
+<h2 id="microphone-sketches">Microphone sketches</h2>
+<p>Connect an INMP441 digital microphone using the I2S pins in the sketch. Set the network credentials and receiver IP in <code>esp32_inmp441_wifi_mic</code> to check the raw microphone stream over UDP port 3000. The <code>esp32_inmp441_olaf</code> sketch matches locally and blinks an LED on recognition.</p>
+<hr><a href="README.html">← All guides</a></main></html>

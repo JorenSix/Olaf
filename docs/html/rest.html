@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REST API · Olaf</title><link rel="stylesheet" href="../site.css">
+<header><a class="brand" href="../index.html">Olaf</a><a href="README.html">Guides</a>
+<a href="../doxygen/index.html">C API</a><a href="https://github.com/JorenSix/Olaf">GitHub ↗</a></header>
+<main class="article"><h1 id="rest-api">REST API</h1>
+<p>Run <code>olaf rest serve</code> in one terminal. The default listener is <code>127.0.0.1:8920</code>. The API has no authentication. Keep it on loopback unless access is restricted.</p>
+<p>By default the server uses a database named after its address under <code>db_folder</code>, for example <code>~/.olaf/db/127-0-0-1_8920/</code>. Set <code>rest_append_db_path_with_addr</code> to <code>false</code> to use the local CLI database directly.</p>
+<h2 id="send-audio">Send audio</h2>
+<p>In another terminal, use the <a href="getting-started.html">example recordings</a>. The client defaults to <code>rest_listen</code>. An explicit URL goes before the file arguments.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> rest store <span class="at">--with-ids</span> 1051039.mp3 track</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> rest query 1051039_34s-54s.mp3</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> rest has http://127.0.0.1:8920 1051039_34s-54s.mp3</span></code></pre></div>
+<p>Or send the audio bytes directly. Store requires an identifier. The optional query parameters include <code>fragmented</code> and <code>no_identity_match</code>.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-fsS</span> <span class="at">--data-binary</span> @1051039.mp3 <span class="st">&#39;http://127.0.0.1:8920/api/store?identifier=track&#39;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-fsS</span> <span class="at">--data-binary</span> @1051039_34s-54s.mp3 http://127.0.0.1:8920/api/query</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-fsS</span> http://127.0.0.1:8920/api/stats</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-fsS</span> http://127.0.0.1:8920/api/healthz</span></code></pre></div>
+<p>Responses contain per-database <code>results</code> and a combined <code>summary</code>. A failed endpoint returns <code>error</code> instead of <code>data</code>. Invalid requests return HTTP 4xx with a top-level error. Defaults allow 512 MB per upload (<code>rest_max_body_mb</code>) and four concurrent jobs (<code>rest_workers</code>).</p>
+<h2 id="browser-interface">Browser interface</h2>
+<p>Use the browser to compare an excerpt with the indexed recording by ear. The browser sends audio to your Olaf server. Keep the server on loopback. Anyone who can reach it can see recording paths and hear reference clips.</p>
+<h3 id="set-up-a-local-collection">Set up a local collection</h3>
+<p>The interface is off by default. Add <code>"rest_ui": true</code> to your <a href="configuration.html">configuration</a>. If you have no configuration file, create <code>~/.olaf/olaf_config.json</code> with these contents.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;rest_ui&quot;</span><span class="fu">:</span> <span class="kw">true</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>Restart <code>olaf rest serve</code> to apply the change. In a second terminal on the same computer, go to the folder with the <a href="getting-started.html">sample recordings</a> and index the full recording.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> rest store 1051039.mp3</span></code></pre></div>
+<p>Leave the file in place. The server uses its path to play the reference. A label such as <code>track</code> in the earlier API example allows matching but gives the player no file to open. If you already indexed your collection with <code>olaf store</code>, set <code>rest_append_db_path_with_addr</code> to <code>false</code> before starting the server to search that index instead.</p>
+<h3 id="compare-an-excerpt">Compare an excerpt</h3>
+<ol type="1">
+<li>Open <a href="http://127.0.0.1:8920/ui">Olaf query</a>. Drop <code>1051039_34s-54s.mp3</code> on the page or click <strong>Choose a file</strong>. To capture a clip instead, click <strong>Record</strong>, allow microphone access, then click <strong>Stop and query</strong>.</li>
+<li>Select a match. The first result for the sample places the start of the query about <strong>33.9 seconds</strong> into the reference. The match count tells you how many fingerprints support that alignment.</li>
+<li>Click <strong>Play</strong> and move the slider from <strong>Query</strong> to <strong>Match</strong> to compare the two recordings in sync. Click either lane to seek. Press <strong>Space</strong> to pause or resume. Choose <strong>New query</strong> to try another clip.</li>
+</ol>
+<p>The results page includes the query audio and available reference clips. Short excerpts keep the page small. If a match has no audio, check that the server can still read the file at the displayed path.</p>
+<h3 id="monitor-a-microphone">Monitor a microphone</h3>
+<p>Open <a href="http://127.0.0.1:8920/ui_live">Olaf live</a>, click <strong>Start monitoring</strong> and grant microphone access. Use headphones so the microphone doesn't pick up the reference playback. Microphone capture requires a local address or HTTPS.</p>
+<p>After five seconds the browser starts sending overlapping windows of up to 15 seconds to the server. Recent matches appear first. The matching reference plays automatically in sync. <strong>Stop</strong> ends capture and playback.</p>
+<h2 id="multiple-databases">Multiple databases</h2>
+<p>Stop the single server first. Run each command in its own terminal, in order.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> rest serve <span class="at">-n</span> 2</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> rest serve-lb</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> rest query http://127.0.0.1:9920 1051039_34s-54s.mp3</span></code></pre></div>
+<p>The first command starts two independent databases on ports 8920 and 8921. The load balancer listens on <code>rest_lb_listen</code> and contacts <code>rest_lb_backends</code>. It sends each store to one backend, randomly by default. Choose <code>hash</code> for <code>rest_lb_store_strategy</code> to route repeated identifiers consistently. Queries, statistics and health checks contact all backends. Use the same extraction and scoring settings across them. The load balancer has no browser UI.</p>
+<hr><a href="README.html">← All guides</a></main></html>

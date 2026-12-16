@@ -28,6 +28,7 @@
 #include "olaf_fp_db_writer.h"
 #include "olaf_fp_file_writer.h"
 
+/** @cond INTERNAL */
 struct Olaf_Stream_Processor{
 #ifdef OLAF_GABOR
 	Olaf_Spectral_Frontend *frontend;
@@ -53,6 +54,7 @@ struct Olaf_Stream_Processor{
 	size_t last_total_fingerprints; /**< Total fingerprints extracted/matched. */
 	bool suppress_summary_print; /**< If true, skip the summary line on stderr. */
 };
+/** @endcond */
 
 
 Olaf_Stream_Processor * olaf_stream_processor_new(Olaf_Runner * runner,const char* raw_path,const char* orig_path){
