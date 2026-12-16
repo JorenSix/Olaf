@@ -3,13 +3,36 @@
  *
  * @mainpage Olaf C API
  *
- * @ref olaf_config.h defines configuration and ownership.
- * Start with @ref olaf_config_default, then see @ref olaf_runner_new and
- * @ref olaf_stream_processor_new for processing a recording.
+ * @section processing Processing a recording
+ * The desktop CLI decodes files. The core accepts mono float PCM at the
+ * configured sample rate. Each hop advances by Olaf_Config::audioStepSize
+ * samples. Multiply a hop index by the hop size and divide by the sample rate
+ * for seconds. A frequency bin indexes one band of a spectrum.
  *
- * - @ref olaf_features.h pulls FFT peaks and fingerprints from a frame reader.
+ * 1. Create settings with @ref olaf_config_default. Choose the extraction
+ *    settings before building the index and reuse them for queries.
+ * 2. Create an @ref olaf_runner_new runner for the required mode. Use
+ *    @ref olaf_stream_processor_new for each recording in the FFT pipeline.
+ * 3. Register a callback with @ref olaf_stream_processor_set_result_callback
+ *    for query results. Check @ref olaf_stream_processor_run before accepting
+ *    output. Discard partial writes on failure.
+ * 4. Release the processor with @ref olaf_stream_processor_destroy, then call
+ *    @ref olaf_runner_destroy and finally @ref olaf_config_destroy.
+ *
+ * @section ownership Ownership and errors
+ * Keep borrowed configurations, buffers and callback contexts alive while in
+ * use. Copy borrowed results before their documented expiry. Check pointer
+ * results for NULL and follow the failure contract of the individual function.
+ * Pair each successful allocation with its matching destroy function.
+ * The feature reader is an exception: the caller supplies and frees its storage.
+ *
+ * @section interfaces Other entry points
+ * - @ref olaf_features.h extracts FFT peaks and fingerprints from spectral frames.
+ * - @ref olaf_spectral_frontend.h produces FFT or log-frequency spectra.
+ * - @ref olaf_gabor.h processes recordings with the desktop Gabor strategies.
  * - @ref olaf_db.h and @ref olaf_fp_matcher.h cover storage and matching.
  *
+ * <a href="../html/c-api.html">C example</a> ·
  * <a href="../index.html">Demos</a> ·
  * <a href="../html/README.html">Guides</a> ·
  * <a href="../html/cli.html">Desktop CLI</a> ·

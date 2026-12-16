@@ -1,75 +1,78 @@
-# Getting started
+# Recognize your first recording
 
-The desktop CLI is written in Zig. It parses command arguments, loads [runtime settings](configuration.md) and uses built-in FFmpeg 9.1 to decode and resample files. The portable C core extracts and matches fingerprints.
+## Install Olaf
 
+Olaf runs as a single executable on macOS, Linux (glibc) and Windows.
+Audio decoding is built in. No separate runtime or codec installation is needed.
 
-
-### Compilation
-
-To compile Olaf for traditional computers, [Zig 0.17.1](https://ziglang.org/download/) is used: the default `make` target simply calls `zig build`. For existing checkouts run `git submodule update --init --depth 1`. Compilation and installation:
-
-```bash
-git clone --recurse-submodules --shallow-submodules https://github.com/JorenSix/Olaf
-cd Olaf
-make
-sudo make install
-```
-
-By default, a directory named `.olaf` is created in the current user home directory. The command line binary is installed to `/usr/local/bin/olaf`, which is assumed to be on the user's path.
-
-The Makefile additionally contains `gcc` based targets (C11 standard) for special purposes: `make compile_core` builds the standalone C core binary `bin/olaf_core`, `make lib` builds the shared library used by the python wrapper, `make mem` builds the in-memory version `bin/olaf_mem` used to generate embedded fingerprint headers and `make web` builds the browser WebAssembly module (via `zig build web`). Note that `zig build` compiles the C core with stricter flags (`-Wextra -Werror=return-type -fPIC`) than the gcc targets (`-W -Wall -pedantic`).
-
-### Upgrading to Olaf 3.4.0
-
-Olaf now embeds [LMDB 1.0.4](https://git.openldap.org/openldap/openldap/-/tree/LMDB_1.0.4/libraries/liblmdb).
-The [on-disk format changed](http://www.lmdb.tech/doc/upgrading.html). This affects the CLI, REST server, Python wrapper and Cosmopolitan builds that use LMDB. The fingerprint algorithm and in-memory indexes are unchanged.
-
-Stop all readers and writers and back up the entire database directory. Keep your old binary and database together for rollback. Use a fresh directory or Docker volume for the new index. Never share a database between the two versions.
-
-**Reindex from audio** by setting `db_folder` to an empty directory in `olaf_config.json` and running `olaf store` with the original references and fingerprint settings.
-
-**To retain an existing index**, use LMDB 0.9's `mdb_dump` and LMDB 1.0's `mdb_load` on the same host. The example uses the default database location. Adjust the tool paths and directory for your installation. Run these commands in a shell that stops on errors.
-
-```sh
-set -e
-old="$HOME/.olaf/db"
-new="$HOME/.olaf/db-1.0"
-mkdir "$new"
-dump=$(mktemp)
-/path/to/lmdb-0.9/mdb_dump -a -f "$dump" "$old"
-/path/to/lmdb-1.0/mdb_load -f "$dump" "$new"
-```
-
-The `-a` option exports both named databases. Set `db_folder` to the new directory, then check `olaf stats` and query a known recording before resuming service. Keep the backup until you have verified the results. For Docker, migrate the volume's `/data/db` directory offline and mount the new volume at `/data`.
-
-### Compilation with Zig
-
-Zig can also be invoked directly. Zig is a programming language which also ships with a c compiler. In this project Zig is employed as an easy to use cross-compiler.
-
-`build.zig` defines the build steps. The package manifest `build.zig.zon` records the Olaf version, minimum Zig version, packaged paths and pinned dependencies. Choose the algorithm at runtime through [Olaf configuration](configuration.md). On an Apple Silicon Mac, a native build looks like this.
+For the installer, use Bash with `curl` and `tar` on macOS or Linux, or Git Bash
+with `curl` and `unzip` on Windows.
 
 ```bash
-zig build
-file zig-out/bin/olaf # Mach-O 64-bit executable arm64
+curl -fsSL https://jorensix.github.io/Olaf/install.sh | bash
 ```
 
-The power of Zig is, however, more obvious when an other target is provided. For a list of platforms, please consult the output of `zig targets`. To build a windows executable run the following commands.
+The [installer](../install.sh) downloads the latest stable release into `~/.local/bin`.
+If it prints an `export PATH` command, run that in your shell. Repeat the installation to update Olaf.
+Set `OLAF_INSTALL_DIR` before running the installer to choose a different directory.
+
+The installer prefers a native x86-64 or ARM64 binary and tries the experimental
+Cosmopolitan build if necessary. You can also [download an archive](https://github.com/JorenSix/Olaf/releases/latest)
+and extract it directly. In PowerShell, run `.\olaf.exe help` in the extracted folder.
+For the example below, use Bash or replace `curl` with `curl.exe` and `olaf` with
+`.\olaf.exe` in PowerShell.
+
+## Match a 20-second excerpt
+
+Download one reference recording and an excerpt from the Panako test dataset
+into a folder that doesn't already contain these files.
 
 ```bash
-zig build -Dtarget=x86_64-windows-gnu -Doptimize=small
-file zig-out/bin/olaf.exe # PE32+ executable (console) x86-64, for MS Windows
+curl -fsSLO https://0110.be/releases/Panako/Panako-test-dataset/reference/1051039.mp3
+curl -fsSLO https://0110.be/releases/Panako/Panako-test-dataset/queries/1051039_34s-54s.mp3
 ```
 
-Download [olaf.com](https://github.com/JorenSix/Olaf/releases/latest/download/olaf.com) for the experimental single-file CLI. On Unix, run `chmod +x olaf.com` and `./olaf.com help`. It caches the native CLI in `~/.olaf-ape/`. See [Cosmopolitan builds](../../targets/ape/README.md) for platforms and build instructions.
-
-Zig also supports WebAssembly as a target platform. The browser module, with the memory db, is built with `zig build web` (see [Olaf in the browser](browser.md)). Passing a WebAssembly target installs the same module:
+Add the recording to your local index, then search for the excerpt.
 
 ```bash
-zig build -Dtarget=wasm32-wasi-musl
-file zig-out/bin/olaf.wasm #WebAssembly (wasm) binary module version 0x1 (MVP)
+olaf store 1051039.mp3
+olaf query 1051039_34s-54s.mp3
+olaf stats
 ```
 
+Several rows can point to the same recording at different offsets.
+Each row is a possible alignment. For this example, the first row has the most
+matching fingerprints (`match_count`) and its `path` ends in `1051039.mp3`.
+Subtract `query_start` from `reference_start` to locate the beginning of the excerpt.
+For example, 34.624 − 0.696 gives **33.928 seconds**, close to the original cut at 34 seconds.
 
-Olaf has been designed with a UNIX like environment in mind but also works on Windows thanks to the Zig cross compilation. It is less tested on Windows.
+[Watch the terminal recording](../match.cast) for a shorter view of the same result.
+It names the recording `track` and selects four columns from the first match.
 
-Next, [index and query recordings](cli.md).
+```text
+match_count, path, reference_start, reference_stop
+209, track, 34.624, 53.368
+```
+
+The index persists under `~/.olaf/db` by default. Try `olaf store music/` with your
+own collection, or run `olaf` without arguments to browse files interactively.
+
+## Clean up
+
+To remove just the sample from the index, run `olaf delete 1051039.mp3` in the
+same folder **before** moving or deleting the downloaded files. Olaf needs the
+original recording to recompute its fingerprints. The query clip was never indexed.
+
+To uninstall Olaf, remove only `olaf` (Windows: `olaf.exe`) from the installation
+folder, usually `~/.local/bin`. This preserves your index, cache and settings.
+
+## Troubleshooting
+
+- **Command not found.** Run `~/.local/bin/olaf help` in Bash. If that works,
+  add the installer's `export PATH` line to your shell startup file so new terminals can find Olaf.
+- **No match.** A CSV row with `match_count` set to zero means Olaf found no match.
+  Run `olaf stats --verbose` to check that the full recording is indexed.
+  Try an excerpt from the same recording. A different performance of the same song
+  usually produces different fingerprints.
+
+[Command line](cli.md) · [How matching works](introduction.md) · [Build from source](build.md)

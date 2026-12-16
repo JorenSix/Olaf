@@ -21,6 +21,7 @@
 enum { FFT_SIZE = 1024 };
 
 /** Per-stream FFT or Gabor analysis state and buffers. */
+/** @cond INTERNAL */
 struct Olaf_Spectral_Frontend {
     Olaf_Frequency_Axis axis;
     double *frequencies;
@@ -37,6 +38,7 @@ struct Olaf_Spectral_Frontend {
     int64_t fed, index;
     bool primed, finished;
 };
+/** @endcond */
 
 void olaf_spectral_frontend_destroy(Olaf_Spectral_Frontend *s) {
     if (!s) return;

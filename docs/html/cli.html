@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command line · Olaf</title><link rel="stylesheet" href="../site.css">
+<header><a class="brand" href="../index.html">Olaf</a><a href="README.html">Guides</a>
+<a href="../doxygen/index.html">C API</a><a href="https://github.com/JorenSix/Olaf">GitHub ↗</a></header>
+<main class="article"><h1 id="command-line">Command line</h1>
+<p><a href="getting-started.html">Install Olaf</a> and run <code>olaf help</code> for command syntax. Run <code>olaf</code> alone for the terminal browser. Press <strong>s</strong> to store, <strong>m</strong> to match, <strong>f</strong> for a fragmented query or <strong>q</strong> to quit.</p>
+<h2 id="inputs-and-identifiers">Inputs and identifiers</h2>
+<ul>
+<li>Pass files or folders. Olaf searches folders recursively. Run <code>olaf config</code> to see the 70 default extensions or your own <code>allowed_audio_file_extensions</code>. Containers such as MP4, Matroska and WebM need a supported audio stream.</li>
+<li>Use <code>.txt</code>, <code>.csv</code> or <code>.tsv</code> lists with one path per line. An optional identifier comes <strong>before</strong> the path, separated by a comma, tab or spaces. Lines beginning with <code>#</code> are ignored. Invalid entries are reported and skipped.</li>
+<li>By default Olaf hashes the canonical absolute path. With <code>--with-ids</code> put the identifier <strong>after</strong> each file. Use the same identifier when deleting it. Canonical unsigned 32-bit decimal IDs are used directly. Other labels are hashed.</li>
+</ul>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> store <span class="at">--threads</span> 4 music/</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> store <span class="at">--with-ids</span> concert.flac concert-42</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> query excerpt.opus</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> delete <span class="at">--with-ids</span> concert.flac concert-42</span></code></pre></div>
+<p>File workers can run in parallel with <code>--threads</code>. Database writes are serialized. Reindexing skips known identifiers by default. Use <code>-f</code> to force storage.</p>
+<h2 id="search-and-interpret-matches">Search and interpret matches</h2>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> query <span class="at">--format</span> json excerpt.mp3</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> query <span class="at">--fragmented</span> show.mkv</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> has <span class="at">--threshold</span> 20 <span class="at">--format</span> text recording.wav</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> dedup <span class="at">--skip-store</span> music/</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>query</code></td>
+<td>Write matches to stdout as CSV or JSON. Use <code>--no-identity-match</code> to exclude the same identifier.</td>
+</tr>
+<tr>
+<td><code>has</code></td>
+<td>Check the strongest fragment against <code>has_min_match_count</code> (default 20). JSON includes available reference tags. Text omits tags.</td>
+</tr>
+<tr>
+<td><code>dedup</code></td>
+<td>Store the collection and query it with self-matches excluded. Use <code>--skip-store</code> for an indexed collection.</td>
+</tr>
+<tr>
+<td><code>stats</code></td>
+<td>Show database and recording totals. Add <code>--verbose</code> for per-file details.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fragments.</strong> <code>query --fragmented</code>, <code>dedup --fragmented</code> and <code>has</code> search long recordings in overlapping windows. The defaults are 30 seconds with 5 seconds of overlap. The first three <code>query_offset</code> values are 0, 25 and 50 seconds. Adjust <code>fragment_duration_in_seconds</code> and <code>fragment_overlap_in_seconds</code> in the <a href="configuration.html">configuration</a>. Zero overlap gives adjacent windows.</p>
+<p><strong>Duplicates.</strong> Check the matched interval. A short common passage can be a sample within two different recordings. A match covering nearly the entire recording suggests a full duplicate.</p>
+<p><strong>Output.</strong> Store summaries go to stderr (<code>human</code>, <code>csv</code> or <code>json</code>). For <code>dedup</code>, <code>--format human</code> keeps query output in CSV. Use <code>--format json</code> for machine-readable results from both phases.</p>
+<h2 id="standard-input">Standard input</h2>
+<p>Use <code>-</code> for a stream. Supply a stable identifier when storing or caching. Use a file for containers that need random access.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> query <span class="at">-</span> <span class="op">&lt;</span> excerpt.mp3</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> store <span class="at">--with-ids</span> <span class="at">-</span> track-42 <span class="op">&lt;</span> song.mp3</span></code></pre></div>
+<p>An external producer can send mono little-endian float32 PCM at the configured sample rate. For example, if you already use FFmpeg:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ffmpeg</span> <span class="at">-i</span> recording.mp4 <span class="at">-ac</span> 1 <span class="at">-ar</span> 16000 <span class="at">-f</span> f32le <span class="at">-</span> <span class="kw">|</span> <span class="ex">olaf</span> query <span class="at">--stdin-format</span> f32le <span class="at">-</span></span></code></pre></div>
+<h2 id="cache-inspect-and-convert">Cache, inspect and convert</h2>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> cache <span class="at">--threads</span> 4 music/</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> store_cached</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> print excerpt.mp3 <span class="op">&gt;</span> features.jsonl</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> to_raw excerpt.mp3</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> to_wav excerpt.mp3</span></code></pre></div>
+<ul>
+<li><code>cache</code> saves fingerprints in <code>~/.olaf/cache</code> by default. <code>store_cached</code> imports them without decoding the audio again.</li>
+<li><code>print</code> writes frequency information, peaks and fingerprints as JSON Lines. Add <code>--verbose</code> for spectra.</li>
+<li><code>to_raw</code> writes <code>olaf_audio_excerpt.raw</code> in the working directory. <code>to_wav</code> writes a mono WAV beside the input. Existing outputs are skipped unless forced.</li>
+</ul>
+<h2 id="remove-data">Remove data</h2>
+<p><code>delete</code> needs the original audio to recompute its fingerprints. <code>clear</code> prompts before removing database and cache files. <strong><code>clear -f</code> bypasses confirmation.</strong> Check the active paths with <code>olaf config</code> first.</p>
+<hr><a href="README.html">← All guides</a></main></html>

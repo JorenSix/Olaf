@@ -38,8 +38,14 @@
 		int eventPointIndex; /**< Number of active entries. */
 	} Olaf_Event_Points;
 
-	/** Per-stream peak detector and spectral history. */
-	typedef struct Olaf_EP_Extractor Olaf_EP_Extractor;
+	/** @struct Olaf_EP_Extractor
+ * @brief Per-stream peak detector and spectral history.
+ * @see olaf_ep_extractor_new, olaf_ep_extractor_destroy
+ */
+/** @typedef Olaf_EP_Extractor
+ *  Handle returned by @ref olaf_ep_extractor_new.
+ */
+typedef struct Olaf_EP_Extractor Olaf_EP_Extractor;
 
 	/**
 	 * @param config Borrowed settings that must outlive the extractor.

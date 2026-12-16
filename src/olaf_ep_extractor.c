@@ -87,6 +87,7 @@ void olaf_ep_extractor_destroy(Olaf_EP_Extractor *ep){
 
 #else
 	//naive fallback here, sse version is slower!
+/** @cond INTERNAL */
 	float olaf_ep_extractor_max_filter_time(float* array,size_t array_size){
 		float max = -10000000;
 		for(size_t i = 0 ; i < array_size;i++){
@@ -94,6 +95,7 @@ void olaf_ep_extractor_destroy(Olaf_EP_Extractor *ep){
 		}
 		return max;
 	}
+/** @endcond */
 #endif
 
 

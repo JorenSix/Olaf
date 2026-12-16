@@ -51,6 +51,7 @@ bool olaf_triplet_decode(uint64_t key, struct Olaf_Triplet *t) {
 /** A pending log-frequency peak: hop, band and power. */
 struct Olaf_Geometry_Peak { uint32_t time; int bin; float power; };
 /** Per-stream state that combines pending peaks into pair or triplet keys. */
+/** @cond INTERNAL */
 struct Olaf_Geometry {
     int strategy, bands, n, fanout;
     bool closed;
@@ -61,6 +62,7 @@ struct Olaf_Geometry {
     void *ctx;
     struct Olaf_Geometry_Peak peaks[MAX_PEAKS];
 };
+/** @endcond */
 
 static bool valid_strategy(int strategy, int bands) {
     return strategy >= OLAF_GEOMETRY_PAIR && strategy <= OLAF_GEOMETRY_INVARIANT &&
@@ -109,6 +111,7 @@ void olaf_geometry_observe(Olaf_Geometry *g, Olaf_Geometry_Points callback) {
     g->observe = callback;
 }
 #else
+/** Omit inspector coordinates in production builds. */
 #define CHOICE_MEMBERS(middle, end)
 #endif
 
@@ -215,6 +218,7 @@ struct Olaf_Alignment_Hit {
 #endif
 };
 /** Bounded candidate history and lookup state for one query stream. */
+/** @cond INTERNAL */
 struct Olaf_Alignment {
     Olaf_DB *db;
     int strategy, bands, range;
@@ -229,6 +233,7 @@ struct Olaf_Alignment {
     struct Olaf_DB_Hit bucket[MAX_BUCKET];
     struct Olaf_Alignment_Hit history[MAX_HITS];
 };
+/** @endcond */
 
 Olaf_Alignment *olaf_alignment_new(Olaf_DB *db,int strategy,int bands,int range) {
     if (!db || !valid_strategy(strategy,bands) || range < 0) return NULL;

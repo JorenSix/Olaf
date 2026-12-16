@@ -1,67 +1,109 @@
-# REST API and load balancer
+# REST API
 
-`olaf rest serve` serves the database over HTTP, on the `rest_listen` address (default `127.0.0.1:8920`). `--listen` overrides it with `host:port` or a port alone, which listens on `127.0.0.1`: `--listen 0.0.0.0:8920` makes the API reachable from other machines. The server keeps its database in a subfolder of `db_folder` named after its address, e.g. `~/.olaf/db/127-0-0-1_8920/`, so servers on one machine never share a database. Set `"rest_append_db_path_with_addr": false` to serve `db_folder` itself, the database that the local `olaf store` fills. Audio goes in the request body, in a supported audio format decoded directly from memory. Parameters go in the query string and are named like the CLI options:
+Run `olaf rest serve` in one terminal. The default listener is `127.0.0.1:8920`.
+The API has no authentication. Keep it on loopback unless access is restricted.
 
-```bash
-olaf rest serve [--listen host:port|port] [-n count] &
-curl --data-binary @song.mp3 'localhost:8920/api/store?identifier=song'   # also: &force
-curl --data-binary @fragment.mp3 'localhost:8920/api/query'               # also: ?identifier=label&no_identity_match&fragmented
-curl localhost:8920/api/stats
-curl localhost:8920/api/healthz
+By default the server uses a database named after its address under `db_folder`,
+for example `~/.olaf/db/127-0-0-1_8920/`. Set `rest_append_db_path_with_addr` to
+`false` to use the local CLI database directly.
+
+## Send audio
+
+In another terminal, use the [example recordings](getting-started.md).
+The client defaults to `rest_listen`. An explicit URL goes before the file arguments.
+
+```sh
+olaf rest store --with-ids 1051039.mp3 track
+olaf rest query 1051039_34s-54s.mp3
+olaf rest has http://127.0.0.1:8920 1051039_34s-54s.mp3
 ```
 
-`olaf rest serve-lb` offers the same API on `rest_lb_listen` (default `127.0.0.1:9920`), but it answers from the `olaf rest serve` instances listed in `rest_lb_backends`. These can run locally or on other machines, each with its own database. A store goes to one backend, chosen at random or, with `"rest_lb_store_strategy": "hash"`, by identifier. With `hash`, storing the same audio again is skipped instead of being indexed twice. A backend that cannot be reached is skipped for stores. Query, stats and health go to all backends at once. `olaf rest serve -n 2` starts two servers in one process, on consecutive ports (8920 and 8921), each with its own database. These are the default `rest_lb_backends`, so the following is a working setup on one machine:
+Or send the audio bytes directly. Store requires an identifier.
+The optional query parameters include `fragmented` and `no_identity_match`.
 
-```bash
-olaf rest serve -n 2 &     # prints the rest_lb_backends for its instances
-olaf rest serve-lb &       # on 127.0.0.1:9920, checks every backend at startup
-olaf rest store http://127.0.0.1:9920 --threads 4 songs/*.mp3
+```sh
+curl -fsS --data-binary @1051039.mp3 'http://127.0.0.1:8920/api/store?identifier=track'
+curl -fsS --data-binary @1051039_34s-54s.mp3 http://127.0.0.1:8920/api/query
+curl -fsS http://127.0.0.1:8920/api/stats
+curl -fsS http://127.0.0.1:8920/api/healthz
 ```
 
-Backends on other machines are listed the same way:
+Responses contain per-database `results` and a combined `summary`.
+A failed endpoint returns `error` instead of `data`. Invalid requests return
+HTTP 4xx with a top-level error. Defaults allow 512 MB per upload
+(`rest_max_body_mb`) and four concurrent jobs (`rest_workers`).
+
+## Browser interface
+
+Use the browser to compare an excerpt with the indexed recording by ear.
+The browser sends audio to your Olaf server. Keep the server on loopback.
+Anyone who can reach it can see recording paths and hear reference clips.
+
+### Set up a local collection
+
+The interface is off by default. Add `"rest_ui": true` to your
+[configuration](configuration.md). If you have no configuration file, create
+`~/.olaf/olaf_config.json` with these contents.
 
 ```json
-{ "rest_lb_listen": "0.0.0.0:9920", "rest_lb_backends": ["http://10.0.0.1:8920", "http://10.0.0.2:8920"] }
+{
+  "rest_ui": true
+}
 ```
 
-Everything is logged through one chain: `olaf rest serve` as `olaf_rest`, starting with the database it serves, and `olaf rest serve-lb` as `olaf_rest_lb`, starting with a check of every backend. Each answered request is logged with what the databases answered. A backend that fails gets a warning line of its own:
+Restart `olaf rest serve` to apply the change. In a second terminal on the
+same computer, go to the folder with the [sample recordings](getting-started.md)
+and index the full recording.
 
-```
-info(olaf_rest): database: /home/me/.olaf/db/127-0-0-1_8920/ (db_folder /home/me/.olaf/db/ + 127-0-0-1_8920/, rest_append_db_path_with_addr)
-info(olaf_rest): olaf rest serve listening on http://127.0.0.1:8920
-
-info(olaf_rest_lb): 2 backends, store strategy random
-info(olaf_rest_lb): backend http://127.0.0.1:8921: ok
-warning(olaf_rest_lb): backend http://127.0.0.1:8920: backend unreachable: ConnectionRefused
-info(olaf_rest_lb): olaf rest serve-lb listening on http://127.0.0.1:9920
-info(olaf_rest_lb): POST /api/store identifier=song.mp3 2.1 MB -> 200 in 364 ms: stored on http://127.0.0.1:8921 (internal_id 2438215205)
-info(olaf_rest_lb): POST /api/query 314 KB -> 200 in 99 ms: 1/2 endpoints ok, 39 matches, best song.mp3 (match_count 93) on http://127.0.0.1:8921
-warning(olaf_rest_lb): http://127.0.0.1:8920: 502 backend unreachable: ConnectionRefused
+```sh
+olaf rest store 1051039.mp3
 ```
 
-Every response has the same shape, even when a single database answers. `results` has one entry per database (`endpoint` is `local`, or the backend's URL). `summary` combines them:
+Leave the file in place. The server uses its path to play the reference.
+A label such as `track` in the earlier API example allows matching but gives
+the player no file to open. If you already indexed your collection with
+`olaf store`, set `rest_append_db_path_with_addr` to `false` before starting
+the server to search that index instead.
 
-- query: all matches, best first, tagged with their endpoint
-- stats: totals over all databases
-- store: where the audio was stored
-- health: `ok`, `degraded` or `down`
+### Compare an excerpt
 
-```json
-{ "ok": true, "endpoint_count": 1, "endpoints_ok": 1,
-  "results": [ { "endpoint": "local", "ok": true, "status": 200, "data": { "queries": [ { "query_path": "upload", "matches": [...] } ] } } ],
-  "summary": { "match_count": 1, "matches": [ { "endpoint": "local", "match_count": 104, "path": "song", ... } ] } }
+1. Open [Olaf query](http://127.0.0.1:8920/ui). Drop `1051039_34s-54s.mp3`
+   on the page or click **Choose a file**. To capture a clip instead, click
+   **Record**, allow microphone access, then click **Stop and query**.
+2. Select a match. The first result for the sample places the start of the
+   query about **33.9 seconds** into the reference. The match count tells you
+   how many fingerprints support that alignment.
+3. Click **Play** and move the slider from **Query** to **Match** to compare
+   the two recordings in sync. Click either lane to seek. Press **Space**
+   to pause or resume. Choose **New query** to try another clip.
+
+The results page includes the query audio and available reference clips.
+Short excerpts keep the page small. If a match has no audio, check that the
+server can still read the file at the displayed path.
+
+### Monitor a microphone
+
+Open [Olaf live](http://127.0.0.1:8920/ui_live), click **Start monitoring**
+and grant microphone access. Use headphones so the microphone doesn't pick up
+the reference playback. Microphone capture requires a local address or HTTPS.
+
+After five seconds the browser starts sending overlapping windows of up to
+15 seconds to the server. Recent matches appear first. The matching reference
+plays automatically in sync. **Stop** ends capture and playback.
+
+## Multiple databases
+
+Stop the single server first. Run each command in its own terminal, in order.
+
+```sh
+olaf rest serve -n 2
+olaf rest serve-lb
+olaf rest query http://127.0.0.1:9920 1051039_34s-54s.mp3
 ```
 
-**Web page.** With `"rest_ui": true` in the configuration, `olaf rest serve` also serves a page at `/ui` (e.g. http://127.0.0.1:8920/ui). Drop an audio file there, or pick one, and the results page lists every match with its match count and shows the verified part in green on the query timeline. It plays the query and the selected match in sync from the start of the query, with a slider that fades from only the query to only the match. All audio is inside the page (AAC in MP4, base64), so nothing else is shared, but the page grows with the query length and the number of matches. Clips are encoded in memory from the files the database records, so items stored with an explicit identifier (`--with-ids`, `/api/store`) are listed without audio. The page plays excerpts of the indexed audio to anyone who can reach the port, so it is off by default. It is not available on `olaf rest serve-lb`. The page lives in `targets/cli/ui/` and plugs into the server as an optional extension.
-
-**Live monitoring.** The same `rest_ui` setting enables `/ui_live`. Click **Start monitoring** to recognize microphone audio continuously and automatically play the reference in sync. The page sends rolling WAV windows (up to 15 seconds) via XMLHttpRequest every 2.5 seconds, giving matches from the newest five seconds priority. Reference clips cover five seconds before through 25 seconds after the matched current position, and are replaced with a short crossfade. Capture frame timestamps and a shared AudioContext clock compensate for request and decoding delays. Playback fades after ten seconds without recent confirmation. Both web pages omit matches shorter than 0.75 seconds. Microphone access requires HTTPS or localhost; headphones avoid feeding the reference playback back into the microphone. All live HTML, CSS, JavaScript, and AudioWorklet code lives in `targets/cli/ui/olaf_ui_live.html`.
-
-
-`olaf rest store`, `olaf rest query` and `olaf rest has` do the same work through a REST endpoint instead of the local database. They take the arguments of `olaf store`, `olaf query` and `olaf has` and print the same records and result rows, so scripts don't need to change. The endpoint is the URL given as the first argument, or else the `olaf rest serve` on `rest_listen` (default `http://127.0.0.1:8920`; a `0.0.0.0` address is reached on `127.0.0.1`). The client talks to that one endpoint. To use several databases, point it at an `olaf rest serve-lb`, which combines their results and returns at most `max_results` matches per query, as one database would.
-
-```bash
-olaf rest store http://10.0.0.5:9920 --threads 4 songs/*.mp3
-olaf rest query --fragmented recording.mp3        # uses rest_listen
-```
-
-A failed endpoint has `error` instead of `data`. A rejected request, such as a missing `identifier`, gets an HTTP 4xx status, no results and a top-level `error`. A server owns its port: when another program already listens on it, `olaf rest serve` stops with "already in use". The API has no authentication, so listen on `0.0.0.0` only on a trusted network. The other `rest_` settings are uploads up to `rest_max_body_mb` (512 MB) and at most `rest_workers` (4) stores or queries processed at the same time.
+The first command starts two independent databases on ports 8920 and 8921.
+The load balancer listens on `rest_lb_listen` and contacts `rest_lb_backends`.
+It sends each store to one backend, randomly by default. Choose `hash` for
+`rest_lb_store_strategy` to route repeated identifiers consistently.
+Queries, statistics and health checks contact all backends. Use the same
+extraction and scoring settings across them. The load balancer has no browser UI.

@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+/** @cond INTERNAL */
 #define IMPORT(name) __attribute__((import_module("env"), import_name(#name)))
 #define EXPORT(name) __attribute__((export_name(#name)))
 
@@ -35,6 +36,8 @@ void olaf_inspect_evidence(uint32_t query_fingerprint, uint32_t reference_finger
 
 enum Strategy { FFT_TRIPLET, FFT_PAIR, GABOR_PAIR, GABOR_TRIPLET, ROBUST };
 enum { GABOR_WINDOW = 3750, GABOR_BANDS = 24, ROBUST_BANDS = 36 };
+
+/** @endcond */
 
 /** Analysis state of one inspected file for the selected strategy. */
 struct Olaf_Inspector {
@@ -139,6 +142,7 @@ static bool drain(struct Olaf_Inspector *inspector) {
     return !olaf_spectral_frontend_failed(inspector->frontend);
 }
 
+/** Release a file analysis and its workspace. */
 EXPORT(olaf_inspect_destroy)
 void olaf_inspect_destroy(struct Olaf_Inspector *inspector) {
     if (!inspector) return;
@@ -150,6 +154,7 @@ void olaf_inspect_destroy(struct Olaf_Inspector *inspector) {
     free(inspector);
 }
 
+/** Start an analysis for a reference (role 0) or query (role 1). Returns NULL on failure. */
 EXPORT(olaf_inspect_create)
 struct Olaf_Inspector *olaf_inspect_create(int strategy, int role) {
     if ((unsigned)strategy > ROBUST || (unsigned)role > 1) return NULL;
@@ -189,6 +194,7 @@ fail:
     return NULL;
 }
 
+/** Consume a span of mono samples. Returns zero on error or after finish. */
 EXPORT(olaf_inspect_feed)
 int olaf_inspect_feed(struct Olaf_Inspector *inspector, const float *samples, size_t count) {
     if (!inspector || inspector->closed) return 0;
@@ -197,6 +203,7 @@ int olaf_inspect_feed(struct Olaf_Inspector *inspector, const float *samples, si
     return ok;
 }
 
+/** Flush delayed frames and pending fingerprints once. Returns zero on failure. */
 EXPORT(olaf_inspect_finish)
 int olaf_inspect_finish(struct Olaf_Inspector *inspector) {
     if (!inspector || inspector->closed) return 0;
@@ -213,7 +220,9 @@ int olaf_inspect_finish(struct Olaf_Inspector *inspector) {
  * The worker passes four u32s per fingerprint. Only this reactor links the
  * temporary in-memory reference table. Its values match the desktop packing. */
 struct Olaf_Inspector_Record { uint32_t low, high, frame, id; };
+/** @cond INTERNAL */
 struct Olaf_DB { struct Olaf_Inspector_Record *records; size_t length; };
+/** @endcond */
 enum { REFERENCE_ID = 1 };
 
 static uint64_t record_key(struct Olaf_Inspector_Record r) {

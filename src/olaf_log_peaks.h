@@ -8,7 +8,13 @@
 
 #include "olaf_spectral_frontend.h"
 
-/** Rolling frequency maxima and temporal neighborhood for one stream. */
+/** @struct Olaf_Log_Peaks
+ * @brief Rolling frequency maxima and temporal neighborhood for one stream.
+ * @see olaf_log_peaks_new, olaf_log_peaks_destroy
+ */
+/** @typedef Olaf_Log_Peaks
+ *  Handle returned by @ref olaf_log_peaks_new.
+ */
 typedef struct Olaf_Log_Peaks Olaf_Log_Peaks;
 
 /** Receives peaks in frame and bin order. The frame is the original hop index

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="0 0 1200 690" role="img" aria-labelledby="title description">
   <title id="title">Olaf components</title>
-  <desc id="description">ESP32, browser WebAssembly, the Python wrapper, and the Zig CLI use the portable C core. The REST API is provided by the Zig application, which uses ffmpeg as an audio-decoding subprocess and calls the public C API through translate-c. The core turns audio into fingerprints to store or match. ESP32 and WASM use an in-memory index; desktop builds use LMDB.</desc>
+  <desc id="description">ESP32, browser WebAssembly, the Python wrapper, and the Zig CLI use the portable C core. The REST API is provided by the Zig application, which decodes audio in process and calls the public C API through translate-c. The core turns audio into fingerprints to store or match. ESP32 and WASM use an in-memory index; desktop builds use LMDB.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M 0 0 L 10 5 L 0 10 Z" fill="#63758b"/>
@@ -27,8 +27,8 @@
   <text x="1035" y="217" class="detail">Terminal commands</text>
 
   <rect x="920" y="250" width="230" height="56" rx="10" fill="#fff" stroke="#cdd8e4" stroke-dasharray="4 3"/>
-  <text x="1035" y="274" font-size="20" font-weight="700">ffmpeg</text>
-  <text x="1035" y="295" font-size="15" fill="#53657b">Audio decoding · subprocess</text>
+  <text x="1035" y="274" font-size="20" font-weight="700">Decoder</text>
+  <text x="1035" y="295" font-size="15" fill="#53657b">Built-in · mono PCM</text>
 
   <rect x="30" y="158" width="260" height="96" rx="12" class="card"/>
   <text x="160" y="197" class="heading">ESP32</text>

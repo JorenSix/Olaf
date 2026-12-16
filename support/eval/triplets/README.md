@@ -14,7 +14,7 @@ earlier experiments.
 
 The [1,000 and 5,000 recording results](same_bin.json) use the seed-42
 queries. Both cohorts use the first N references of the cached 5,000
-recording cohort on hebe. Each row uses six votes and the same 2/4
+recording cohort. Each row uses six votes and the same 2/4
 triplet selection. To replay from a prepared cohort, run the following
 with the cohort as the working directory.
 
@@ -249,7 +249,7 @@ compact policy. Read threshold 6 for the control and 4 for compact.
 ## Timing precision and collision pressure
 
 [Timing results](timing_results.json) include 17 alternative timing codes
-and two controls on 100 and 500 references, plus five 5k replays on hebe.
+and two controls on 100 and 500 references, plus five 5k replays.
 All comparisons use the same 9747.143 seconds of query audio. The diagnostic
 counts occurrences from other recording IDs across the entire lookup range
 before truncation. All hits count for held-out queries. Recognition still

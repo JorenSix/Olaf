@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Olaf from source · Olaf</title><link rel="stylesheet" href="../site.css">
+<header><a class="brand" href="../index.html">Olaf</a><a href="README.html">Guides</a>
+<a href="../doxygen/index.html">C API</a><a href="https://github.com/JorenSix/Olaf">GitHub ↗</a></header>
+<main class="article"><h1 id="build-olaf-from-source">Build Olaf from source</h1>
+<p>To run a prebuilt CLI, follow <a href="getting-started.html">Getting started</a>. For development, install Git and <a href="https://ziglang.org/download/">Zig 0.17.1</a>.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone <span class="at">--recurse-submodules</span> <span class="at">--shallow-submodules</span> https://github.com/JorenSix/Olaf</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> Olaf</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">zig</span> build</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">zig-out/bin/olaf</span> help</span></code></pre></div>
+<p>In an existing checkout run <code>git submodule update --init --depth 1</code> before building. Run development commands from the repository root. To use the local executable in the <a href="cli.html">CLI examples</a>, run <code>export PATH="$PWD/zig-out/bin:$PATH"</code>.</p>
+<h2 id="build-targets">Build targets</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>zig build -Doptimize=fast</code></td>
+<td>Optimized desktop CLI</td>
+</tr>
+<tr>
+<td><code>zig build -Dgabor=false</code></td>
+<td>FFT-only CLI</td>
+</tr>
+<tr>
+<td><code>zig build -Dtarget=x86_64-windows-gnu -Doptimize=small</code></td>
+<td>Windows executable in <code>zig-out/bin</code></td>
+</tr>
+<tr>
+<td><code>make compile_core</code></td>
+<td>Standalone raw PCM CLI in <code>bin/olaf_core</code></td>
+</tr>
+<tr>
+<td><code>make lib</code></td>
+<td>Shared library for <a href="c-api.html">C</a> and <a href="python-wrapper.html">Python</a></td>
+</tr>
+<tr>
+<td><code>make mem</code></td>
+<td>Header generator for <a href="embedded-esp32.html">embedded matching</a></td>
+</tr>
+</tbody>
+</table>
+<p>The last three targets need a host C compiler and Make. See the <a href="webassembly.html">WebAssembly builds</a> and <a href="https://github.com/JorenSix/Olaf/blob/main/targets/ape/README.md">Cosmopolitan launcher</a> for other targets.</p>
+<p><img src="../olaf-architecture.svg" alt="Olaf components and the portable C core" /></p>
+<h2 id="preview-documentation">Preview documentation</h2>
+<p>Edit the Markdown guides in <code>docs/source/</code> and the index in <code>docs/README.md</code>. The landing page uses <code>docs/home.html</code>. Edit API comments in the C sources. Install Python 3, Pandoc, Doxygen and just, then run:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">just</span> docs</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-m</span> http.server 8000 <span class="at">--bind</span> 127.0.0.1 <span class="at">--directory</span> zig-out/site</span></code></pre></div>
+<p>Open <a href="http://127.0.0.1:8000/">the local site</a>. The HTML in <code>docs/html/</code> is generated from Markdown. Keep rebuilt WebAssembly binaries out of documentation commits. Pages publishes from <code>main</code>.</p>
+<hr><a href="README.html">← All guides</a></main></html>

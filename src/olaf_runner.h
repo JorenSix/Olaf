@@ -17,7 +17,7 @@
 /**
  * @file olaf_runner.h
  *
- * @brief Helps to run query, store, delete or print commands. These share a lot of functionality but differ in crucial parts.
+ * @brief Set up shared resources for processing a sequence of recordings.
  * To keep this organized the runner keeps some shared state.
  */
 
@@ -41,16 +41,15 @@
 	
 
 	
-	/**
-	 * @struct Olaf_Runner
-	 * 
-	 * @brief Helps to run query, store, delete or print commands. These share a lot of functionality but differ in crucial parts.
-	 * To keep this organized the runner keeps some shared state.
-	 */
-	/** @typedef Olaf_Runner
-	 *  @brief Typedef for struct Olaf_Runner.
-	 */
-	typedef struct Olaf_Runner Olaf_Runner;
+	/** @struct Olaf_Runner
+     * @brief Shared configuration, processing mode and database for a sequence of recordings.
+     * @see olaf_runner_new
+     * @see olaf_runner_destroy
+     */
+    /** @typedef Olaf_Runner
+     *  Handle returned by @ref olaf_runner_new.
+     */
+    typedef struct Olaf_Runner Olaf_Runner;
 
 	struct Olaf_Runner{
 		Olaf_Config * config; /**< The olaf configuration. */

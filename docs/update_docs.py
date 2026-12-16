@@ -12,6 +12,7 @@ REPO = "https://github.com/JorenSix/Olaf"
 
 def rewrite(match):
     attr, url = match.groups()
+    url, sep, fragment = url.partition("#")
     if url.startswith("../../"):
         path = ROOT / url[6:]
         if not path.exists():
@@ -23,13 +24,15 @@ def rewrite(match):
             url = f"{REPO}/{'tree' if path.is_dir() else 'blob'}/main/{url[6:]}"
     elif url.endswith(".md") and "://" not in url:
         url = Path(url).stem + ".html"
-    return f'{attr}="{url}"'
+    return f'{attr}="{url}{sep}{fragment}"'
 
 
 def render(file):
     body = subprocess.check_output(
         ["pandoc", "-f", "gfm", "-t", "html5", "--wrap=none", file], text=True)
     body = re.sub(r'(href|src)="([^"]+)"', rewrite, body)
+    if 'href="../match.cast"' in body:
+        body += '<script src="../replay.js"></script>'
     title = html.escape(file.read_text().splitlines()[0].strip("# "))
     out = DOCS / "html" / (file.stem + ".html")
     out.write_text(f"""<!doctype html>
@@ -59,15 +62,16 @@ def main():
     site.mkdir(exist_ok=True)
     for folder in ("html", "demos", "doxygen"):
         shutil.copytree(DOCS / folder, site / folder, dirs_exist_ok=True)
-    for pattern in ("index.html", "site.css", "*.svg", "*.webp", "*.png", "*.jpg"):
+    for pattern in ("index.html", "site.css", "install.sh", "match.cast", "replay.js", "*.svg", "*.webp", "*.png", "*.jpg"):
         for file in DOCS.glob(pattern):
-            shutil.copy(file, site)
+            if file.name not in {"olaf_interaction.svg", "schema-zig_wrapper.svg"}:
+                shutil.copy(file, site)
     for page in [site / "index.html", site / "doxygen/index.html", *(site / "html").glob("*.html"),
                  *(site / "demos").rglob("*.html")]:
         for link in re.findall(r'(?:href|src)="([^"]+)"', page.read_text()):
             if ":" not in link and not (page.parent / link.split("#")[0]).exists():
                 raise SystemExit(f"Broken link in {page.name} to {link}")
-    for path in ("doxygen/index.html", "demos/js/olaf.wasm", "demos/inspector/olaf-inspector.wasm"):
+    for path in ("install.sh", "doxygen/index.html", "demos/js/olaf.wasm", "demos/inspector/olaf-inspector.wasm"):
         if not (site / path).stat().st_size:
             raise SystemExit(f"Empty {path}")
     print(site / "index.html")

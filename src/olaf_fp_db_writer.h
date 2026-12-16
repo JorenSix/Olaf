@@ -28,15 +28,15 @@
 	#include "olaf_db.h"
 	#include "olaf_fp_extractor.h"
 	
-	/**
-     * @struct Olaf_FP_DB_Writer
-     * @brief An opaque struct with state information related to the database writer.
-     * 
+	/** @struct Olaf_FP_DB_Writer
+     * @brief Batches fingerprint insertions or deletions for one recording.
+     * @see olaf_fp_db_writer_new
+     * @see olaf_fp_db_writer_destroy
      */
-	/** @typedef Olaf_FP_DB_Writer
-	 *  @brief Typedef for struct Olaf_FP_DB_Writer.
-	 */
-	typedef struct Olaf_FP_DB_Writer Olaf_FP_DB_Writer;
+    /** @typedef Olaf_FP_DB_Writer
+     *  Handle returned by @ref olaf_fp_db_writer_new.
+     */
+    typedef struct Olaf_FP_DB_Writer Olaf_FP_DB_Writer;
 
 	/**
 	 * @brief      Initialize a new db writer.
@@ -65,7 +65,7 @@
 	void olaf_fp_db_writer_delete( Olaf_FP_DB_Writer * olaf_fp_db_writer, Olaf_Fingerprints * fingerprints);
 
 	/**
-	 * @brief      Free up memory and release resources.
+	 * @brief      Flush the remaining batch and release the writer.
 	 *
 	 * @param      olaf_fp_db_writer  The olaf fp database writer
 	 * @param[in]  store              True if store needs to be called or false if delete needs to be called.

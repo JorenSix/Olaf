@@ -15,6 +15,7 @@
 enum { DIRECT_RADIUS = 16 };
 
 /** Per-stream peak detector state on a logarithmic frequency axis. */
+/** @cond INTERNAL */
 struct Olaf_Log_Peaks {
     size_t bins, radius, length, before, after;
     int64_t *indices;
@@ -24,6 +25,7 @@ struct Olaf_Log_Peaks {
     size_t first, pending, past;
     bool closed;
 };
+/** @endcond */
 
 void olaf_log_peaks_destroy(Olaf_Log_Peaks *s) {
     if (!s) return;

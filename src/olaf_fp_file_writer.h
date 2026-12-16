@@ -29,16 +29,15 @@
 	#include "olaf_fp_extractor.h"
 	#include "olaf_resource_meta_data.h"
 	
-	/**
-	 * @struct Olaf_FP_File_Writer
-	 * 
-	 * @brief A struct to keep the internal state of the file writer hidden. It should 
-	 * not be used in other places.
-	 */
-	/** @typedef Olaf_FP_File_Writer
-	 *  @brief Typedef for struct Olaf_FP_File_Writer.
-	 */
-	typedef struct Olaf_FP_File_Writer Olaf_FP_File_Writer;
+	/** @struct Olaf_FP_File_Writer
+     * @brief Writes a recording’s fingerprints to a CSV stream.
+     * @see olaf_fp_file_writer_new
+     * @see olaf_fp_file_writer_destroy
+     */
+    /** @typedef Olaf_FP_File_Writer
+     *  Handle returned by @ref olaf_fp_file_writer_new.
+     */
+    typedef struct Olaf_FP_File_Writer Olaf_FP_File_Writer;
 
 	/**
 	 * @brief      Create a new file writer
@@ -65,7 +64,7 @@
 	void olaf_fp_file_writer_write( Olaf_FP_File_Writer * olaf_fp_file_writer, Olaf_Fingerprints * fingerprints);
 
 	/**
-	 * @brief      Close the file and free up memory.
+	 * @brief      Write optional metadata and close both output streams except stdout.
 	 *
 	 * @param      olaf_fp_file_writer  The olaf fp file writer state info.
 	 * @param      meta_data           The meta data related to the audio file.

@@ -33,6 +33,7 @@
 #include "olaf_window.h"
 #include "olaf_fft.h"
 
+/** @cond INTERNAL */
 struct Olaf_FFT{
 	Olaf_Config * config; /**< The Olaf configuration */
 
@@ -40,6 +41,7 @@ struct Olaf_FFT{
 	float *fft_in; /**< Input buffer for the FFT */
 	float *fft_out; /**< Output buffer for the FFT */
 };
+/** @endcond */
 
 
 Olaf_FFT * olaf_fft_new(Olaf_Config * config){

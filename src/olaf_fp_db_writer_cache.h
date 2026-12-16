@@ -38,15 +38,15 @@
 	/** @brief Size of the fingerprint array buffer. */
 	#define FP_ARRAY_SIZE 10000
 	
-	/**
-     * @struct Olaf_FP_DB_Writer_Cache
-     * @brief An opaque struct with state information related to the cache writer.
-     * 
+	/** @struct Olaf_FP_DB_Writer_Cache
+     * @brief Reads a fingerprint cache into a database transaction.
+     * @see olaf_fp_db_writer_cache_new
+     * @see olaf_fp_db_writer_cache_destroy
      */
-	/** @typedef Olaf_FP_DB_Writer_Cache
-	 *  @brief Typedef for struct Olaf_FP_DB_Writer_Cache.
-	 */
-	typedef struct Olaf_FP_DB_Writer_Cache Olaf_FP_DB_Writer_Cache;
+    /** @typedef Olaf_FP_DB_Writer_Cache
+     *  Handle returned by @ref olaf_fp_db_writer_cache_new.
+     */
+    typedef struct Olaf_FP_DB_Writer_Cache Olaf_FP_DB_Writer_Cache;
 
 	/**
 	 * @brief      Initializes a new cache db writer.

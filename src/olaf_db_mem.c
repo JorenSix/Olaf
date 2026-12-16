@@ -39,10 +39,12 @@
 // About 5k fingerprints are used for a 4min song
 // 5k * 64bit =  40kB
 
+/** @cond INTERNAL */
 struct Olaf_DB{
 	const uint64_t * ref_fp; /**< Pointer to the reference fingerprint array. */
 	size_t ref_fp_length; /**< Number of elements in the reference fingerprint array. */
 };
+/** @endcond */
 
 //create a new databas
 Olaf_DB * olaf_db_new(const char * db_file_folder,bool readonly){
@@ -72,11 +74,13 @@ void olaf_db_store(Olaf_DB * olaf_db, uint64_t * keys, uint64_t * values, size_t
 //shared with the unit tests
 
 //For the binary search, the timespans (last 16 bits) are ignored
+/** @cond INTERNAL */
 int olaf_dp_packed_hash_compare(const void * a, const void * b) {
 	//the comparator ignores the last 16 bits, the timestamp
 	uint64_t x = *(const uint64_t*)a >> 16, y = *(const uint64_t*)b >> 16;
 	return (x > y) - (x < y);
 }
+/** @endcond */
 
 //find a list of elements in the memory store
 size_t olaf_db_find(Olaf_DB * olaf_db,uint64_t start_key,uint64_t stop_key,uint64_t * results, size_t results_size){

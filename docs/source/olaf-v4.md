@@ -1,26 +1,6 @@
 # Olaf v4 fingerprinting algorithms
 
-Olaf selects FFT triplets by default. Version 4 restores continuous FFT peak coverage. The desktop Zig CLI adds three constant-Q strategies. The C core uses a vendored copy of [gbr](../../src/vendored/gbr/UPSTREAM.md) and shares PFFFT with the FFT path. The Python wrapper, standard browser matcher and embedded sketches use FFT. The separate browser inspector lets you compare all five presets.
-
-## Try Gabor in an isolated home
-
-Build with Zig 0.17.1 after running `git submodule update --init --depth 1`. From the repository root, replace the example paths with a recording and an excerpt of it. Run the following in a subshell. It leaves the experiment in the printed temporary directory and keeps the normal Olaf index untouched.
-
-```sh
-zig build -Doptimize=fast
-(
-  export HOME="$(mktemp -d)"
-  echo "$HOME"
-  mkdir -p "$HOME/.olaf"
-  echo '{"preset":"robust"}' > "$HOME/.olaf/olaf_config.json"
-  zig-out/bin/olaf config
-  zig-out/bin/olaf store /path/to/recording.mp3
-  zig-out/bin/olaf query --format json /path/to/excerpt.mp3
-  zig-out/bin/olaf print /path/to/excerpt.mp3 > "$HOME/features.jsonl"
-)
-```
-
-Use a separate database and cache directory for each extraction profile. Change the preset before indexing. A mismatch requires a separate index or a rebuild from source audio. Rebuild earlier FFT indexes and caches from audio, including unmarked v3.4 data. The hash layout is unchanged, but the selected peaks and fingerprint combinations have changed. Avoid opening a new index with an older executable that ignores profiles.
+Olaf selects FFT triplets by default. The desktop Zig CLI adds three constant-Q strategies. The C core uses a vendored copy of [gbr](../../src/vendored/gbr/UPSTREAM.md) and shares PFFFT with the FFT path. The Python wrapper, standard browser matcher and embedded sketches use FFT. The separate browser inspector lets you compare all five presets.
 
 | Preset | Spectrum | Fingerprint | Alignment | Initial support |
 |---|---|---|---|---|
@@ -29,8 +9,6 @@ Use a separate database and cache directory for each extraction profile. Change 
 | gabor-pair | Log | Ordered pair | Offset | 32 anchor frames |
 | gabor-triplet | Log | Conventional triplet | Offset | 32 anchor frames |
 | robust | Log | Normalized triplet | Affine | 6 anchor frames and score ≥0.05 |
-
-Explicit settings override the preset. Start with the one-line file above because the full FFT example supplies explicit values. The supported combinations of `spectral_backend`, `fingerprint_strategy` and `matching_strategy` correspond to these five rows. Use `olaf config` to see the resolved settings. Legacy `number_of_eps_per_fp` still selects two or three peaks. For an FFT-only build use `zig build -Dgabor=false`.
 
 ## Choose a preset
 
@@ -96,7 +74,7 @@ Robust score is a ranking statistic. Conventional strategies use counts. Enable 
 
 ![Localized recognition by modification and duration](../v4-recognition.svg)
 
-The 36-band `robust` profile identified and localized **2,398 of 2,700** queries within 64 ms on Hebe. Factors are applied to the query. A faster tempo shortens the output, while a positive duration change lengthens it at constant pitch. The pitch decrease and slower playback cases were the hardest in this run.
+The 36-band `robust` profile identified and localized **2,398 of 2,700** queries within 64 ms. Factors are applied to the query. A faster tempo shortens the output, while a positive duration change lengthens it at constant pitch. The pitch decrease and slower playback cases were the hardest in this run.
 
 ### Index size and false accepts
 
@@ -110,16 +88,4 @@ At 5,000 references (333 hours of audio), the index used **1.84 GB** and process
 
 The same 142 indexed takes included unchanged and digitally modified audio. `robust` localized **116/142** digital stimuli and **51/142** microphone recordings. The default `olaf` localized **25/142** and **18/142**, respectively, in this mixed set. The playback run used a MacBook microphone and mostly a quiet external speaker. Of 38 withheld acoustic takes, `robust` accepted zero and `olaf` accepted two. Several takes shared source material, so these counts describe the capture set. See the [capture guide](../../support/eval/robustness/OTA_MAC.md).
 
-## Verification
-
-```sh
-zig build test --summary all
-zig build -Doptimize=fast
-python3 support/test/fft_baseline.py zig-out/bin/olaf
-python3 support/test/run_v4_tests.py --sanitize
-python3 -B support/test/diagnostics.py zig-out/bin/olaf
-python3 support/test/olaf_v4_smoke.py zig-out/bin/olaf
-python3 -B -m unittest discover -s support/eval/robustness/tests
-```
-
-The CLI smoke test uses the Olaf test dataset and requires FFmpeg with Rubber Band. Pass `--transform-ffmpeg /path/to/ffmpeg` if a separate build provides the filter.
+[Configure a preset](configuration.md) · [Verify the algorithms](testing.md)

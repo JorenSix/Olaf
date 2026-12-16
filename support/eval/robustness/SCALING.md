@@ -4,7 +4,7 @@ The performance test measures growth within one robust index. It uses separate s
 
 ## Reproduction
 
-In an empty work directory outside the source tree, copy the two scale Python scripts from this directory and place a UTF-8 `sources.jsonl` file there with one JSON array per line containing the absolute source path and its size in bytes. Use the same ordered manifest on resumption. The run on hebe enumerated sorted directories and files in British_Library_Sounds/archive followed by CREM-LESC/archive. It stopped at 14,000 unique basenames, excluding hidden paths and files smaller than 3,700,000 bytes. Allowed formats were MP3, WAV, FLAC, M4A and Ogg. All source paths, query audio and indexes stay outside version control.
+In an empty work directory outside the source tree, copy the two scale Python scripts from this directory and place a UTF-8 `sources.jsonl` file there with one JSON array per line containing the absolute source path and its size in bytes. Use the same ordered manifest on resumption. The trial used sorted files from British Library Sounds and CREM-LESC. It stopped at 14,000 unique basenames, excluding hidden paths and files smaller than 3,700,000 bytes. Allowed formats were MP3, WAV, FLAC, M4A and Ogg. All source paths, query audio and indexes stay outside version control.
 
 ```sh
 cc -O3 -std=gnu11 -I"$OLAF/src" -I"$OLAF/src/vendored/lmdb" "$OLAF/support/eval/robustness/scale_buckets.c" \
@@ -89,7 +89,7 @@ On the 2,000-recording snapshot the adaptive replay localized 84/84 with 0/30 fa
 
 To compare the updated robust preset after completing the fixed ratio-window run, use `python3 -B scale_holdout.py --binary /path/to/olaf --lookup adaptive`. This reuses the verified clips and writes to a different checkpoint directory. Treat this as a paired follow-up on the same recordings.
 
-## Completed index on hebe
+## Completed index
 
 Debian 13, x86-64 Intel Core i5-7260U at 2.20 GHz, four logical processors, FFmpeg 7.1.6 with Rubber Band and LMDB on tmpfs. The frozen scaling executable SHA-256 was `976e48655d20f4c3dc9e5d0cea8cadfd1f236fbed6b85769c0bb269d544cd139`. The run examined 7,040 source files and excluded 2,036, held out four and indexed 5,000. All 5,000 indexed source paths and decoded PCM hashes were distinct. Every CLI record reported 240.0 seconds, giving 333 hours 20 minutes in total.
 

@@ -10,7 +10,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/** Per-stream analysis state. */
+/** @struct Olaf_Spectral_Frontend
+ * @brief Per-stream analysis state.
+ * @see olaf_spectral_frontend_new, olaf_spectral_frontend_destroy
+ */
+/** @typedef Olaf_Spectral_Frontend
+ *  Handle returned by @ref olaf_spectral_frontend_new.
+ */
 typedef struct Olaf_Spectral_Frontend Olaf_Spectral_Frontend;
 
 /** Analysis settings shared by indexing and querying. */

@@ -24,8 +24,14 @@
 
     #include "olaf_config.h"
 
-    /** Input stream and sample counter for one recording. */
-    typedef struct Olaf_Reader Olaf_Reader;
+    /** @struct Olaf_Reader
+ * @brief Input stream and sample counter for one recording.
+ * @see olaf_reader_new, olaf_reader_destroy
+ */
+/** @typedef Olaf_Reader
+ *  Handle returned by @ref olaf_reader_new.
+ */
+typedef struct Olaf_Reader Olaf_Reader;
 
     /**
      * @param config Borrowed audio settings, valid until the reader is destroyed.

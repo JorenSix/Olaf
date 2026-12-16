@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run Olaf in Docker · Olaf</title><link rel="stylesheet" href="../site.css">
+<header><a class="brand" href="../index.html">Olaf</a><a href="README.html">Guides</a>
+<a href="../doxygen/index.html">C API</a><a href="https://github.com/JorenSix/Olaf">GitHub ↗</a></header>
+<main class="article"><h1 id="run-olaf-in-docker">Run Olaf in Docker</h1>
+<p>Use the <a href="getting-started.html">example recordings</a> from the current directory. The image includes Olaf for Linux on x86-64 and ARM64.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="va">IMAGE</span><span class="op">=</span>ghcr.io/jorensix/olaf:latest</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> volume create olaf-data</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> run <span class="at">--rm</span> <span class="at">-v</span> olaf-data:/data <span class="at">-v</span> <span class="st">&quot;</span><span class="va">$PWD</span><span class="st">:/music:ro&quot;</span> <span class="st">&quot;</span><span class="va">$IMAGE</span><span class="st">&quot;</span> store /music/1051039.mp3</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> run <span class="at">--rm</span> <span class="at">-v</span> olaf-data:/data <span class="at">-v</span> <span class="st">&quot;</span><span class="va">$PWD</span><span class="st">:/music:ro&quot;</span> <span class="st">&quot;</span><span class="va">$IMAGE</span><span class="st">&quot;</span> query /music/1051039_34s-54s.mp3</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> run <span class="at">--rm</span> <span class="at">-v</span> olaf-data:/data <span class="st">&quot;</span><span class="va">$IMAGE</span><span class="st">&quot;</span> stats</span></code></pre></div>
+<p>Pin a release tag instead of <code>latest</code> for reproducibility. Keep music paths stable. The database and cache live in <code>/data/db</code> and <code>/data/cache</code>. For a bind mount, allow UID/GID 65532 to write there. Mount custom settings at <code>/data/.olaf/olaf_config.json</code>. Conversions require write access to the output directory.</p>
+<h2 id="serve-locally">Serve locally</h2>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> run <span class="at">--rm</span> <span class="at">-p</span> 127.0.0.1:8920:8920 <span class="at">-v</span> olaf-data:/data <span class="at">-v</span> <span class="st">&quot;</span><span class="va">$PWD</span><span class="st">:/music:ro&quot;</span> <span class="st">&quot;</span><span class="va">$IMAGE</span><span class="st">&quot;</span> rest serve <span class="at">--listen</span> 0.0.0.0:8920</span></code></pre></div>
+<p>See <a href="rest.html">REST database selection</a> before using a local index.</p>
+<h2 id="compose">Compose</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">OLAF_MUSIC_DIR</span><span class="op">=</span><span class="st">&quot;</span><span class="va">$PWD</span><span class="st">&quot;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose <span class="at">-f</span> targets/docker/compose.yml run <span class="at">--rm</span> olaf stats</span></code></pre></div>
+<p>Run Compose from a checkout. For local builds see the <a href="https://github.com/JorenSix/Olaf/blob/main/targets/docker/README.md">container README</a>.</p>
+<hr><a href="README.html">← All guides</a></main></html>

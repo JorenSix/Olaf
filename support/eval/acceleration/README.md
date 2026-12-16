@@ -35,10 +35,12 @@ directory. Run measurements sequentially on an idle machine for comparisons.
 
 For a separate NAS trial use an SSH host with FFmpeg, Python 3 and a
 read-only collection manifest. Each JSONL row is an array whose first
-element is the absolute MP3 path. This optional step precedes report.py.
+element is the absolute MP3 path. Set `SSH_HOST` to the host and
+`REMOTE_MANIFEST` to the manifest path on that host before running this
+optional step ahead of `report.py`.
 
 ```sh
-python3 "$p/nas.py" "$work" zig-out/bin/olaf hebe /var/tmp/olaf_v4/scale/extension.jsonl --count 1000 --seed 42
+python3 "$p/nas.py" "$work" zig-out/bin/olaf "$SSH_HOST" "$REMOTE_MANIFEST" --count 1000 --seed 42
 ```
 
 The relay remuxes up to 20 seconds per recording. A batch of 32 compressed

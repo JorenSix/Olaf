@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recognize your first recording · Olaf</title><link rel="stylesheet" href="../site.css">
+<header><a class="brand" href="../index.html">Olaf</a><a href="README.html">Guides</a>
+<a href="../doxygen/index.html">C API</a><a href="https://github.com/JorenSix/Olaf">GitHub ↗</a></header>
+<main class="article"><h1 id="recognize-your-first-recording">Recognize your first recording</h1>
+<h2 id="install-olaf">Install Olaf</h2>
+<p>Olaf runs as a single executable on macOS, Linux (glibc) and Windows. Audio decoding is built in. No separate runtime or codec installation is needed.</p>
+<p>For the installer, use Bash with <code>curl</code> and <code>tar</code> on macOS or Linux, or Git Bash with <code>curl</code> and <code>unzip</code> on Windows.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-fsSL</span> https://jorensix.github.io/Olaf/install.sh <span class="kw">|</span> <span class="fu">bash</span></span></code></pre></div>
+<p>The <a href="../install.sh">installer</a> downloads the latest stable release into <code>~/.local/bin</code>. If it prints an <code>export PATH</code> command, run that in your shell. Repeat the installation to update Olaf. Set <code>OLAF_INSTALL_DIR</code> before running the installer to choose a different directory.</p>
+<p>The installer prefers a native x86-64 or ARM64 binary and tries the experimental Cosmopolitan build if necessary. You can also <a href="https://github.com/JorenSix/Olaf/releases/latest">download an archive</a> and extract it directly. In PowerShell, run <code>.\olaf.exe help</code> in the extracted folder. For the example below, use Bash or replace <code>curl</code> with <code>curl.exe</code> and <code>olaf</code> with <code>.\olaf.exe</code> in PowerShell.</p>
+<h2 id="match-a-20-second-excerpt">Match a 20-second excerpt</h2>
+<p>Download one reference recording and an excerpt from the Panako test dataset into a folder that doesn't already contain these files.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-fsSLO</span> https://0110.be/releases/Panako/Panako-test-dataset/reference/1051039.mp3</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-fsSLO</span> https://0110.be/releases/Panako/Panako-test-dataset/queries/1051039_34s-54s.mp3</span></code></pre></div>
+<p>Add the recording to your local index, then search for the excerpt.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> store 1051039.mp3</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> query 1051039_34s-54s.mp3</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> stats</span></code></pre></div>
+<p>Several rows can point to the same recording at different offsets. Each row is a possible alignment. For this example, the first row has the most matching fingerprints (<code>match_count</code>) and its <code>path</code> ends in <code>1051039.mp3</code>. Subtract <code>query_start</code> from <code>reference_start</code> to locate the beginning of the excerpt. For example, 34.624 − 0.696 gives <strong>33.928 seconds</strong>, close to the original cut at 34 seconds.</p>
+<p><a href="../match.cast">Watch the terminal recording</a> for a shorter view of the same result. It names the recording <code>track</code> and selects four columns from the first match.</p>
+<pre class="text"><code>match_count, path, reference_start, reference_stop
+209, track, 34.624, 53.368</code></pre>
+<p>The index persists under <code>~/.olaf/db</code> by default. Try <code>olaf store music/</code> with your own collection, or run <code>olaf</code> without arguments to browse files interactively.</p>
+<h2 id="clean-up">Clean up</h2>
+<p>To remove just the sample from the index, run <code>olaf delete 1051039.mp3</code> in the same folder <strong>before</strong> moving or deleting the downloaded files. Olaf needs the original recording to recompute its fingerprints. The query clip was never indexed.</p>
+<p>To uninstall Olaf, remove only <code>olaf</code> (Windows: <code>olaf.exe</code>) from the installation folder, usually <code>~/.local/bin</code>. This preserves your index, cache and settings.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><strong>Command not found.</strong> Run <code>~/.local/bin/olaf help</code> in Bash. If that works, add the installer's <code>export PATH</code> line to your shell startup file so new terminals can find Olaf.</li>
+<li><strong>No match.</strong> A CSV row with <code>match_count</code> set to zero means Olaf found no match. Run <code>olaf stats --verbose</code> to check that the full recording is indexed. Try an excerpt from the same recording. A different performance of the same song usually produces different fingerprints.</li>
+</ul>
+<p><a href="cli.html">Command line</a> · <a href="introduction.html">How matching works</a> · <a href="build.html">Build from source</a></p>
+<script src="../replay.js"></script><hr><a href="README.html">← All guides</a></main></html>

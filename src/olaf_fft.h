@@ -9,8 +9,14 @@
 
 #include "olaf_config.h"
 
-	/** Opaque state for a windowed forward FFT. */
-	typedef struct Olaf_FFT Olaf_FFT;
+	/** @struct Olaf_FFT
+ * @brief Opaque state for a windowed forward FFT.
+ * @see olaf_fft_new, olaf_fft_destroy
+ */
+/** @typedef Olaf_FFT
+ *  Handle returned by @ref olaf_fft_new.
+ */
+typedef struct Olaf_FFT Olaf_FFT;
 
 	/**
 	 * Create a windowed FFT using the configured block size.

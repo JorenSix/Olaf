@@ -30,6 +30,7 @@
 
 enum { OLAF_FP_DB_WRITER_CAPACITY = 1 << 12 };
 
+/** @cond INTERNAL */
 struct Olaf_FP_DB_Writer{
 	uint64_t keys[OLAF_FP_DB_WRITER_CAPACITY]; /**< Buffered fingerprint hashes */
 	uint64_t values[OLAF_FP_DB_WRITER_CAPACITY]; /**< Buffered timestamps and identifiers */
@@ -37,6 +38,7 @@ struct Olaf_FP_DB_Writer{
 	Olaf_DB * db; /**< Borrowed; must outlive this writer */
 	uint32_t audio_file_identifier;
 };
+/** @endcond */
 
 Olaf_FP_DB_Writer * olaf_fp_db_writer_new(Olaf_DB* db,uint32_t audio_file_identifier){
 	Olaf_FP_DB_Writer *db_writer = (Olaf_FP_DB_Writer *) malloc(sizeof(Olaf_FP_DB_Writer));

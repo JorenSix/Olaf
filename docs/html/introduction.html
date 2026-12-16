@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How acoustic fingerprinting works · Olaf</title><link rel="stylesheet" href="../site.css">
+<header><a class="brand" href="../index.html">Olaf</a><a href="README.html">Guides</a>
+<a href="../doxygen/index.html">C API</a><a href="https://github.com/JorenSix/Olaf">GitHub ↗</a></header>
+<main class="article"><h1 id="how-acoustic-fingerprinting-works">How acoustic fingerprinting works</h1>
+<p>A <strong>reference</strong> is a recording you want to recognize. A <strong>query</strong> is the sound you have. Olaf can find the same recorded performance even if the excerpt starts halfway through a song. A different performance of the same composition usually has different fingerprints.</p>
+<p><img src="../general_acoustic_fingerprinting_schema.png" alt="From a recording to a fingerprint lookup" /></p>
+<ol type="1">
+<li><strong>Analyze the sound.</strong> The desktop application decodes the selected audio stream, mixes it down to mono and resamples it to 16 kHz by default.</li>
+<li><strong>Find peaks.</strong> Each analysis frame describes the energy in different frequency bands. A peak stands out from nearby times and frequencies.</li>
+<li><strong>Build fingerprints.</strong> Olaf combines two or three peaks into a compact key. Storing a reference adds these keys, their times and a recording identifier to the index.</li>
+<li><strong>Match an excerpt.</strong> The same key can occur in many recordings. A group of keys that agree on where the excerpt fits provides stronger evidence than a single hit.</li>
+</ol>
+<p>With the default preset, a peak at second 2 of a query and second 36 of a reference votes for a 34-second offset. If the playback speed changes, the offset drifts. The <code>robust</code> preset can also estimate changes in time scale and pitch.</p>
+<p><a href="olaf-v4.html">Compare the algorithms</a> · <a href="configuration.html">Configure a preset</a></p>
+<hr><a href="README.html">← All guides</a></main></html>

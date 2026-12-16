@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python wrapper · Olaf</title><link rel="stylesheet" href="../site.css">
+<header><a class="brand" href="../index.html">Olaf</a><a href="README.html">Guides</a>
+<a href="../doxygen/index.html">C API</a><a href="https://github.com/JorenSix/Olaf">GitHub ↗</a></header>
+<main class="article"><h1 id="python-wrapper">Python wrapper</h1>
+<p>After <a href="build.html">initializing a checkout</a>, build the shared C library and use <a href="https://docs.astral.sh/uv/">uv</a> to install the locked dependencies and compile the CFFI extension. You need Make and a C compiler.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> targets/python-wrapper</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> sync <span class="at">--locked</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run <span class="at">--locked</span> python ../../support/test/python_wrapper_smoke.py</span></code></pre></div>
+<p>The smoke test uses generated audio and a temporary database. It checks indexing, localization, silence rejection and all three extraction commands. Run it again after changing the C library. If you move the checkout, rebuild the library and run <code>uv sync --locked --reinstall-package python-wrapper</code> to refresh the extension's library path.</p>
+<p>To plot the spectrum and event points, run <code>uv run --locked python spectrogram_example.py</code> from the wrapper directory. The first run downloads a librosa example recording.</p>
+<p><img src="../olaf-power-spectrum.webp" alt="Spectrum and event points" /></p>
+<h2 id="index-and-query">Index and query</h2>
+<p>The wrapper uses FFT fingerprints. Place the <a href="getting-started.html">example files</a> in the wrapper directory and run <code>uv run --locked python</code> there. Replace the filenames below with your own recordings. Create <code>~/.olaf/db</code> if needed. Use a separate home for experiments to avoid writing to your regular database.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> olaf <span class="im">import</span> Olaf, OlafCommand</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>Olaf(OlafCommand.STORE, <span class="st">&quot;1051039.mp3&quot;</span>).do()</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(Olaf(OlafCommand.QUERY, <span class="st">&quot;1051039_34s-54s.mp3&quot;</span>).do())</span></code></pre></div>
+<p>You can also pass a mono NumPy array of 16 kHz <code>float32</code> samples to <code>.do(y=samples)</code>. Use <code>EXTRACT_EVENT_POINTS</code> for frame and bin coordinates, <code>EXTRACT_FINGERPRINTS</code> for hashes and <code>EXTRACT_MAGNITUDES</code> for spectra.</p>
+<hr><a href="README.html">← All guides</a></main></html>

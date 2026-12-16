@@ -7,7 +7,13 @@
 #define OLAF_FEATURES_H
 #include "olaf_fp_extractor.h"
 
-/** Handle into caller-owned storage. */
+/** @struct Olaf_Features
+ * @brief Handle into caller-owned storage.
+ * @see olaf_features_bind, olaf_features_init
+ */
+/** @typedef Olaf_Features
+ *  Caller-owned state initialized by @ref olaf_features_bind.
+ */
 typedef struct Olaf_Features Olaf_Features;
 /** Fixed workspace for the embedded settings. */
 typedef struct Olaf_Feature_Stream Olaf_Feature_Stream;

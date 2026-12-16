@@ -1,0 +1,7 @@
+{"version":2,"width":80,"height":24,"timestamp":1797455586,"command":"sh demo.sh","env":{"SHELL":"/bin/zsh"}}
+[0.007549, "o", "$ olaf store --with-ids 1051039.mp3 track\r\n"]
+[1.348871, "o", "1/1 Stored 3294 fp's from 92.9s (35 fp/s) in 0.215s (432 times realtime)\r\n"]
+[2.358426, "o", "$ olaf query 1051039_34s-54s.mp3 | head -2 | cut -d, -f5,8,10,11\r\n"]
+[3.455397, "o", " match_count, path, reference_start, reference_stop\r\n 209 , track, 34.624, 53.368\r\n"]
+[3.455465, "o", "Matched 1139 fp's from 20.0s (57 fp/s) in 0.048s (420 times realtime)\r\n"]
+[3.460865, "x", "0"]

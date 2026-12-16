@@ -109,9 +109,8 @@ pub fn canonicalPath(allocator: std.mem.Allocator, io: Io, path: []const u8) ![]
     return allocator.dupe(u8, buf[0..n]);
 }
 
-/// Absolute, normalized form of `path` (like Ruby's File.expand_path, which
-/// the original wrapper used): relative paths are resolved against the working
-/// directory and `.`/`..` are removed; symlinks are not followed.
+/// Resolve `path` against the working directory and normalize `.` and `..`
+/// without following symlinks.
 /// Caller owns the result.
 pub fn absolutePath(allocator: std.mem.Allocator, io: Io, path: []const u8) ![]u8 {
     if (fs.path.isAbsolute(path)) return fs.path.resolve(allocator, &.{path});

@@ -77,6 +77,7 @@ static pthread_mutex_t olaf_db_registry_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t olaf_db_dbi_lock = PTHREAD_MUTEX_INITIALIZER;
 static struct Olaf_DB_Environment *olaf_db_environments = NULL;
 
+/** @cond INTERNAL */
 struct Olaf_DB{
 	struct Olaf_DB_Environment *shared; /**< Retained environment */
 	MDB_txn *txn; /**< Owned transaction, used serially by this handle */
@@ -87,7 +88,9 @@ struct Olaf_DB{
 	bool warning_given;
 	const char *mdb_folder; /**< Borrowed from shared, never from the caller */
 };
+/** @endcond */
 
+/** @cond INTERNAL */
 void e_ctx(int status_code, const char *operation, const char *db_folder) {
 	if (status_code != MDB_SUCCESS) {
 		fprintf(stderr, "Database Error in '%s': %s\n", operation, mdb_strerror(status_code));
@@ -101,10 +104,13 @@ void e_ctx(int status_code, const char *operation, const char *db_folder) {
 		exit(-42);
 	}
 }
+/** @endcond */
 
+/** @cond INTERNAL */
 void e(int status_code){
 	e_ctx(status_code,"database operation",NULL);
 }
+/** @endcond */
 
 static bool olaf_db_same_identity(struct Olaf_DB_Identity a,struct Olaf_DB_Identity b){
 #ifdef _WIN32
@@ -351,6 +357,7 @@ size_t olaf_db_test_environment_count(void){
 //olaf_db_string_hash and olaf_db_identifier_id are implemented in
 //olaf_db_id.c, shared with the other database implementations
 
+/** @cond INTERNAL */
 void olaf_db_store_internal(Olaf_DB * olaf_db,uint64_t * keys,uint64_t * values, size_t size,unsigned int flags){
 	pthread_mutex_lock(&olaf_db->shared->snapshots);
 	MDB_val mdb_key, mdb_value;
@@ -370,6 +377,7 @@ void olaf_db_store_internal(Olaf_DB * olaf_db,uint64_t * keys,uint64_t * values,
 	}
 	pthread_mutex_unlock(&olaf_db->shared->snapshots);
 }
+/** @endcond */
 
 //store the meta data 
 void olaf_db_store_meta_data(Olaf_DB * olaf_db, uint32_t * key, Olaf_Resource_Metadata * value){
@@ -673,6 +681,7 @@ size_t olaf_db_find(Olaf_DB * olaf_db,uint64_t start_key,uint64_t stop_key, uint
 	return number_of_results;
 }
 
+/** @cond INTERNAL */
 size_t olaf_db_size(Olaf_DB * olaf_db){
 	size_t size = strlen(olaf_db->mdb_folder) + sizeof("/data.mdb");
 	char *path = malloc(size);
@@ -692,7 +701,9 @@ size_t olaf_db_size(Olaf_DB * olaf_db){
 	free(path);
 	return bytes;
 }
+/** @endcond */
 
+/** @cond INTERNAL */
 void olaf_db_stats_verbose(Olaf_DB * olaf_db){
 	int rc;
 	MDB_cursor *cursor;
@@ -737,6 +748,7 @@ void olaf_db_stats_verbose(Olaf_DB * olaf_db){
 	} while (rc == 0);
 	printf("Total fingerprints:\t%"PRIu64"\n",number_of_fps);
 }
+/** @endcond */
 
 void olaf_db_stats(Olaf_DB * olaf_db,bool verbose){
 	if(verbose){

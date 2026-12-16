@@ -12,7 +12,7 @@ keywords:
   - "acoustic fingerprinting"
   - "music information retrieval"
   - "ANSI C"
-  - "Ruby"
+  - "Zig"
   - "audio search"
   - "digital audio archives"
 repository-code: "https://github.com/JorenSix/Olaf"
