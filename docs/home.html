@@ -4,47 +4,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Olaf · Acoustic fingerprinting</title>
 <link rel="stylesheet" href="site.css">
-<header><a class="brand" href="./"><img src="olaf.svg" width="36" alt="">Olaf</a>
-<a href="html/README.html">Guides</a><a href="doxygen/index.html">C API</a>
-<a href="https://github.com/JorenSix/Olaf">GitHub ↗</a></header>
+<header>
+  <a class="brand" href="./" aria-label="Olaf home">Olaf</a>
+  <a href="html/README.html">Guides</a>
+  <a href="doxygen/index.html">C API</a>
+  <a href="https://github.com/JorenSix/Olaf">GitHub ↗</a>
+</header>
 <main>
-<section class="hero">
-<div><small>Olaf 4 &nbsp; / &nbsp; Acoustic fingerprinting</small>
-<h1>Find a recording<br>from a few seconds<br>of sound.</h1>
-<p>Index a collection, identify a clip and locate the matching passage. Run the same C core on a laptop, in a browser or on an ESP32.</p>
-<a class="button" href="html/getting-started.html">Get started →</a></div>
-<a class="art" href="demos/inspector/index.html">
-<svg viewBox="0 0 480 300" role="img" aria-label="Illustration of connected spectral peaks">
-<defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#31505c"/></pattern></defs>
-<rect width="480" height="300" fill="url(#grid)"/>
-<g id="sound" stroke="#3bafa2" stroke-width="4" stroke-linecap="round"></g>
-<path d="M56 172L184 58L324 142Z M184 58L248 206L410 90Z" fill="#8deedd14" stroke="#fcdc8d" stroke-width="2"/>
-<g fill="#fcdc8d" stroke="#122d3b" stroke-width="3">
-<circle cx="56" cy="172" r="8"/><circle cx="184" cy="58" r="8"/><circle cx="324" cy="142" r="8"/><circle cx="248" cy="206" r="8"/><circle cx="410" cy="90" r="8"/></g>
-</svg>Open the fingerprint inspector <span>↗</span></a>
-</section>
-<h2>Try Olaf in your browser</h2>
-<p>Audio stays on your device. The demos use WebAssembly.</p>
-<section class="grid">
-<a href="demos/inspector/index.html"><b>Compare recordings ↗</b>Align clips and inspect the peaks behind a match across five presets.</a>
-<a href="demos/spectrogram.html"><b>Explore a spectrogram ↗</b>Watch spectral peaks appear in a file or live microphone input.</a>
-<a href="demos/basic.html"><b>Match live audio ↗</b>Compare microphone input against a built-in reference.</a>
-</section>
-<p><a href="demos/test.html">Run a sample match</a> · <a href="demos/resample.html">Test resampling</a></p>
-<h2>Guides and reference</h2>
-<nav><a href="html/cli.html">Command line</a><a href="html/olaf-v4.html">Algorithms and measurements</a><a href="html/rest.html">REST API</a><a href="html/python-wrapper.html">Python</a><a href="html/embedded-esp32.html">ESP32</a><a href="html/docker.html">Docker</a><a href="doxygen/index.html">C API reference</a><a href="html/README.html">All guides →</a></nav>
+  <section class="intro">
+    <div>
+      <h1>Olaf</h1>
+      <h2>Acoustic fingerprinting</h2>
+      <p>Identify a recording from a few seconds of sound and find the exact passage in your collection.</p>
+      <a class="start" href="html/getting-started.html">Get started →</a>
+    </div>
+    <section class="instrument" aria-labelledby="demos">
+      <h2 id="demos">Browser demos</h2>
+      <nav aria-label="Browser demos">
+        <a href="demos/inspector/index.html"><span class="dial"></span>Fingerprint<br>inspector</a>
+        <a href="demos/spectrogram.html"><span class="dial"></span>Live<br>spectrogram</a>
+        <a href="demos/basic.html"><span class="dial"></span>Microphone<br>match</a>
+      </nav>
+      <div class="tests">
+        <a href="demos/test.html">Sample match</a>
+        <a href="demos/resample.html">Resampler test</a>
+      </div>
+    </section>
+  </section>
+  <section class="manual">
+    <div><h2>Documentation</h2><a href="html/README.html">All guides →</a></div>
+    <nav aria-label="Guides">
+      <a href="html/cli.html">Command line</a>
+      <a href="html/configuration.html">Configuration</a>
+      <a href="html/olaf-v4.html">Algorithms and measurements</a>
+      <a href="html/browser.html">Browser and WebAssembly</a>
+      <a href="html/rest.html">REST API</a>
+      <a href="html/python-wrapper.html">Python</a>
+      <a href="html/embedded-esp32.html">ESP32</a>
+      <a href="html/docker.html">Docker</a>
+    </nav>
+  </section>
 </main>
-<script>
-const sound = document.getElementById('sound');
-for(let x=8;x<480;x+=8){
-  for(let i=1;i<=8;i++){
-    const y=275-i*(23+4*Math.sin(x/44)+3*Math.cos(x/27));
-    const level=.5+.5*Math.cos(x/17+i*.4);
-    const line=document.createElementNS(sound.namespaceURI,'path');
-    line.setAttribute('d',`M${x} ${y}v${2+10*level}`);
-    line.setAttribute('opacity',.05+level*(1-i/10));
-    sound.append(line);
-  }
-}
-</script>
 </html>

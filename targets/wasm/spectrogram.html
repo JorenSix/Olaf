@@ -13,23 +13,16 @@
 		#overlay { left: 0; width: 100%; height: 100%; pointer-events: none; }
 		.legend { color: var(--muted); font-size: 0.85em; margin: 0 0 1.5em 48px; line-height: 1.5; }
 		.legend .ep { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #e60000; vertical-align: middle; }
-		label.button { background: #e5e7eb; color: var(--text); border-radius: 8px; padding: 0.7em 1.4em; cursor: pointer; }
-		label.button:hover { background: #d1d5db; }
-		label.button input { display: none; }
 		select { font-size: 0.95em; padding: 0.3em; }
 		.stat .value { font-size: 1.3em; }
 		.log { height: 7em; }
-		nav { font-size: 0.9em; margin-bottom: 1em; }
 	</style>
 </head>
 <body>
 <main>
-	<nav><a href="basic.html">&larr; simple demo</a></nav>
-	<h1>Olaf spectrogram</h1>
-	<p class="lead">The spectrogram is computed by Olaf itself, in WebAssembly, from the 16&nbsp;kHz resampled
-	audio: exactly the spectra Olaf extracts event points from. The red dots are these event points, drawn on
-	the block and frequency bin they were found in. Pairs of event points become the fingerprints that are
-	matched against the reference compiled into the module.</p>
+	<nav aria-label="Demos"><strong><img src="inspector/olaf.svg" width="32" height="32" alt="">Olaf</strong><a href="basic.html">Microphone</a><a href="spectrogram.html" aria-current="page">Spectrogram</a><a href="test.html">Sample</a><a href="resample.html">Resampler</a></nav>
+	<h1>Live spectrogram</h1>
+	<p class="lead">Play a recording or use your microphone. Each red dot marks a peak in the spectrum. Olaf pairs these peaks to identify the recording.</p>
 
 	<div class="controls">
 		<button id="mic">Microphone</button>

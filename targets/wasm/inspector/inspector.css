@@ -1,13 +1,13 @@
 :root {
-  color-scheme: dark;
-  --bg: #0c111b;
-  --panel: #151d2b;
-  --border: #2d3a50;
-  --text: #edf2fb;
-  --muted: #a7b5ca;
+  color-scheme: light;
+  --bg: #f7f6f0;
+  --panel: #efeee7;
+  --border: #898982;
+  --text: #171715;
+  --muted: #51514b;
   --cyan: #66e4e6;
   --amber: #ffce75;
-  font: 13px/1.35 system-ui, sans-serif;
+  font: 13px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--text); background: var(--bg); }
@@ -19,45 +19,53 @@ body { margin: 0; color: var(--text); background: var(--bg); }
   height: 100dvh;
   padding: 0 8px;
 }
-#workspace.dragging { outline: 2px dashed var(--cyan); outline-offset: -3px; }
+#workspace.dragging { outline: 2px dashed var(--text); outline-offset: -3px; }
 .masthead, h1, .toolbar, label, .layers, #timeline, .navigation, .track-head,
 .track-actions, #readout, .legend, #focus { display: flex; align-items: center; gap: 8px; }
 .masthead { padding: 8px 2px; gap: 20px; border-bottom: 1px solid var(--border); }
 h1 { margin: 0; font-size: 17px; letter-spacing: -.025em; white-space: nowrap; }
 svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.7; width: 16px; }
-h1 svg { width: 24px; color: var(--cyan); }
+h1 img { height: auto; }
 p { margin: .35rem 0; color: var(--muted); }
 button, select, .primary {
   font: inherit;
   color: var(--text);
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: 2px;
   padding: 4px 9px;
   cursor: pointer;
   white-space: nowrap;
 }
 button:hover, select:hover { border-color: var(--muted); }
 select:disabled { opacity: .65; cursor: default; }
-.primary { position: relative; margin-left: auto; font-weight: 650; color: #092125; background: var(--cyan); border: none; padding: 6px 11px; }
+.primary { position: relative; margin-left: auto; font-weight: 650; color: var(--bg); background: var(--text); border: none; padding: 6px 11px; }
 .primary input { opacity: 0; position: absolute; inset: 0; width: 100%; cursor: pointer; }
-.primary:focus-within, :focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+.primary:focus-within, :focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
 .toolbar { flex: 1; min-width: 0; gap: 16px; }
 .toolbar label { gap: 6px; min-width: 0; color: var(--muted); }
 .toolbar > label { flex: 1; max-width: 26rem; }
 select { min-width: 0; flex: 1; text-overflow: ellipsis; }
 .layers { gap: 14px; white-space: nowrap; }
 .layers label { cursor: pointer; color: var(--text); }
-input { accent-color: var(--cyan); margin: 0; }
+input { accent-color: var(--text); margin: 0; }
 #timeline { gap: 12px; padding: 5px 2px; }
 .navigation, .track-actions { gap: 4px; }
 .navigation button { min-width: 32px; padding: 3px 8px; }
 #scrub { flex: 1; min-width: 0; cursor: pointer; }
 #time-range, #details { font-variant-numeric: tabular-nums; }
 #time-range { color: var(--muted); white-space: nowrap; }
-#empty { flex: 1; display: grid; align-content: center; text-align: center; margin: 12px 0; padding: 1rem; border: 1px dashed var(--border); border-radius: 8px; }
-#empty strong { font-size: 20px; }
-#strategy { font-size: 12px; color: var(--cyan); }
+#empty { flex: 1; display: grid; align-content: center; text-align: center; margin: 12px 0; padding: 1rem; border-block: 2px solid; }
+#empty::before {
+  content: "";
+  width: min(230px, 60%);
+  height: 40px;
+  margin: 0 auto 1.5em;
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 20px),
+    repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 5px) center / 100% 45% no-repeat;
+}
+#empty strong { font-size: clamp(25px, 4vw, 52px); letter-spacing: -.055em; }
+#strategy { font-size: 12px; color: var(--text); }
 
 /* Equal lanes share the remaining viewport. Only the stack scrolls once
    the frequency labels would be too close together to read. */
@@ -70,12 +78,12 @@ input { accent-color: var(--cyan); margin: 0; }
   gap: 5px;
   overflow-y: auto;
 }
-.track { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 5px; background: var(--panel); overflow: hidden; }
+.track { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 2px; background: var(--panel); overflow: hidden; }
 .track-head { padding: 3px 6px 3px 10px; white-space: nowrap; gap: 12px; }
 .track-name, .track-state, #detail-name { overflow: hidden; text-overflow: ellipsis; }
 .track-name { flex-shrink: 2; min-width: min(18%, 12rem); font-weight: 650; }
 .track-state { color: var(--muted); font-size: 12px; }
-.track[data-state="matched"] .track-state:not(.error) { color: var(--cyan); }
+.track[data-state="matched"] .track-state:not(.error) { color: var(--text); }
 .track-actions { margin-left: auto; }
 .track-actions button, #focus { font-size: 12px; padding: 3px 8px; }
 .track-actions button { background: var(--bg); }
@@ -86,17 +94,17 @@ input { accent-color: var(--cyan); margin: 0; }
 /* Swapping the legend for a readout must never move a hovered point. */
 #readout { flex: 0 0 34px; padding: 0 2px; font-size: 12px; }
 .legend { gap: 16px; color: var(--muted); }
-.legend i { display: inline-block; border-radius: 50%; width: 7px; height: 7px; background: #e4ecfc; margin-right: 3px; }
+.legend i { display: inline-block; border-radius: 50%; width: 7px; height: 7px; background: #e4ecfc; outline: 1px solid #555; margin-right: 3px; }
 .legend .support i { background: var(--cyan); }
 .legend .active i { background: var(--amber); }
 #details { display: flex; align-items: center; min-width: 0; gap: 8px; white-space: nowrap; }
-#details strong { color: var(--amber); }
+#details strong { color: var(--text); }
 #details #detail-links { color: var(--muted); }
 #focus { margin-left: auto; }
-#focus[aria-pressed=true] { border-color: var(--cyan); color: var(--cyan); }
+#focus[aria-pressed=true] { border-color: var(--text); color: var(--text); }
 #workspace.focused :is(.masthead, #timeline) { display: none; }
 #workspace.focused { padding-top: 5px; }
-.error { color: #ff9a9a; }
+.error { color: #9b2219; }
 #status, .error { overflow-wrap: anywhere; }
 
 @media (max-width: 1140px) {
@@ -118,7 +126,7 @@ input { accent-color: var(--cyan); margin: 0; }
 }
 @media (max-width: 520px) {
   h1 { font-size: 15px; }
-  h1 svg { width: 18px; }
+  h1 img { width: 24px; }
   .toolbar > label { flex-direction: column; align-items: stretch; gap: 1px; font-size: 11px; }
   select { width: 100%; font-size: 13px; }
   #timeline { flex-wrap: wrap; gap: 5px; justify-content: space-between; }
