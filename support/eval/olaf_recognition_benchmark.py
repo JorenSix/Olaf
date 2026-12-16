@@ -105,7 +105,15 @@ OLAF_BINARY = os.path.join(REPO_ROOT, "zig-out", "bin", "olaf")
 
 # Mirrors targets/cli/olaf_cli_config.zig allowed_audio_file_extensions (case-insensitive).
 ALLOWED_EXTENSIONS = {
-    ".m4a", ".wav", ".mp4", ".wv", ".ape", ".ogg", ".mp3", ".raw", ".flac", ".wma",
+    ".3g2", ".3gp", ".aac", ".ac3", ".aif", ".aifc", ".aiff", ".amr",
+    ".ape", ".asf", ".au", ".avi", ".awb", ".caf", ".dff", ".dfpwm",
+    ".dsf", ".dts", ".dtshd", ".eac3", ".ec3", ".flac", ".flv", ".loas",
+    ".m2a", ".m2ts", ".m4a", ".m4b", ".m4v", ".mka", ".mkv", ".mlp",
+    ".mov", ".mp1", ".mp2", ".mp3", ".mp4", ".mpa", ".mpc", ".mpeg",
+    ".mpg", ".mts", ".oga", ".ogg", ".ogv", ".opus", ".qoa", ".ra",
+    ".raw", ".rm", ".rmvb", ".shn", ".snd", ".spx", ".tak", ".thd",
+    ".truehd", ".ts", ".tta", ".vob", ".voc", ".w64", ".wav", ".wave",
+    ".weba", ".webm", ".wma", ".wmv", ".wv", ".xwma",
 }
 
 # Fixed configuration written into the sandbox. These are the Olaf defaults from
@@ -118,9 +126,7 @@ FIXED_CONFIG = {
     "skip_duplicates": True,
     "fragment_duration_in_seconds": 30,
     "target_sample_rate": 16000,
-    "allowed_audio_file_extensions": [
-        ".m4a", ".wav", ".mp4", ".wv", ".ape", ".ogg", ".mp3", ".raw", ".flac", ".wma",
-    ],
+    "allowed_audio_file_extensions": sorted(ALLOWED_EXTENSIONS),
     "audio_block_size": 1024,
     "audio_step_size": 128,
     "bytes_per_audio_sample": 4,

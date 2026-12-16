@@ -51,7 +51,15 @@ pub const Config = struct {
     fragment_overlap_in_seconds: u32 = 5,
     target_sample_rate: u32 = 16000,
     allowed_audio_file_extensions: []const []const u8 = &.{
-        ".m4a", ".wav", ".mp4", ".wv", ".ape", ".ogg", ".mp3", ".raw", ".flac", ".wma",
+        ".3g2",    ".3gp",  ".aac",   ".ac3",  ".aif", ".aifc", ".aiff", ".amr",
+        ".ape",    ".asf",  ".au",    ".avi",  ".awb", ".caf",  ".dff",  ".dfpwm",
+        ".dsf",    ".dts",  ".dtshd", ".eac3", ".ec3", ".flac", ".flv",  ".loas",
+        ".m2a",    ".m2ts", ".m4a",   ".m4b",  ".m4v", ".mka",  ".mkv",  ".mlp",
+        ".mov",    ".mp1",  ".mp2",   ".mp3",  ".mp4", ".mpa",  ".mpc",  ".mpeg",
+        ".mpg",    ".mts",  ".oga",   ".ogg",  ".ogv", ".opus", ".qoa",  ".ra",
+        ".raw",    ".rm",   ".rmvb",  ".shn",  ".snd", ".spx",  ".tak",  ".thd",
+        ".truehd", ".ts",   ".tta",   ".vob",  ".voc", ".w64",  ".wav",  ".wave",
+        ".weba",   ".webm", ".wma",   ".wmv",  ".wv",  ".xwma",
     },
 
     // REST API (`olaf rest serve`) and load balancer (`olaf rest serve-lb`)
@@ -591,7 +599,7 @@ test "inBounds: schema bounds and the C int limit" {
     try std.testing.expect(!inBounds("max_results", 3000000000));
 }
 
-test "default and example configuration are nonverbose" {
+test "example matches default verbosity and audio extensions" {
     try std.testing.expect(!(Config{}).verbose);
     const allocator = std.testing.allocator;
     const text = try Io.Dir.cwd().readFileAlloc(std.testing.io, "targets/cli/olaf_config.example.json", allocator, .limited(1 << 20));
@@ -599,6 +607,18 @@ test "default and example configuration are nonverbose" {
     const parsed = try json.parseFromSlice(json.Value, allocator, text, .{});
     defer parsed.deinit();
     try std.testing.expect(!parsed.value.object.get("verbose").?.bool);
+    const extensions = parsed.value.object.get("allowed_audio_file_extensions").?.array.items;
+    const defaults = (Config{}).allowed_audio_file_extensions;
+    try std.testing.expectEqual(defaults.len, extensions.len);
+    for (defaults, extensions) |expected, actual| try std.testing.expectEqualStrings(expected, actual.string);
+}
+
+test "default audio filter accepts additional formats case-insensitively" {
+    const extensions = (Config{}).allowed_audio_file_extensions;
+    for ([_][]const u8{ "song.AIFF", "song.aac", "song.Opus", "song.ac3", "song.dts", "song.amr", "song.mka", "song.mkv", "song.webm", "song.thd" }) |path| {
+        try std.testing.expect(olaf_cli_util.isAudioFile(path, extensions));
+    }
+    try std.testing.expect(!olaf_cli_util.isAudioFile("song.mp3.txt", extensions));
 }
 
 // Keeps targets/cli/olaf_config.schema.json in step with the Config struct: every
