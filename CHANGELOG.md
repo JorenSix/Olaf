@@ -2,6 +2,34 @@
 
 All notable changes to Olaf. The release notes on GitHub are taken from the section of the released version.
 
+## [4.1.2] - 2026-12-16
+
+### Desktop audio and installation
+
+- Olaf now accepts 70 audio and media file extensions by default, up from 10. Containers such as Matroska and WebM need a supported audio stream. Olaf mixes the selected stream down to mono. A custom `allowed_audio_file_extensions` list still takes precedence.
+- **Existing 4.1.x indexes and fingerprint caches remain compatible.**
+- [Install the latest release](https://jorensix.github.io/Olaf/html/getting-started.html) on macOS, Linux or Windows (Git Bash). The installer prefers a native x86-64 or ARM64 binary and tries the experimental Cosmopolitan build if needed.
+
+```bash
+curl -fsSL https://jorensix.github.io/Olaf/install.sh | bash
+```
+
+### Guides and demos
+
+- The [guides and browser demos](https://jorensix.github.io/Olaf/) have a new design. Follow a recorded store and query session, [choose a preset](https://jorensix.github.io/Olaf/html/olaf-v4.html) or [compare recordings and monitor a microphone](https://jorensix.github.io/Olaf/html/rest.html#browser-interface).
+
+### C API
+
+**Breaking source change.** Public structures now consistently use the `Olaf_` prefix. Update these names in C callers and bindings before rebuilding. Structure layouts and fingerprint hashes are unchanged. See the [C API reference](https://jorensix.github.io/Olaf/doxygen/).
+
+| Previous name | New name |
+| --- | --- |
+| `struct eventpoint` | `Olaf_Event_Point` |
+| `struct extracted_event_points` | `Olaf_Event_Points` |
+| `struct fingerprint` | `Olaf_Fingerprint` |
+| `struct extracted_fingerprints` | `Olaf_Fingerprints` |
+| `Olaf_Resource_Meta_data` | `Olaf_Resource_Metadata` |
+
 ## [4.1.1] - 2026-12-15
 
 ### Desktop audio
