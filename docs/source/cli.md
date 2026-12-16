@@ -24,7 +24,9 @@ Running `olaf` without arguments opens an interactive terminal browser: pick an 
 
 ### Store fingerprints
 
-The store command extracts fingerprints from an audio file and stores them in a reference database. Olaf decodes files in process with FFmpeg 9.1, including MP3, FLAC, WAV, Ogg Vorbis, Opus and AAC in M4A. File workers stream PCM into the extractor. Only fingerprint records are staged on disk before the database transaction.
+The store command extracts fingerprints from an audio file and stores them in a reference database. Olaf uses built-in FFmpeg 9.1 to decode the selected audio stream. It downmixes stereo and surround sound to mono and resamples to the configured sample rate (16 kHz by default) before fingerprinting. File workers stream the mono PCM samples into the extractor. Only fingerprint records are staged on disk before the database transaction.
+
+The CLI accepts 70 file extensions by default, including MP3, FLAC, WAV, AIFF, AAC, Opus, AMR, AC-3, DTS and TrueHD. It can also read audio from containers such as MP4, Matroska and WebM when the audio codec is supported. Run `olaf config` to see the active `allowed_audio_file_extensions` list. An explicit list in your [configuration](configuration.md) replaces the defaults. Remove that setting to pick up the expanded list.
 
 ```bash
 olaf store [-f] [--threads n] [--format <human|csv|json>] audio_item...

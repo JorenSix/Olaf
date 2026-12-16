@@ -26,7 +26,17 @@
   "robust_lookup": "broad",
   "min_score": 0.05,
   "diagnostic_candidates": false,
-  "allowed_audio_file_extensions": [".m4a", ".wav", ".mp4", ".wv", ".ape", ".ogg", ".mp3", ".raw", ".flac", ".wma"],
+  "allowed_audio_file_extensions": [
+    ".3g2", ".3gp", ".aac", ".ac3", ".aif", ".aifc", ".aiff", ".amr",
+    ".ape", ".asf", ".au", ".avi", ".awb", ".caf", ".dff", ".dfpwm",
+    ".dsf", ".dts", ".dtshd", ".eac3", ".ec3", ".flac", ".flv", ".loas",
+    ".m2a", ".m2ts", ".m4a", ".m4b", ".m4v", ".mka", ".mkv", ".mlp",
+    ".mov", ".mp1", ".mp2", ".mp3", ".mp4", ".mpa", ".mpc", ".mpeg",
+    ".mpg", ".mts", ".oga", ".ogg", ".ogv", ".opus", ".qoa", ".ra",
+    ".raw", ".rm", ".rmvb", ".shn", ".snd", ".spx", ".tak", ".thd",
+    ".truehd", ".ts", ".tta", ".vob", ".voc", ".w64", ".wav", ".wave",
+    ".weba", ".webm", ".wma", ".wmv", ".wv", ".xwma"
+  ],
 
   "rest_listen": "127.0.0.1:8920",
   "rest_append_db_path_with_addr": true,
