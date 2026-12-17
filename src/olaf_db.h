@@ -144,6 +144,32 @@
 	bool olaf_db_has_meta_data(Olaf_DB * db , uint32_t * key);
 
 
+	/** LMDB file and fingerprint tree information for a desktop index. */
+	typedef struct Olaf_DB_Storage {
+		uint64_t file_bytes; /**< Size of data.mdb, including reusable pages. */
+		uint64_t entries;    /**< Entries in the fingerprint tree. */
+		uint32_t page_size;  /**< Bytes per page. */
+		uint32_t depth;      /**< Fingerprint tree depth. */
+	} Olaf_DB_Storage;
+
+	/** Read file and tree statistics without scanning fingerprint keys.
+	 * @param db Open desktop database.
+	 * @param out Destination for the statistics.
+	 * @return True on success.
+	 */
+	bool olaf_db_storage(Olaf_DB *db, Olaf_DB_Storage *out);
+
+	/** Visit a borrowed metadata row. Return false to stop the scan. */
+	typedef bool (*Olaf_DB_Visitor)(void *context, uint32_t id, const Olaf_Resource_Metadata *row);
+
+	/** Stream metadata in database order within the current desktop transaction.
+	 * @param db Open desktop database.
+	 * @param visit Called once per recording. The row expires on return.
+	 * @param context Passed unchanged to the visitor.
+	 * @return True if the scan completed, including an empty index.
+	 */
+	bool olaf_db_visit_metadata(Olaf_DB *db, Olaf_DB_Visitor visit, void *context);
+
 	/**
 	 * @struct Olaf_DB_Stats
 	 * @brief Aggregated database statistics, returned instead of printed.

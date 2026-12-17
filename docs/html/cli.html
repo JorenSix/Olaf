@@ -43,25 +43,37 @@
 </tr>
 <tr>
 <td><code>stats</code></td>
-<td>Show database and recording totals. Add <code>--verbose</code> for per-file details.</td>
+<td><a href="#inspect-the-collection">Inspect the collection</a> or export its recording list.</td>
 </tr>
 </tbody>
 </table>
 <p><strong>Fragments.</strong> <code>query --fragmented</code>, <code>dedup --fragmented</code> and <code>has</code> search long recordings in overlapping windows. The defaults are 30 seconds with 5 seconds of overlap. The first three <code>query_offset</code> values are 0, 25 and 50 seconds. Adjust <code>fragment_duration_in_seconds</code> and <code>fragment_overlap_in_seconds</code> in the <a href="configuration.html">configuration</a>. Zero overlap gives adjacent windows.</p>
 <p><strong>Duplicates.</strong> Check the matched interval. A short common passage can be a sample within two different recordings. A match covering nearly the entire recording suggests a full duplicate.</p>
 <p><strong>Output.</strong> Store summaries go to stderr (<code>human</code>, <code>csv</code> or <code>json</code>). For <code>dedup</code>, <code>--format human</code> keeps query output in CSV. Use <code>--format json</code> for machine-readable results from both phases.</p>
+<h2 id="inspect-the-collection">Inspect the collection</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> stats</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> stats <span class="at">--limit</span> 20</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> stats <span class="at">--db</span> <span class="at">--format</span> json</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> stats <span class="at">--files</span> <span class="at">--format</span> csv <span class="op">&gt;</span> recordings.csv</span></code></pre></div>
+<p><code>olaf stats</code> shows the database location, recording count, indexed duration, fingerprint count and density, file size and storage per hour of audio. File size includes reusable space in <code>data.mdb</code>.</p>
+<ul>
+<li><code>--files</code> lists recordings in database order. <code>--limit N</code> shows the first N recordings and still computes totals for the whole collection.</li>
+<li><code>--db</code> adds the LMDB page size, tree depth and index entry count. The fingerprint total comes from recording metadata. Identical index entries can share a single stored occurrence.</li>
+<li><code>--verbose</code> combines <code>--files</code> and <code>--db</code>. The configuration setting <code>verbose: true</code> has the same effect.</li>
+</ul>
+<p>For scripts, use <code>--format json</code> or <code>--format csv</code>. Durations are in seconds and sizes in bytes. JSON includes optional <code>files</code> and <code>db</code> fields. In CSV, each recording has type <code>file</code> and the last row has type <code>summary</code>. Use <code>olaf stats --help</code> for the option list.</p>
 <h2 id="standard-input">Standard input</h2>
 <p>Use <code>-</code> for a stream. Supply a stable identifier when storing or caching. Use a file for containers that need random access.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> query <span class="at">-</span> <span class="op">&lt;</span> excerpt.mp3</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> store <span class="at">--with-ids</span> <span class="at">-</span> track-42 <span class="op">&lt;</span> song.mp3</span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> query <span class="at">-</span> <span class="op">&lt;</span> excerpt.mp3</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> store <span class="at">--with-ids</span> <span class="at">-</span> track-42 <span class="op">&lt;</span> song.mp3</span></code></pre></div>
 <p>An external producer can send mono little-endian float32 PCM at the configured sample rate. For example, if you already use FFmpeg:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ffmpeg</span> <span class="at">-i</span> recording.mp4 <span class="at">-ac</span> 1 <span class="at">-ar</span> 16000 <span class="at">-f</span> f32le <span class="at">-</span> <span class="kw">|</span> <span class="ex">olaf</span> query <span class="at">--stdin-format</span> f32le <span class="at">-</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ffmpeg</span> <span class="at">-i</span> recording.mp4 <span class="at">-ac</span> 1 <span class="at">-ar</span> 16000 <span class="at">-f</span> f32le <span class="at">-</span> <span class="kw">|</span> <span class="ex">olaf</span> query <span class="at">--stdin-format</span> f32le <span class="at">-</span></span></code></pre></div>
 <h2 id="cache-inspect-and-convert">Cache, inspect and convert</h2>
-<div class="sourceCode" id="cb5"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> cache <span class="at">--threads</span> 4 music/</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> store_cached</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> print excerpt.mp3 <span class="op">&gt;</span> features.jsonl</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> to_raw excerpt.mp3</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> to_wav excerpt.mp3</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> cache <span class="at">--threads</span> 4 music/</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> store_cached</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> print excerpt.mp3 <span class="op">&gt;</span> features.jsonl</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> to_raw excerpt.mp3</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="ex">olaf</span> to_wav excerpt.mp3</span></code></pre></div>
 <ul>
 <li><code>cache</code> saves fingerprints in <code>~/.olaf/cache</code> by default. <code>store_cached</code> imports them without decoding the audio again.</li>
 <li><code>print</code> writes frequency information, peaks and fingerprints as JSON Lines. Add <code>--verbose</code> for spectra.</li>

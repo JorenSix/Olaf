@@ -445,65 +445,66 @@ void olaf_db_find_meta_data(Olaf_DB * olaf_db, uint32_t * key, Olaf_Resource_Met
 	}
 }
 
-// Walk the resource-map cursor, aggregating per-song meta-data. When
-// verbose is true the per-row detail is printed; the totals are always
-// returned so both the printing path and the struct accessor share one walk.
-static Olaf_DB_Stats olaf_db_stats_walk(Olaf_DB * olaf_db, bool verbose, bool print_rows){
-	Olaf_DB_Stats stats = {0, 0.0f, 0};
-
-	int rc;
+static int walk_metadata(Olaf_DB *db, Olaf_DB_Visitor visit, void *context){
 	MDB_cursor *cursor;
-	MDB_val mdb_key, mdb_value;
-
-	e(mdb_cursor_open(olaf_db->txn, olaf_db->dbi_resource_map, &cursor));
-
-	uint32_t key = 0;
-	mdb_key.mv_size = sizeof(uint32_t);
-	mdb_key.mv_data = &key;
-
-	Olaf_Resource_Metadata r;
-
-	mdb_value.mv_size = sizeof(Olaf_Resource_Metadata);
-	mdb_value.mv_data = &r;
-
-	//Position at first key greater than or equal to specified key.
-	rc = mdb_cursor_get(cursor, &mdb_key, &mdb_value, MDB_SET_RANGE);
-
-	if(rc != 0){
-		return stats;
-	}
-
-	if(print_rows && verbose){
-		printf("  key  \tduration(s)\tPrints(#)\tPrints(#/s)\tpath\n");
-	}
-	//query
-	do {
-		uint32_t keyInt = *((uint32_t *) (mdb_key.mv_data));
-		Olaf_Resource_Metadata val = *((Olaf_Resource_Metadata *) (mdb_value.mv_data));
-
-		float fps_per_second =  (float) val.fingerprints / val.duration;
-
-		stats.total_duration += val.duration;
-		stats.total_fingerprints += val.fingerprints;
-		stats.song_count += 1;
-
-		if(print_rows && verbose){
-			printf("%12u\t%.3fs\t%6ldfps\t%.3ffps/s\t'%s'\n",keyInt,val.duration,val.fingerprints,fps_per_second,val.path);
+	MDB_val key, value;
+	int rc = mdb_cursor_open(db->txn, db->dbi_resource_map, &cursor);
+	if(rc != MDB_SUCCESS) return rc;
+	rc = mdb_cursor_get(cursor, &key, &value, MDB_FIRST);
+	while(rc == MDB_SUCCESS){
+		// LMDB values need not have the alignment of the corresponding C type.
+		uint32_t id;
+		Olaf_Resource_Metadata row;
+		if(key.mv_size != sizeof(id) || value.mv_size != sizeof(row)){
+			rc = MDB_CORRUPTED;
+			break;
 		}
+		memcpy(&id, key.mv_data, sizeof(id));
+		memcpy(&row, value.mv_data, sizeof(row));
+		row.path[sizeof(row.path)-1] = 0;
+		if(!visit(context, id, &row)){
+			rc = ECANCELED;
+			break;
+		}
+		rc = mdb_cursor_get(cursor, &key, &value, MDB_NEXT);
+	}
+	mdb_cursor_close(cursor);
+	return rc == MDB_NOTFOUND ? MDB_SUCCESS : rc;
+}
 
-		rc = mdb_cursor_get(cursor, &mdb_key, &mdb_value, MDB_NEXT);
+bool olaf_db_visit_metadata(Olaf_DB *db, Olaf_DB_Visitor visit, void *context){
+	return db && visit && walk_metadata(db, visit, context) == MDB_SUCCESS;
+}
 
-	} while (rc == 0);
+static bool count_recording(void *context, uint32_t id, const Olaf_Resource_Metadata *row){
+	(void)id;
+	Olaf_DB_Stats *stats = context;
+	stats->total_duration += row->duration;
+	stats->total_fingerprints += row->fingerprints;
+	stats->song_count++;
+	return true;
+}
 
+static bool print_recording(void *context, uint32_t id, const Olaf_Resource_Metadata *row){
+	const Olaf_DB_Stats *stats = context;
+	if(!stats->song_count) printf("  key  \tduration(s)\tPrints(#)\tPrints(#/s)\tpath\n");
+	float rate = row->duration > 0 ? (float)row->fingerprints / row->duration : 0;
+	printf("%12u\t%.3fs\t%6ldfps\t%.3ffps/s\t'%s'\n",id,row->duration,row->fingerprints,rate,row->path);
+	return count_recording(context, id, row);
+}
+
+static Olaf_DB_Stats olaf_db_stats_walk(Olaf_DB *db, bool verbose){
+	Olaf_DB_Stats stats = {0};
+	e(walk_metadata(db, verbose ? print_recording : count_recording, &stats));
 	return stats;
 }
 
 Olaf_DB_Stats olaf_db_stats_struct(Olaf_DB * olaf_db){
-	return olaf_db_stats_walk(olaf_db, false, false);
+	return olaf_db_stats_walk(olaf_db, false);
 }
 
 void olaf_db_stats_meta_data(Olaf_DB * olaf_db,bool verbose){
-	Olaf_DB_Stats stats = olaf_db_stats_walk(olaf_db, verbose, true);
+	Olaf_DB_Stats stats = olaf_db_stats_walk(olaf_db, verbose);
 
 	if(stats.song_count == 0){
 		printf("Number of songs (#):\t%u\n",0);
@@ -681,27 +682,37 @@ size_t olaf_db_find(Olaf_DB * olaf_db,uint64_t start_key,uint64_t stop_key, uint
 	return number_of_results;
 }
 
-/** @cond INTERNAL */
-size_t olaf_db_size(Olaf_DB * olaf_db){
+static bool olaf_db_size(Olaf_DB *olaf_db, uint64_t *bytes){
 	size_t size = strlen(olaf_db->mdb_folder) + sizeof("/data.mdb");
 	char *path = malloc(size);
-	if(!path) return 0;
+	if(!path) return false;
 	//Inspect the file without opening/closing an additional DB descriptor.
-	size_t bytes = 0;
+	bool ok = false;
 #ifdef _WIN32
 	snprintf(path,size,"%s\\data.mdb",olaf_db->mdb_folder);
 	WIN32_FILE_ATTRIBUTE_DATA info;
-	if(GetFileAttributesExA(path,GetFileExInfoStandard,&info))
-		bytes = (size_t) (((uint64_t) info.nFileSizeHigh << 32) | info.nFileSizeLow);
+	ok = GetFileAttributesExA(path,GetFileExInfoStandard,&info);
+	if(ok)
+		*bytes = ((uint64_t) info.nFileSizeHigh << 32) | info.nFileSizeLow;
 #else
 	snprintf(path,size,"%s/data.mdb",olaf_db->mdb_folder);
 	struct stat info;
-	if(stat(path,&info) == 0 && info.st_size >= 0) bytes = (size_t) info.st_size;
+	ok = stat(path,&info) == 0 && info.st_size >= 0;
+	if(ok) *bytes = (uint64_t)info.st_size;
 #endif
 	free(path);
-	return bytes;
+	return ok;
 }
-/** @endcond */
+
+bool olaf_db_storage(Olaf_DB *db, Olaf_DB_Storage *out){
+	MDB_stat stats;
+	if(!db || !out || mdb_stat(db->txn, db->dbi_fps, &stats) != MDB_SUCCESS) return false;
+	if(!olaf_db_size(db, &out->file_bytes)) return false;
+	out->entries = stats.ms_entries;
+	out->page_size = stats.ms_psize;
+	out->depth = stats.ms_depth;
+	return true;
+}
 
 /** @cond INTERNAL */
 void olaf_db_stats_verbose(Olaf_DB * olaf_db){
@@ -768,7 +779,9 @@ void olaf_db_print_stats(Olaf_DB * olaf_db, bool include_files){
 		printf("> Size of database page:        %u\n", stats.ms_psize);
 		printf("> Depth of the B-tree:          %u\n", stats.ms_depth);
 		printf("> Number of items in databases: %d\n", (int)stats.ms_entries);
-		printf("> File size of the databases:   %luMB\n", olaf_db_size(olaf_db) / (1024 * 1024));
+		uint64_t bytes = 0;
+		olaf_db_size(olaf_db, &bytes);
+		printf("> File size of the databases:   %" PRIu64 "MB\n", bytes / (1024 * 1024));
 		printf("=========================\n\n");
 
 		olaf_db_stats_meta_data(olaf_db,include_files);

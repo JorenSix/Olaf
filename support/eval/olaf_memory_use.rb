@@ -45,17 +45,16 @@ def memory_use(command)
 	return 0
 end
 
+require 'json'
+
 class OlafStats
     attr_reader :number_of_songs, :total_duration, :number_of_fingerprints
 
     def initialize
-        res = `olaf stats`
-        res =~ /.*.songs.+?:\t?(\d+).*/m
-        @number_of_songs = $1.to_i
-        res =~ /.*.otal.dura.+?:\t?(\d+.\d+).*/m
-        @total_duration = $1.to_f
-        res =~ /.*umber of items in databases.\s+(\d+)\s.*/m
-        @number_of_fingerprints = $1.to_i
+        stats = JSON.parse(%x(olaf stats --format json))
+        @number_of_songs = stats.fetch('recordings')
+        @total_duration = stats.fetch('duration_seconds')
+        @number_of_fingerprints = stats.fetch('fingerprints')
     end
 end
 

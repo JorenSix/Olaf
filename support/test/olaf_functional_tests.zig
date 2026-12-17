@@ -229,9 +229,11 @@ const Fixture = struct {
 
     /// `olaf stats`, parsed song count.
     fn songCount(self: *Fixture) !u32 {
-        const r = try self.run(&.{"stats"}, 0);
+        const r = try self.run(&.{ "stats", "--format", "json" }, 0);
         defer r.deinit();
-        return parseSongCount(r.stdout);
+        const parsed = try std.json.parseFromSlice(std.json.Value, self.allocator, r.stdout, .{});
+        defer parsed.deinit();
+        return @intCast(jsonPath(parsed.value, &.{"recordings"}).integer);
     }
 
     /// Store every file in REF_FILES_FOR_QUERY.
@@ -299,8 +301,8 @@ test "functional: stats summary and verbose precedence" {
     for ([_][]const []const u8{ &.{"stats"}, &.{ "stats", "--verbose" } }) |args| {
         const r = try env.run(args, 0);
         defer r.deinit();
-        try testing.expect(std.mem.indexOf(u8, r.stdout, "Number of songs (#):\t0") != null);
-        try testing.expect(std.mem.indexOf(u8, r.stdout, "duration(s)") == null);
+        try testing.expect(std.mem.indexOf(u8, r.stdout, "Recordings           0") != null);
+        try testing.expect(std.mem.indexOf(u8, r.stdout, "FP/s  Path") == null);
     }
     try testing.expectEqual(@as(usize, 0), try countFilesWithSuffix(io, env.db_dir, ".mdb"));
 
@@ -312,21 +314,21 @@ test "functional: stats summary and verbose precedence" {
     for ([_][]const []const u8{ &.{"stats"}, &.{ "stats", "--verbose" } }) |args| {
         const r = try env.run(args, 0);
         defer r.deinit();
-        try testing.expect(std.mem.indexOf(u8, r.stdout, "Number of songs (#):\t0") != null);
-        try testing.expect(std.mem.indexOf(u8, r.stdout, "duration(s)") == null);
+        try testing.expect(std.mem.indexOf(u8, r.stdout, "Recordings           0") != null);
+        try testing.expect(std.mem.indexOf(u8, r.stdout, "FP/s  Path") == null);
     }
 
     try env.ok(&.{ "store", env.ref });
     const compact = try env.run(&.{"stats"}, 0);
     defer compact.deinit();
-    try testing.expect(std.mem.indexOf(u8, compact.stdout, "Number of songs (#):\t1") != null);
-    try testing.expect(std.mem.indexOf(u8, compact.stdout, "duration(s)") == null);
+    try testing.expect(std.mem.indexOf(u8, compact.stdout, "Recordings           1") != null);
+    try testing.expect(std.mem.indexOf(u8, compact.stdout, "FP/s  Path") == null);
     try testing.expect(std.mem.indexOf(u8, compact.stdout, env.ref) == null);
     const detailed = try env.run(&.{ "stats", "--verbose" }, 0);
     defer detailed.deinit();
-    try testing.expect(std.mem.indexOf(u8, detailed.stdout, "duration(s)") != null);
+    try testing.expect(std.mem.indexOf(u8, detailed.stdout, "FP/s  Path") != null);
     try testing.expect(std.mem.indexOf(u8, detailed.stdout, env.ref) != null);
-    try testing.expect(std.mem.indexOf(u8, detailed.stdout, "Total fingerprints:") == null);
+    try testing.expect(std.mem.indexOf(u8, detailed.stdout, "Index entries") != null);
     // Every summary line must be preserved in verbose output.
     var lines = std.mem.tokenizeScalar(u8, compact.stdout, '\n');
     while (lines.next()) |line| try testing.expect(std.mem.indexOf(u8, detailed.stdout, line) != null);
@@ -343,7 +345,71 @@ test "functional: stats summary and verbose precedence" {
     }
     const help = try env.run(&.{"--help"}, 0);
     defer help.deinit();
-    try testing.expect(std.mem.indexOf(u8, help.stdout, "olaf stats [--verbose]") != null);
+    try testing.expect(std.mem.indexOf(u8, help.stdout, "olaf stats [--files]") != null);
+}
+
+test "functional: stats exports, limits, large counters and fractional durations" {
+    const allocator = testing.allocator;
+    try dataset.ensureDataset(testing.io, allocator, .ref_only);
+    var env = try Fixture.init(allocator, testing.io, "stats_export");
+    defer env.deinit();
+    const help = try env.run(&.{ "stats", "--help" }, 0);
+    defer help.deinit();
+    try testing.expect(std.mem.indexOf(u8, help.stdout, "--limit n") != null);
+    for ([_][]const []const u8{
+        &.{ "stats", "--limit" },         &.{ "stats", "--limit", "0" },
+        &.{ "stats", "--limit", "-1" },   &.{ "stats", "--limit", "1.5" },
+        &.{ "stats", "--format", "xml" }, &.{ "stats", "--threads", "2" },
+    }) |args| {
+        const bad = try env.run(args, 2);
+        defer bad.deinit();
+    }
+    const empty = try env.run(&.{ "stats", "--verbose", "--format", "json" }, 0);
+    defer empty.deinit();
+    const parsed = try std.json.parseFromSlice(std.json.Value, allocator, empty.stdout, .{});
+    defer parsed.deinit();
+    try testing.expectEqual(0, jsonPath(parsed.value, &.{"files"}).array.items.len);
+    try testing.expectEqual(0, jsonPath(parsed.value, &.{"database_bytes"}).integer);
+
+    // Seed a valid extraction profile, then replace its metadata with three
+    // synthetic rows. Totals must survive both 32-bit and f32 precision limits.
+    try env.ok(&.{ "store", "--with-ids", env.ref, "1" });
+    {
+        const path = try allocator.dupeSentinel(u8, env.db_dir, 0);
+        defer allocator.free(path);
+        const db = c.olaf_db_new(path.ptr, false) orelse return error.DatabaseOpenFailed;
+        defer c.olaf_db_destroy(db);
+        for ([_]f32{ 0, 16777216, 0.25 }, 1..) |seconds, i| {
+            var id: u32 = @intCast(i);
+            var row = std.mem.zeroes(c.Olaf_Resource_Metadata);
+            row.duration = seconds;
+            row.fingerprints = 1500000000;
+            const name = "a,\"b\"";
+            @memcpy(row.path[0..name.len], name);
+            c.olaf_db_store_meta_data(db, &id, &row);
+        }
+    }
+    const limited = try env.run(&.{ "stats", "--format", "json", "--limit", "1", "--db" }, 0);
+    defer limited.deinit();
+    const report = try std.json.parseFromSlice(std.json.Value, allocator, limited.stdout, .{});
+    defer report.deinit();
+    const files = jsonPath(report.value, &.{"files"}).array.items;
+    try testing.expectEqual(1, files.len);
+    try testing.expectEqualStrings("a,\"b\"", jsonPath(files[0], &.{"path"}).string);
+    try testing.expectEqual(0, jsonPath(files[0], &.{"fingerprints_per_second"}).integer);
+    try testing.expectEqual(3, jsonPath(report.value, &.{"recordings"}).integer);
+    try testing.expectEqual(4500000000, jsonPath(report.value, &.{"fingerprints"}).integer);
+    try testing.expectEqual(16777216.25, jsonPath(report.value, &.{"duration_seconds"}).float);
+    try testing.expect(jsonPath(report.value, &.{ "db", "index_entries" }).integer > 0);
+    const csv = try env.run(&.{ "stats", "--files", "--limit", "2", "--format", "csv" }, 0);
+    defer csv.deinit();
+    try testing.expectEqual(2, std.mem.count(u8, csv.stdout, "\nfile,"));
+    try testing.expectEqual(2, std.mem.count(u8, csv.stdout, "\"a,\"\"b\"\"\""));
+    try testing.expect(std.mem.indexOf(u8, csv.stdout, "\nsummary,,") != null);
+    const human = try env.run(&.{ "stats", "--db" }, 0);
+    defer human.deinit();
+    try testing.expect(std.mem.indexOf(u8, human.stdout, "4,500,000,000") != null);
+    try testing.expect(std.mem.indexOf(u8, human.stdout, "FP/s  Path") == null);
 }
 
 const QueryExpectation = struct {
@@ -785,17 +851,6 @@ test "functional: query --json on empty DB returns empty matches array" {
     const matches = parsed.value.object.get("matches") orelse return error.MissingMatchesKey;
     if (matches != .array) return error.MatchesNotArray;
     try testing.expectEqual(@as(usize, 0), matches.array.items.len);
-}
-
-/// Parse "Number of songs (#):\t<n>" out of `olaf stats` output.
-fn parseSongCount(stats_output: []const u8) !u32 {
-    const marker = "Number of songs (#):";
-    const idx = std.mem.indexOf(u8, stats_output, marker) orelse return error.SongCountNotFound;
-    var rest = stats_output[idx + marker.len ..];
-    while (rest.len > 0 and (rest[0] == ' ' or rest[0] == '\t')) rest = rest[1..];
-    const end = std.mem.indexOfAny(u8, rest, "\r\n") orelse rest.len;
-    const num_str = std.mem.trim(u8, rest[0..end], " \t");
-    return try std.fmt.parseInt(u32, num_str, 10);
 }
 
 test "functional: config validation" {
@@ -1421,14 +1476,15 @@ test "functional: parallel store matches serial store" {
     // statistics even when the file sizes straddle a whole-MB boundary.
     var serial = std.mem.splitScalar(u8, stats_out[0], '\n');
     var parallel = std.mem.splitScalar(u8, stats_out[1], '\n');
-    const size_prefix = "> File size of the databases:";
+    const variable = [_][]const u8{ "  Location ", "  Database size ", "  Storage per hour " };
     while (serial.next()) |line| {
         const other = parallel.next() orelse return error.MissingStatsLine;
-        if (std.mem.startsWith(u8, line, size_prefix)) {
-            try testing.expect(std.mem.startsWith(u8, other, size_prefix));
-        } else {
-            try testing.expectEqualStrings(line, other);
-        }
+        for (variable) |prefix| {
+            if (std.mem.startsWith(u8, line, prefix)) {
+                try testing.expect(std.mem.startsWith(u8, other, prefix));
+                break;
+            }
+        } else try testing.expectEqualStrings(line, other);
     }
     try testing.expect(parallel.next() == null);
     try testing.expectEqualStrings(top_ids[0], top_ids[1]);
@@ -1743,7 +1799,10 @@ test "functional: cache + store_cached stores what store stores" {
     defer stats_direct.deinit();
     const stats_cached = try cached.run(&.{"stats"}, 0);
     defer stats_cached.deinit();
-    try testing.expectEqualStrings(stats_direct.stdout, stats_cached.stdout);
+    // These indexes are deliberately in different directories.
+    const normalized = try std.mem.replaceOwned(u8, allocator, stats_cached.stdout, cached.home, direct.home);
+    defer allocator.free(normalized);
+    try testing.expectEqualStrings(stats_direct.stdout, normalized);
 
     const q_direct = try direct.run(&.{ "query", direct.ref }, 0);
     defer q_direct.deinit();

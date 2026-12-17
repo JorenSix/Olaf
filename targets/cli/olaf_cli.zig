@@ -258,6 +258,14 @@ fn run(init: std.process.Init) !void {
         rest_args = rest_args[1..];
     }
 
+    if (cmd.func == cmd_stats.execute and rest_args.len == 1 and
+        (std.mem.eql(u8, rest_args[0], "--help") or std.mem.eql(u8, rest_args[0], "-h")))
+    {
+        var buffer: [4096]u8 = undefined;
+        var stdout = Io.File.stdout().writerStreaming(io, &buffer);
+        writeCommand(&stdout.interface, cmd, olaf_cli_help.terminalWidth());
+        return stdout.interface.flush();
+    }
     var args = try parseArgs(allocator, io, home, &config, cmd, rest_args);
     defer args.deinit(allocator);
 
@@ -368,6 +376,23 @@ fn parseArgs(allocator: std.mem.Allocator, io: Io, home: ?[]const u8, config: *c
                 return error.Usage;
             }
             i += 1;
+        } else if (std.mem.eql(u8, arg, "--files")) {
+            try allow(cmd, .files, arg);
+            args.files = true;
+        } else if (std.mem.eql(u8, arg, "--db")) {
+            try allow(cmd, .db, arg);
+            args.db = true;
+        } else if (std.mem.eql(u8, arg, "--limit")) {
+            try allow(cmd, .limit, arg);
+            i += 1;
+            const value = if (i < args_list.len) args_list[i] else "";
+            const limit = std.fmt.parseInt(u64, value, 10) catch 0;
+            if (limit == 0) {
+                print("'--limit' expects a positive recording count.\n", .{});
+                return error.Usage;
+            }
+            args.limit = limit;
+            args.files = true;
         } else if (std.mem.eql(u8, arg, "--verbose")) {
             try allow(cmd, .verbose, arg);
             args.verbose = true;
