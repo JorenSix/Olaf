@@ -669,9 +669,33 @@ pub const ReadDb = struct {
         return .{ .song_count = s.song_count, .total_duration = s.total_duration, .total_fingerprints = @intCast(s.total_fingerprints) };
     }
 
-    /// The core's human-readable statistics on stdout (`olaf stats`).
-    pub fn printStats(self: *ReadDb, include_files: bool) void {
-        c.olaf_db_print_stats(self.db, include_files);
+    pub const Storage = c.Olaf_DB_Storage;
+
+    /// Read storage details and visit borrowed rows from this same snapshot.
+    pub fn report(self: *ReadDb, sink: anytype) !Storage {
+        const Visitor = struct {
+            target: @TypeOf(sink),
+            failure: ?anyerror = null,
+
+            fn visit(context: ?*anyopaque, id: u32, row: [*c]const c.Olaf_Resource_Metadata) callconv(.c) bool {
+                const visitor: *@This() = @ptrCast(@alignCast(context.?));
+                const item = row[0];
+                visitor.target.record(id, .{
+                    .duration = item.duration,
+                    .fingerprints = @intCast(item.fingerprints),
+                    .path = std.mem.sliceTo(&item.path, 0),
+                }) catch |err| {
+                    visitor.failure = err;
+                    return false;
+                };
+                return true;
+            }
+        };
+        var visitor = Visitor{ .target = sink };
+        var storage: Storage = undefined;
+        if (!c.olaf_db_storage(self.db, &storage)) return error.DatabaseStatsFailed;
+        if (!c.olaf_db_visit_metadata(self.db, Visitor.visit, &visitor)) return visitor.failure orelse error.DatabaseScanFailed;
+        return storage;
     }
 };
 
@@ -735,16 +759,6 @@ pub fn lookupMeta(allocator: std.mem.Allocator, config: *const Config, id: u32) 
     var db = try ReadDb.open(allocator, config) orelse return null;
     defer db.close();
     return db.meta(allocator, id);
-}
-
-/// `olaf stats`: the core's statistics, or zeros when there is no database.
-pub fn printStats(allocator: std.mem.Allocator, config: *const Config, include_files: bool) !void {
-    var db = try ReadDb.open(allocator, config) orelse {
-        olaf_cli_util.print("Number of songs (#):\t0\nTotal duration (s):\t0.0\nAvg prints/s (fp/s):\t0.0\n", .{});
-        return;
-    };
-    defer db.close();
-    db.printStats(include_files);
 }
 
 // ---------------------------------------------------------------------------

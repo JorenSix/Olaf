@@ -40,7 +40,7 @@ olaf dedup --skip-store music/
 | `query` | Write matches to stdout as CSV or JSON. Use `--no-identity-match` to exclude the same identifier. |
 | `has` | Check the strongest fragment against `has_min_match_count` (default 20). JSON includes available reference tags. Text omits tags. |
 | `dedup` | Store the collection and query it with self-matches excluded. Use `--skip-store` for an indexed collection. |
-| `stats` | Show database and recording totals. Add `--verbose` for per-file details. |
+| `stats` | [Inspect the collection](#inspect-the-collection) or export its recording list. |
 
 **Fragments.** `query --fragmented`, `dedup --fragmented` and `has` search long recordings
 in overlapping windows. The defaults are 30 seconds with 5 seconds of overlap.
@@ -55,6 +55,32 @@ suggests a full duplicate.
 **Output.** Store summaries go to stderr (`human`, `csv` or `json`).
 For `dedup`, `--format human` keeps query output in CSV. Use `--format json` for
 machine-readable results from both phases.
+
+## Inspect the collection
+
+```sh
+olaf stats
+olaf stats --limit 20
+olaf stats --db --format json
+olaf stats --files --format csv > recordings.csv
+```
+
+`olaf stats` shows the database location, recording count, indexed duration,
+fingerprint count and density, file size and storage per hour of audio.
+File size includes reusable space in `data.mdb`.
+
+- `--files` lists recordings in database order. `--limit N` shows the first
+  N recordings and still computes totals for the whole collection.
+- `--db` adds the LMDB page size, tree depth and index entry count.
+  The fingerprint total comes from recording metadata. Identical index entries
+  can share a single stored occurrence.
+- `--verbose` combines `--files` and `--db`. The configuration setting
+  `verbose: true` has the same effect.
+
+For scripts, use `--format json` or `--format csv`. Durations are in seconds
+and sizes in bytes. JSON includes optional `files` and `db` fields. In CSV,
+each recording has type `file` and the last row has type `summary`.
+Use `olaf stats --help` for the option list.
 
 ## Standard input
 

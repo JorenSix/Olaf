@@ -212,7 +212,7 @@
     },
     "verbose": {
       "type": "boolean",
-      "description": "Print debug info and include the per-file table in stats. The stats --verbose flag enables the table for one invocation regardless of this setting.",
+      "description": "Print debug info and include recordings and LMDB details in stats. Use stats --verbose for one invocation.",
       "default": false
     },
     "number_of_eps_per_fp": {

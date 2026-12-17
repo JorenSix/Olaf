@@ -32,7 +32,6 @@ import math
 import json
 import os
 import random
-import re
 import subprocess
 import sys
 import tempfile
@@ -80,17 +79,9 @@ def files_to_list(files, filename):
 
 
 def total_duration_seconds():
-    """Parse the 'Total duration (s): <n>' line out of `olaf stats`."""
-    stats = subprocess.run(
-        ["olaf", "stats"], capture_output=True, text=True
-    ).stdout
-    m = re.search(r"Total duration .s...(.*)", stats)
-    if not m:
-        return 0.0
-    try:
-        return float(m.group(1).strip())
-    except ValueError:
-        return 0.0
+    """Read the indexed duration without parsing the terminal layout."""
+    stats = subprocess.check_output(["olaf", "stats", "--format", "json"])
+    return json.loads(stats)["duration_seconds"]
 
 
 def use_sandbox_home():
