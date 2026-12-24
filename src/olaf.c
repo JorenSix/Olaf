@@ -156,6 +156,7 @@ int main(int argc, const char* argv[]){
 	} else if(strcmp(command,"print") == 0){
 		runner_mode = OLAF_RUNNER_MODE_PRINT;
 	} else if(strcmp(command,"name_to_id") == 0){
+		if(argc < 3) olaf_print_help("No file name given\n");
 		//print the on-disk numeric id and exit
 		printf("%u\n",olaf_db_identifier_id(argv[2],strlen(argv[2])));
 		olaf_config_destroy(config);
