@@ -2,6 +2,13 @@
 
 All notable changes to Olaf. The release notes on GitHub are taken from the section of the released version.
 
+## [Unreleased]
+
+### Matching
+
+- The default `olaf` preset combines votes that one alignment splits over two adjacent offset cells. Matches gain votes, appear as one row instead of two and are located more reliably after small speed or tempo changes. Only a match that already passes every threshold can gain votes, so no additional recordings are reported. **Existing indexes and caches remain compatible.**
+- `match_count` can be higher than before. Review custom thresholds such as `has_min_match_count` if you rely on exact counts. FFT pairs, Gabor presets and the ESP32 matcher are unchanged.
+
 ## [4.1.2] - 2026-12-16
 
 ### Desktop audio and installation

@@ -280,8 +280,9 @@ void olaf_db_find_meta_data(Olaf_DB *db, uint32_t *key, Olaf_Resource_Metadata *
 }
 
 /** Best fixed-offset match of the classic FFT strategies. */
-struct Olaf_Inspector_FFT_Result { int count; double offset, start, stop; };
+struct Olaf_Inspector_FFT_Result { int count; double offset, start, stop; int first_hop; };
 static struct Olaf_Inspector_FFT_Result *classic_result;
+static const Olaf_FP_Matcher *classic_matcher;
 
 static void receive_classic(int count, float qs, float qe, const char *path, uint32_t id,
                             float rs, float re) {
@@ -289,7 +290,7 @@ static void receive_classic(int count, float qs, float qe, const char *path, uin
     (void)id;
     (void)re;
     if (classic_result && count > classic_result->count)
-        *classic_result = (struct Olaf_Inspector_FFT_Result){count,rs-qs,qs,qe};
+        *classic_result = (struct Olaf_Inspector_FFT_Result){count,rs-qs,qs,qe,classic_matcher->reported_first_hop};
 }
 
 static int match_classic(Olaf_Config *c, Olaf_DB *db, const struct Olaf_Inspector_Record *query, size_t n) {
@@ -299,15 +300,15 @@ static int match_classic(Olaf_Config *c, Olaf_DB *db, const struct Olaf_Inspecto
         olaf_fp_matcher_match_single_fingerprint(matcher,query[i].frame,record_key(query[i]));
     struct Olaf_Inspector_FFT_Result result = {0};
     classic_result = &result;
+    classic_matcher = matcher;
     olaf_fp_matcher_print_results(matcher);
     classic_result = NULL;
+    classic_matcher = NULL;
     olaf_fp_matcher_destroy(matcher);
     if (!result.count) return 0;
     olaf_inspect_result(result.offset,1,1,result.start,result.stop,(uint32_t)result.count,result.count,0);
-    /* Recover only the votes in the same winning offset cell, with the
+    /* Recover only the votes in the winning four-hop window, with the
      * lookup and occurrence limit used by the classic matcher. */
-    const double seconds_per_hop = (double)c->audioStepSize/c->audioSampleRate;
-    int64_t cell = -llround(result.offset/seconds_per_hop) >> 2;
     for (size_t i = 0; i < n; ++i) {
         uint64_t key = record_key(query[i]);
         uint64_t range = (uint64_t)olaf_fp_matcher_radius(c,key);
@@ -315,7 +316,8 @@ static int match_classic(Olaf_Config *c, Olaf_DB *db, const struct Olaf_Inspecto
         for (size_t j = first; j < db->length && j-first < c->maxDBCollisions; ++j) {
             struct Olaf_Inspector_Record r = db->records[j];
             if (record_key(r) > key+range) break;
-            if ((((int64_t)query[i].frame-r.frame) >> 2) == cell)
+            int64_t hop = (int64_t)query[i].frame-r.frame-result.first_hop;
+            if (hop >= 0 && hop < 4)
                 olaf_inspect_evidence(query[i].id,r.id);
         }
     }
