@@ -13,7 +13,7 @@
  * Olaf_FP_Matcher opaque; callback setup adds no exported API symbol. */
 struct Olaf_FP_Matcher{
 
-	struct Olaf_FP_Match_Result ** match_results;
+	struct Olaf_FP_Match_Row * match_rows; /**< Ranked candidates for one report, at most maxResults */
 	int max_age;
 	int print_interval;
 	HashTable *result_hash_table; /**< Hash table mapping match_id/time-diff combinations to match structs */
@@ -29,6 +29,8 @@ struct Olaf_FP_Matcher{
 	const char * header; /**< Optional header string for result output */
 
 	int last_print_at; /**< Audio block index of the last printed result */
+
+	int reported_first_hop; /**< Lowest query minus reference hop of the current result, valid during its callback */
 };
 
 /* Equal quantized frequency gaps produce crowded FFT triplet ranges.

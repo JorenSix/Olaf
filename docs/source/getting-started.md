@@ -51,7 +51,7 @@ It names the recording `track` and selects four columns from the first match.
 
 ```text
 match_count, path, reference_start, reference_stop
-209, track, 34.624, 53.368
+352, track, 34.624, 53.408
 ```
 
 The index persists under `~/.olaf/db` by default. Try `olaf store music/` with your

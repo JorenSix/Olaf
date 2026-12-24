@@ -24,6 +24,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <inttypes.h>
+#include <string.h>
 
 #include "hash-table.h"
 #include "olaf_fp_matcher.h"
@@ -36,8 +37,6 @@
  * @brief Represents a single fingerprint match result between a query and a reference.
  */
 struct Olaf_FP_Match_Result{
-	int referenceFingerprintT1; /**< The time of the matched reference fingerprint t1 */
-
 	int queryFingerprintT1; /**< The time of the query fingerprint t1 */
 
 	int firstReferenceFingerprintT1; /**< The first found match in the reference for this time difference */
@@ -46,10 +45,22 @@ struct Olaf_FP_Match_Result{
 
 	int matchCount; /**< The number of occurrences with this exact time difference */
 
-	// The low 32 bits of result_hash_table_key already hold the recording ID.
-	uint32_t frame_runs; /**< Consecutive runs of query anchor timestamps, saturated at five. */
+	// The key holds the recording ID and the offset cell. Together with the
+	// last hop it also gives the last reference time.
+	uint16_t hopVotes[3]; /**< Saturating votes for the first three hops of the cell. */
+	uint8_t lastHop; /**< Hop within the cell of the last vote. */
+	uint8_t frame_runs; /**< Consecutive runs of query anchor timestamps, saturated at five. */
 
 	uint64_t result_hash_table_key; /**< The key used in the hash table */
+};
+
+/** One candidate alignment in a report: a cell and an optional joined neighbor. */
+struct Olaf_FP_Match_Row{
+	const struct Olaf_FP_Match_Result *match; /**< The cell with most votes */
+	const struct Olaf_FP_Match_Result *partner; /**< Joined adjacent cell or NULL */
+	int matchCount; /**< Votes supporting this alignment */
+	int offset; /**< Query minus reference time in hops */
+	int first_hop; /**< Lowest offset in the four-hop window that supplied the votes */
 };
 
 static inline int max ( int a, int b ) { return a > b ? a : b; }
@@ -114,8 +125,8 @@ Olaf_FP_Matcher * olaf_fp_matcher_new(Olaf_Config * config,Olaf_DB* db,Olaf_FP_M
 	fp_matcher->result_callback = callback;
 	fp_matcher->header = NULL;
 
-	fp_matcher->match_results = (struct Olaf_FP_Match_Result **) calloc(config->maxResults, sizeof(struct Olaf_FP_Match_Result *));
-	if(!fp_matcher->db_results || !fp_matcher->result_hash_table || !fp_matcher->match_results){
+	fp_matcher->match_rows = (struct Olaf_FP_Match_Row *) calloc(config->maxResults, sizeof(struct Olaf_FP_Match_Row));
+	if(!fp_matcher->db_results || !fp_matcher->result_hash_table || !fp_matcher->match_rows){
 		olaf_fp_matcher_destroy(fp_matcher);
 		errno = ENOMEM;
 		return NULL;
@@ -161,7 +172,8 @@ void olaf_fp_matcher_remove_old_matches(Olaf_FP_Matcher * fp_matcher, int curren
 static void tally_result(Olaf_FP_Matcher *fp_matcher, int queryFingerprintT1,
                          int referenceFingerprintT1, uint32_t matchIdentifier, bool allow_new){
 	
-	int timeDiff = (queryFingerprintT1 - referenceFingerprintT1) >> 2;
+	const int offset = queryFingerprintT1 - referenceFingerprintT1;
+	int timeDiff = offset >> 2;
 
 	//The time difference is expected to remain equal for a real match
 	//The time difference to a certain match should remain equal
@@ -177,7 +189,6 @@ static void tally_result(Olaf_FP_Matcher *fp_matcher, int queryFingerprintT1,
 		// run for coverage. Keep the original vote count for ranking.
 		if(match->frame_runs < 5 && match->queryFingerprintT1 != queryFingerprintT1)
 			++match->frame_runs;
-		match->referenceFingerprintT1 = referenceFingerprintT1;
 		match->queryFingerprintT1 = queryFingerprintT1;
 		match->matchCount = match->matchCount + 1;
 		match->firstReferenceFingerprintT1 = min(referenceFingerprintT1,match->firstReferenceFingerprintT1);
@@ -187,18 +198,22 @@ static void tally_result(Olaf_FP_Matcher *fp_matcher, int queryFingerprintT1,
 
 		match = (struct Olaf_FP_Match_Result *) malloc(sizeof(struct Olaf_FP_Match_Result));
 
-		match->referenceFingerprintT1 = referenceFingerprintT1;
 		match->firstReferenceFingerprintT1 = referenceFingerprintT1;
 		match->lastReferenceFingerprintT1 = referenceFingerprintT1;
 		match->queryFingerprintT1 = queryFingerprintT1;
 		match->matchCount = 1;
 		match->frame_runs = 1;
+		memset(match->hopVotes, 0, sizeof(match->hopVotes));
 		match->result_hash_table_key = result_hash_table_key;
 	
 		//printf("INSERT  %llu hash table size: %d \n",result_hash_table_key,hash_table_num_entries(fp_matcher->result_hash_table));
 
 		hash_table_insert(fp_matcher->result_hash_table, &match->result_hash_table_key, match);
 	}
+	if(match == NULL) return;
+	match->lastHop = offset & 3;
+	if(match->lastHop < 3 && match->hopVotes[match->lastHop] < UINT16_MAX)
+		++match->hopVotes[match->lastHop];
 }
 
 //Match a single fingerprint with the database
@@ -279,86 +294,156 @@ void olaf_fp_matcher_match(Olaf_FP_Matcher * fp_matcher, Olaf_Fingerprints *  fi
 //Highest count first!
 /** @cond INTERNAL */
 int olaf_fp_sort_results_by_match_count(const void * a, const void * b) {
-	struct Olaf_FP_Match_Result * aResult = *(struct Olaf_FP_Match_Result**)a;
-	struct Olaf_FP_Match_Result * bResult = *(struct Olaf_FP_Match_Result**)b;
+	const struct Olaf_FP_Match_Row * aResult = (const struct Olaf_FP_Match_Row*)a;
+	const struct Olaf_FP_Match_Row * bResult = (const struct Olaf_FP_Match_Row*)b;
 
 	//first sort by match count from high to Low
 	int diff = (bResult->matchCount - aResult->matchCount);
 
-	return diff;
+	//on a tie prefer votes that did not need joining
+	return diff != 0 ? diff : (aResult->partner != NULL) - (bResult->partner != NULL);
 }
 /** @endcond */
+
+// Offset cells span four hops at fixed positions. An alignment near a cell
+// boundary can lose up to half its votes to the adjacent cell.
+enum { OLAF_CELL_HOPS = 4 };
+
+static int cell_offset(const struct Olaf_FP_Match_Result *match){
+	return (int)(int32_t)(match->result_hash_table_key >> 32) * OLAF_CELL_HOPS;
+}
+
+static int hop_votes(const struct Olaf_FP_Match_Result *match, int hop){
+	if(hop < 3) return match->hopVotes[hop];
+	return match->matchCount - match->hopVotes[0] - match->hopVotes[1] - match->hopVotes[2];
+}
+
+// Strengthen an accepted cell with votes from one neighbor. The caller only
+// passes cells that meet every threshold alone, so joining never admits a
+// recording. The best four-hop window across the boundary replaces both
+// cells, which keeps the accepted timing deviation of a single cell.
+static void join_neighbor(Olaf_FP_Matcher *fp_matcher, struct Olaf_FP_Match_Row *row, int direction){
+	const struct Olaf_FP_Match_Result *match = row->match;
+	uint64_t key = direction > 0 ? match->result_hash_table_key + (UINT64_C(1) << 32)
+	                             : match->result_hash_table_key - (UINT64_C(1) << 32);
+	const struct Olaf_FP_Match_Result *other = (const struct Olaf_FP_Match_Result *) hash_table_lookup(fp_matcher->result_hash_table,&key);
+	if(other == NULL) return;
+	// The strongest cell reports the pair. Prefer the lower offset on a tie.
+	if(other->matchCount > match->matchCount || (other->matchCount == match->matchCount && direction < 0)) return;
+	// Hop counts are only exact while they cannot have saturated.
+	if(match->matchCount > UINT16_MAX) return;
+
+	// Both cells have to follow the same passage of the reference.
+	const int gap = max(match->firstReferenceFingerprintT1,other->firstReferenceFingerprintT1)
+	              - min(match->lastReferenceFingerprintT1,other->lastReferenceFingerprintT1);
+	if(gap > olaf_config_duration_blocks(1,fp_matcher->config)) return;
+
+	const struct Olaf_FP_Match_Result *low = direction > 0 ? match : other;
+	const struct Olaf_FP_Match_Result *high = direction > 0 ? other : match;
+	// Tempo changes move later votes. Take the offset from the earlier cell.
+	const bool low_first = low->firstReferenceFingerprintT1 <= high->firstReferenceFingerprintT1;
+	for(int start = 1 ; start < OLAF_CELL_HOPS ; start++){
+		int votes = 0, peak = 0, peak_hop = start;
+		for(int hop = start ; hop < start + OLAF_CELL_HOPS ; hop++){
+			const bool in_low = hop < OLAF_CELL_HOPS;
+			const int n = in_low ? hop_votes(low,hop) : hop_votes(high,hop - OLAF_CELL_HOPS);
+			votes += n;
+			if(n > peak && in_low == low_first){
+				peak = n;
+				peak_hop = hop;
+			}
+		}
+		// Without votes in the earlier cell this window adds no neighbor.
+		if(votes > row->matchCount && peak > 0){
+			row->partner = other;
+			row->matchCount = votes;
+			row->offset = cell_offset(low) + peak_hop;
+			row->first_hop = cell_offset(low) + start;
+		}
+	}
+}
 
 void olaf_fp_matcher_callback_print_result(int matchCount, float queryStart, float queryStop, const char* path, uint32_t matchIdentifier, float referenceStart, float referenceStop) {
     printf("%d, %.2f, %.2f, %s, %u, %.2f, %.2f\n", matchCount, queryStart, queryStop, path, matchIdentifier, referenceStart, referenceStop);
 }
 
 
-//Print the final results: sort the m_results array and print
+//Print the final results: sort the candidate rows and print
 void olaf_fp_matcher_print_results(Olaf_FP_Matcher * fp_matcher){
 	const Olaf_Config *config = fp_matcher->config;
-	const int required_runs = config->numberOfEPsPerFP == 3 ? min(3, config->minMatchCount) : config->minPairFrameRuns;
-	size_t match_results_index = 0;
-	size_t match_results_max = fp_matcher->config->maxResults;
-	struct Olaf_FP_Match_Result ** match_results = fp_matcher->match_results;
+	const bool triplets = config->numberOfEPsPerFP == 3;
+	const int required_runs = triplets ? min(3, config->minMatchCount) : config->minPairFrameRuns;
+	size_t row_count = 0;
+	const size_t row_max = config->maxResults;
+	struct Olaf_FP_Match_Row * rows = fp_matcher->match_rows;
+	const float secondsPerBlock = ((float) config->audioStepSize) / ((float) config->audioSampleRate);
 
 	HashTableIterator iterator;
 	HashTablePair pair;
 	hash_table_iterate(fp_matcher->result_hash_table, &iterator);
 	while (hash_table_iter_has_more(&iterator)) {
 		pair = hash_table_iter_next(&iterator);
-		struct Olaf_FP_Match_Result * match = (struct Olaf_FP_Match_Result *) pair.value;
+		const struct Olaf_FP_Match_Result * match = (const struct Olaf_FP_Match_Result *) pair.value;
+		struct Olaf_FP_Match_Row row = {match, NULL, match->matchCount, cell_offset(match) + match->lastHop, cell_offset(match)};
 
-		if(match->frame_runs < (uint32_t)required_runs) continue;
-		if(match->matchCount >= config->minMatchCount){
+		if(match->frame_runs < required_runs || match->matchCount < config->minMatchCount) continue;
+		const float span = (match->lastReferenceFingerprintT1 - match->firstReferenceFingerprintT1) * secondsPerBlock;
+		if(triplets && span >= config->minMatchTimeDiff){
+			join_neighbor(fp_matcher,&row,1);
+			join_neighbor(fp_matcher,&row,-1);
+		}
 
-			if(match_results_max == match_results_index){
-				qsort(match_results, match_results_index, sizeof(struct Olaf_FP_Match_Result *), olaf_fp_sort_results_by_match_count);
-		
-				//replace the match with the lowes count with the current if it has a higher count
-				int current_least = match_results[match_results_index-1]->matchCount;
+		if(row_max == row_count){
+			qsort(rows, row_count, sizeof(*rows), olaf_fp_sort_results_by_match_count);
 
-			
-				if(match->matchCount > current_least){
-					match_results[match_results_index-1] = match;
-				}
-			}else{
-				match_results[match_results_index] = match;
-				match_results_index++;
-			}
+			//replace the row with the lowest count if the current one has a higher count
+			if(row.matchCount > rows[row_count-1].matchCount) rows[row_count-1] = row;
+		}else{
+			rows[row_count++] = row;
 		}
 	}
 
-	if(match_results_index > 0){
-
-		qsort(match_results, match_results_index, sizeof(struct Olaf_FP_Match_Result *), olaf_fp_sort_results_by_match_count);
-	}
+	if(row_count > 0) qsort(rows, row_count, sizeof(*rows), olaf_fp_sort_results_by_match_count);
 
 	//print the result from high to low
-	for(size_t i = 0 ; i < match_results_index ; i++){
-		struct Olaf_FP_Match_Result * match = match_results[i];
-		float secondsPerBlock = ((float) fp_matcher->config->audioStepSize) / ((float) fp_matcher->config->audioSampleRate);
-		float timeDelta = secondsPerBlock * (match->queryFingerprintT1 - match->referenceFingerprintT1);
-		
-		float referenceStart =  match->firstReferenceFingerprintT1 * secondsPerBlock;
-		float referenceStop =  match->lastReferenceFingerprintT1 * secondsPerBlock;
+	for(size_t i = 0 ; i < row_count ; i++){
+		const struct Olaf_FP_Match_Row *row = &rows[i];
+		const struct Olaf_FP_Match_Result *match = row->match, *partner = row->partner;
 
-		if((referenceStop - referenceStart) >=  fp_matcher->config->minMatchTimeDiff ){
+		// A stronger row already reported the votes in this cell.
+		bool reported = false;
+		for(size_t k = 0 ; triplets && k < i && !reported ; k++) reported = rows[k].partner == match;
+		if(reported) {
+			rows[i].partner = NULL;
+			continue;
+		}
 
-			float queryStart =  match->firstReferenceFingerprintT1 * secondsPerBlock + timeDelta;
-			float queryStop =  match->lastReferenceFingerprintT1 * secondsPerBlock  + timeDelta;
-			
+		int first = match->firstReferenceFingerprintT1, last = match->lastReferenceFingerprintT1;
+		if(partner != NULL){
+			first = min(first,partner->firstReferenceFingerprintT1);
+			last = max(last,partner->lastReferenceFingerprintT1);
+		}
+		float timeDelta = secondsPerBlock * row->offset;
+		float referenceStart = first * secondsPerBlock;
+		float referenceStop = last * secondsPerBlock;
+
+		if((referenceStop - referenceStart) >= config->minMatchTimeDiff){
+
+			float queryStart = first * secondsPerBlock + timeDelta;
+			float queryStop = last * secondsPerBlock + timeDelta;
+
 			uint32_t matchIdentifier = (uint32_t)match->result_hash_table_key;
 
 			Olaf_Resource_Metadata meta_data;
 			olaf_db_find_meta_data(fp_matcher->db,&matchIdentifier,&meta_data);
 
-			fp_matcher->result_callback(match->matchCount,queryStart,queryStop,meta_data.path,matchIdentifier,referenceStart,referenceStop);
+			fp_matcher->reported_first_hop = row->first_hop;
+			fp_matcher->result_callback(row->matchCount,queryStart,queryStop,meta_data.path,matchIdentifier,referenceStart,referenceStop);
 		}
 	}
 
 	//report empty results if not results are found
-	if(match_results_index == 0 ){
+	if(row_count == 0 ){
 		//printf("%d, %.2f, %.2f, %s, %u, %.2f, %.2f\n",0,0.0,0.0,"",0,0.0,0.0);
 		fp_matcher->result_callback(0,0,0,"",0,0,0);
 	}
@@ -367,7 +452,7 @@ void olaf_fp_matcher_print_results(Olaf_FP_Matcher * fp_matcher){
 
 void olaf_fp_matcher_destroy(Olaf_FP_Matcher * fp_matcher){
 	if(fp_matcher == NULL) return;
-	free(fp_matcher->match_results);
+	free(fp_matcher->match_rows);
 	if(fp_matcher->result_hash_table) hash_table_free(fp_matcher->result_hash_table);
 	free(fp_matcher->db_results);
 	free(fp_matcher);

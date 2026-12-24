@@ -10,6 +10,34 @@ gaps are below 32 bins. The optional argument after `--pressure` sets
 the collision limit. Omitting it preserves the historical 2,000 cap for
 earlier experiments.
 
+## Votes split over two offset cells
+
+The matcher groups offsets in cells of four hops. An alignment near a cell
+boundary splits its votes. Compare rules for joining adjacent cells with
+`"$work/replay" 2 4 0 0 126 124 33 128 11 --join 2500` in a prepared cohort.
+Each output line has the rule, query, expected recording, expected offset in
+samples, winner, winning offset in hops, votes and whether the winner is joined.
+
+Localized queries out of 800 and false positives out of 200 held-out queries,
+for three independent selections from a private library. Seeds 42 and 43 were
+used to choose the rule. Seed 44 was only evaluated afterwards. The last two
+columns add 9,000 FMA clips of 30 seconds to the seed 44 index.
+
+| Rule | Seed 42 | FP | Seed 43 | FP | Seed 44 + FMA | FP |
+|---|---:|---:|---:|---:|---:|---:|
+| control, separate cells | 696 | 0 | 708 | 0 | 703 | 5 |
+| whole, add the complete neighbor | 721 | 1 | 727 | 1 | 714 | 13 |
+| window+0, best four hops | 714 | 1 | 718 | 1 | 709 | 9 |
+| window+1, one extra vote | 710 | 0 | 717 | 1 | 709 | 5 |
+| strengthen, the production rule | 704 | 0 | 715 | 0 | 707 | 5 |
+
+The production rule only strengthens a cell that passes every threshold alone.
+It cannot admit a recording that separate cells reject. The production CLI
+localized 704, 716 and 711 queries for the three seeds, against 696, 708 and
+706 before, without false positives. Nearly all gains are speed and tempo
+changes. The offset comes from the earlier cell because such changes move
+later votes. Recording recall does not change.
+
 ## Same-bin power and adaptive lookup
 
 The [1,000 and 5,000 recording results](same_bin.json) use the seed-42

@@ -269,6 +269,95 @@ U compact(const vector<Entry> &index, string path) {
   return size;
 }
 
+// Offset cells span four hops, so one alignment can straddle two of them.
+// Compare rules for joining the halves. Each cell keeps votes per exact hop.
+struct Cell {
+  int count = 0, last = -1, runs = 0, first = 1 << 30, latest = -1, delta = 0;
+  int hop[4] = {};
+  vector<int> frames; // Diagnostic: exact distinct query anchors.
+};
+struct Join {
+  const char *name;
+  bool whole;     // Add the complete neighbour, an eight-hop tolerance.
+  int extra, gap; // Additional votes and largest reference gap in hops.
+  bool exact;     // Count distinct anchors over both halves.
+};
+const int never = 1 << 20; // Only strengthen a cell that passes by itself.
+const Join joins[] = {
+    {"control", false, -1, 0, false},   {"whole", true, 0, 1 << 30, true},
+    {"window+0", false, 0, 125, false}, {"window+1", false, 1, 125, false},
+    {"window+2", false, 2, 125, false}, {"window+4", false, 4, 125, false},
+    {"window+6", false, 6, 125, false}, {"strengthen", false, never, 125, false},
+};
+// The four-hop window with most votes that crosses the boundary between a
+// cell and the next one. Its tolerance equals that of a single cell. Report
+// the strongest hop of the earlier half: tempo changes move later offsets.
+int straddle(const Cell &a, const Cell &b, int &mode) {
+  int best = 0;
+  const bool early = a.first <= b.first;
+  for (int s = 1; s < 4; s++) {
+    int n = 0, peak = 0, at = 0;
+    for (int i = 0; i < 4; i++) {
+      int h = s + i, v = h < 4 ? a.hop[h] : b.hop[h - 4];
+      n += v;
+      if (v > peak && (h < 4) == early) {
+        peak = v;
+        at = h;
+      }
+    }
+    if (n > best) {
+      best = n;
+      mode = at;
+    }
+  }
+  return best;
+}
+void join(const unordered_map<U, Cell> &cells, const string &label) {
+  const int minimum = 6;
+  for (auto &rule : joins) {
+    int top = 0, winner = 0, delta = 0, joined = 0;
+    auto offer = [&](int count, int id, int d, int j) {
+      // Prefer votes that did not need joining on a tie.
+      if (count > top || (count == top && joined && !j)) {
+        top = count;
+        winner = id;
+        delta = d;
+        joined = j;
+      }
+    };
+    for (auto &[code, a] : cells) {
+      if (a.count >= minimum && a.runs >= 3)
+        offer(a.count, uint32_t(code), a.delta, 0);
+      if (rule.extra < 0)
+        continue;
+      auto next = cells.find(code + (U(1) << 32));
+      if (next == cells.end())
+        continue;
+      auto &b = next->second;
+      if (max(a.first, b.first) - min(a.latest, b.latest) > rule.gap)
+        continue;
+      int mode = 0, runs = max(a.runs, b.runs);
+      int count = straddle(a, b, mode);
+      if (rule.whole)
+        count = a.count + b.count;
+      if (rule.exact) {
+        vector<int> all;
+        set_union(a.frames.begin(), a.frames.end(), b.frames.begin(),
+                  b.frames.end(), back_inserter(all));
+        runs = all.size();
+      }
+      if (count <= max(a.count, b.count) || runs < 3)
+        continue;
+      bool passes = (a.count >= minimum && a.runs >= 3) ||
+                    (b.count >= minimum && b.runs >= 3);
+      if (count >= minimum + (passes ? 0 : rule.extra))
+        offer(count, uint32_t(code), -(int(int32_t(code >> 32)) * 4 + mode), 1);
+    }
+    cout << rule.name << " " << label << " " << winner << " " << delta << " "
+         << top << " " << joined << "\n";
+  }
+}
+
 int main(int argc, char **argv) {
   if (argc < 10)
     return 1;
@@ -292,8 +381,10 @@ int main(int argc, char **argv) {
       index.emplace_back(k, ((t / 512) << 32) | id);
   }
   const bool pressure = argc >= 11 && string(argv[10]) == "--pressure";
+  // Production policy with alternative rules for split offset cells.
+  const bool joining = argc >= 11 && string(argv[10]) == "--join";
   // Keep the historical cap for old screens. Supply the new cap explicitly.
-  const int cap = pressure && argc == 12 ? stoi(argv[11]) : 2000;
+  const int cap = (pressure || joining) && argc == 12 ? stoi(argv[11]) : 2000;
   if (cap < 1)
     return 1;
   const bool coverage = argc >= 11 && string(argv[10]) == "--coverage";
@@ -306,7 +397,7 @@ int main(int argc, char **argv) {
                                            : 0;
   if (bound < -2000 || bound > 2000)
     return 1;
-  const bool persist = argc > 10 && !pressure && !coverage;
+  const bool persist = argc > 10 && !pressure && !coverage && !joining;
   U bytes = persist ? lmdb(index, argv[10]) : 0;
   sort(index.begin(), index.end());
   index.erase(unique(index.begin(), index.end()), index.end());
@@ -345,6 +436,7 @@ int main(int argc, char **argv) {
       int frameVotes = 0, rare = 0, medium = 0, cool = 0;
     };
     unordered_map<U, Vote> votes;
+    unordered_map<U, Cell> cells;
     U unrelated = 0;
     int visits = 0, full = 0;
     // Group repeated batches by (frame, bin) for exact anchor counting.
@@ -402,6 +494,22 @@ int main(int argc, char **argv) {
         visits++;
         int delta = int(it->second >> 32) - int(t);
         U code = (U((-delta) >> 2) << 32) | uint32_t(it->second);
+        if (joining) {
+          if (crowded && cells.find(code) == cells.end())
+            continue;
+          auto &c = cells[code];
+          int ref = int(it->second >> 32);
+          c.count++;
+          c.runs += c.last != t;
+          c.last = t;
+          c.hop[(-delta) & 3]++;
+          c.first = min(c.first, ref);
+          c.latest = max(c.latest, ref);
+          c.delta = delta;
+          if (c.frames.empty() || c.frames.back() != t)
+            c.frames.push_back(t);
+          continue;
+        }
         if (crowded && votes.find(code) == votes.end())
           continue;
         auto &v = votes[code];
@@ -431,6 +539,14 @@ int main(int argc, char **argv) {
         v.count += weight;
         v.delta = delta;
       }
+    }
+    if (joining) {
+      for (auto &[code, c] : cells) {
+        sort(c.frames.begin(), c.frames.end());
+        c.frames.erase(unique(c.frames.begin(), c.frames.end()), c.frames.end());
+      }
+      join(cells, file + " " + to_string(expected) + " " + to_string(offset));
+      continue;
     }
     if (coverage) {
       cout << file << " " << expected << " " << offset << " " << visits << " "
