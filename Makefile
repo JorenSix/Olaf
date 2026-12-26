@@ -57,7 +57,7 @@ compile_core:
 	gcc -c $(INC) src/olaf_max_filter_perceptual_van_herk.c	-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf.c 					-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_file_writer.c 	-W -Wall -std=c11 -pedantic -O2
-	gcc -c $(INC) src/olaf_db.c 				-W -Wall -std=c11 -pedantic -O2
+	gcc -c $(INC) src/olaf_db.c 				-W -Wall -std=gnu11 -pedantic -O2
 	gcc -c $(INC) src/olaf_db_id.c 			-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_db_writer.c 		-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_db_writer_cache.c -W -Wall -std=c11 -D_POSIX_C_SOURCE=200809L -pedantic -O2
@@ -87,7 +87,7 @@ lib:
 	gcc -c $(INC) src/olaf_max_filter_perceptual_van_herk.c	-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf.c 					-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_file_writer.c 	-W -Wall -fPIC -std=c11 -pedantic -O2
-	gcc -c $(INC) src/olaf_db.c 				-W -Wall -fPIC -std=c11 -pedantic -O2
+	gcc -c $(INC) src/olaf_db.c 				-W -Wall -fPIC -std=gnu11 -pedantic -O2
 	gcc -c $(INC) src/olaf_db_id.c 			-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_db_writer.c 		-W -Wall -fPIC -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_db_writer_cache.c -W -Wall -fPIC -std=c11 -D_POSIX_C_SOURCE=200809L -pedantic -O2
@@ -112,7 +112,7 @@ compile_gprof:
 	gcc -c $(INC) src/olaf_max_filter_perceptual_van_herk.c	-pg -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf.c 					-pg -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_file_writer.c 	-pg -W -Wall -std=c11 -pedantic -O2
-	gcc -c $(INC) src/olaf_db.c 				-pg -W -Wall -std=c11 -pedantic -O2
+	gcc -c $(INC) src/olaf_db.c 				-pg -W -Wall -std=gnu11 -pedantic -O2
 	gcc -c $(INC) src/olaf_db_id.c 			-pg -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_db_writer.c 		-pg -W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/olaf_fp_db_writer_cache.c -pg -W -Wall -std=c11 -D_POSIX_C_SOURCE=200809L -pedantic -O2
@@ -171,7 +171,7 @@ test:
 	gcc -c $(INC) support/test/olaf_tests.c	-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/vendored/lmdb/midl.c 					-W -Wall -std=c11 -pedantic -O2
 	gcc -c $(INC) src/vendored/lmdb/mdb.c 					-W -Wall -std=c11 -pedantic -O2
-	gcc -c $(INC) src/olaf_db.c 			-W -Wall -std=c11 -pedantic -O2
+	gcc -c $(INC) src/olaf_db.c 			-W -Wall -std=gnu11 -pedantic -O2
 	mkdir -p bin
 	gcc -o bin/olaf_tests $(TEST_OBJECTS)		-lc -lm -ffast-math
 	mkdir -p support/test/olaf_test_db
