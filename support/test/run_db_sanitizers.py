@@ -28,8 +28,8 @@ def main():
         run(flags + ["-DOLAF_DB_TESTING", "support/test/olaf_db_concurrency_tests.c", "src/olaf_db.c",
                      "src/vendored/lmdb/mdb.c", "src/vendored/lmdb/midl.c", "-o", str(helper)], cwd=ROOT)
         run([str(writer)])
-        a, b, separate, missing = [tmp / name for name in ("a", "b", "separate", "missing")]
-        for path in (a, b, separate, missing):
+        a, b, separate, missing, departing = [tmp / name for name in ("a", "b", "separate", "missing", "departing")]
+        for path in (a, b, separate, missing, departing):
             path.mkdir()
         alias = tmp / "alias"
         alias.symlink_to(a, target_is_directory=True)
@@ -37,6 +37,7 @@ def main():
         result = subprocess.run([str(helper), "missing", str(missing)], timeout=60, capture_output=True)
         assert result.returncode == 214, result.stderr.decode(errors="replace")
         assert not (missing / "data.mdb").exists()
+        run([str(helper), "departing", str(departing)])
         run([str(helper), "seed", str(separate)])
         child = subprocess.Popen([str(helper), "reader", str(separate)], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         try:

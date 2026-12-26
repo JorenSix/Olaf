@@ -68,6 +68,16 @@ test "cross-process writer preserves reader snapshot" {
     try std.testing.expect(term == .exited and term.exited == 0);
 }
 
+test "open waits for a process that closes the database last" {
+    if (builtin.os.tag == .windows) return error.SkipZigTest;
+    const io = std.testing.io;
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    var buf: [std.fs.max_path_bytes]u8 = undefined;
+    const n = try tmp.dir.realPath(io, &buf);
+    try run(&.{ helper, "departing", buf[0..n] }, 0);
+}
+
 test "readonly open does not create a missing database" {
     const io = std.testing.io;
     var tmp = std.testing.tmpDir(.{});

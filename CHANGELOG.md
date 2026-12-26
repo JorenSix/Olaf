@@ -4,6 +4,10 @@ All notable changes to Olaf. The release notes on GitHub are taken from the sect
 
 ## [Unreleased]
 
+### Reliability
+
+- On macOS, starting an `olaf` command while another one finished using the same database could fail with "No such file or directory". Opening now retries.
+
 ### Matching
 
 - The default `olaf` preset combines votes that one alignment splits over two adjacent offset cells. Matches gain votes, appear as one row instead of two and are located more reliably after small speed or tempo changes. Only a match that already passes every threshold can gain votes, so no additional recordings are reported. **Existing indexes and caches remain compatible.**

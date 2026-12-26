@@ -8,6 +8,8 @@
 #ifdef _WIN32
 #include <windows.h>
 #else
+#include <fcntl.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #endif
 #include "olaf_db.h"
@@ -134,6 +136,39 @@ static void concurrent(const char *path,int mode){
 	pthread_mutex_destroy(&g.mutex);
 }
 
+#ifndef _WIN32
+//Open while another process is closing the database as its last user. On macOS
+//that process has removed the named semaphores but still holds the lock file.
+static void departing(const char *path){
+	seed(path);
+	char lock[4096];
+	snprintf(lock,sizeof(lock),"%s/lock.mdb",path);
+	for(int writer = 0; writer < 2; writer++){
+		int ready[2];
+		assert(pipe(ready) == 0);
+		pid_t pid = fork();
+		assert(pid >= 0);
+		if(pid == 0){
+			struct flock region = {.l_type = F_WRLCK, .l_whence = SEEK_SET, .l_start = 0, .l_len = 1};
+			int fd = open(lock,O_RDWR);
+			if(fd < 0 || fcntl(fd,F_SETLK,&region) != 0) _exit(1);
+			if(write(ready[1],"L",1) != 1) _exit(1);
+			usleep(200000);
+			_exit(0);
+		}
+		close(ready[1]);
+		char byte = 0;
+		assert(read(ready[0],&byte,1) == 1 && byte == 'L');
+		close(ready[0]);
+		Olaf_DB *db = olaf_db_new(path,!writer);
+		check(db,1,true);
+		olaf_db_destroy(db);
+		int status = 0;
+		assert(waitpid(pid,&status,0) == pid && WIFEXITED(status) && WEXITSTATUS(status) == 0);
+	}
+}
+#endif
+
 static void all(const char *path,const char *other,const char *alias){
 	seed(path);
 	seed(other);
@@ -179,6 +214,10 @@ int main(int argc,char **argv){
 		all(path,argv[3],argv[4]);
 	}else if(strcmp(mode,"seed") == 0){
 		seed(path);
+#ifndef _WIN32
+	}else if(strcmp(mode,"departing") == 0){
+		departing(path);
+#endif
 	}else if(strcmp(mode,"missing") == 0){
 		olaf_db_destroy(olaf_db_new(path,true));
 		abort(); //must fail rather than create data.mdb
