@@ -7,6 +7,7 @@ All notable changes to Olaf. The release notes on GitHub are taken from the sect
 ### Reliability
 
 - On macOS, starting an `olaf` command while another one finished using the same database could fail with "No such file or directory". Opening now retries.
+- The Makefile targets compile with GCC 14 on Linux again.
 
 ### Matching
 
