@@ -38,6 +38,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #else
+#include <poll.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
@@ -173,6 +174,16 @@ static int olaf_db_directory(const char *folder,struct Olaf_DB_Identity *identit
 #endif
 }
 
+static int olaf_db_environment_open(struct Olaf_DB_Environment *shared){
+	int status = mdb_env_create(&shared->env);
+	if(status) return status;
+	if((status = mdb_env_set_maxreaders(shared->env,1024))) return status;
+	size_t mapsize = (size_t)(1024*1024) * (size_t)(1024*1024);
+	if((status = mdb_env_set_mapsize(shared->env,mapsize))) return status;
+	if((status = mdb_env_set_maxdbs(shared->env,3))) return status;
+	return mdb_env_open(shared->env,shared->path,MDB_NOTLS,0664);
+}
+
 static int olaf_db_environment_init(struct Olaf_DB_Environment *shared,bool readonly){
 	//A readonly request must not create a missing database. The shared env is
 	//write-capable, but each reader uses a strictly readonly transaction. The
@@ -194,13 +205,21 @@ static int olaf_db_environment_init(struct Olaf_DB_Environment *shared,bool read
 		if(status) return status;
 	}
 
-	int status = mdb_env_create(&shared->env);
+	int status = olaf_db_environment_open(shared);
+#ifndef _WIN32
+	//On macOS LMDB keeps its locks in named semaphores, removed by the last
+	//process that closes the database. A process opening it at that moment
+	//waits for the lock file, then finds no semaphores (ENOENT). The folder
+	//exists, so close and try again: a sole user creates them. Bounded to
+	//about a second for a folder that disappears in the meantime.
+	for(int attempt = 0; status == ENOENT && attempt < 1000; attempt++){
+		mdb_env_close(shared->env);
+		shared->env = NULL;
+		poll(NULL,0,1); //one millisecond
+		status = olaf_db_environment_open(shared);
+	}
+#endif
 	if(status) return status;
-	if((status = mdb_env_set_maxreaders(shared->env,1024))) return status;
-	size_t mapsize = (size_t)(1024*1024) * (size_t)(1024*1024);
-	if((status = mdb_env_set_mapsize(shared->env,mapsize))) return status;
-	if((status = mdb_env_set_maxdbs(shared->env,3))) return status;
-	if((status = mdb_env_open(shared->env,shared->path,MDB_NOTLS,0664))) return status;
 
 	pthread_mutex_lock(&olaf_db_dbi_lock);
 	MDB_txn *txn = NULL;
