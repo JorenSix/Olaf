@@ -2,12 +2,16 @@
 
 All notable changes to Olaf. The release notes on GitHub are taken from the section of the released version.
 
-## [Unreleased]
+## [4.2.0] - 2026-12-28
 
 ### New preset: Sven
 
-- `sven` recognizes excerpts that are noisy or have another tempo, pitch or speed, also in a large collection. A small neural network, included in the program, turns audio into compact codes. [What to expect from Sven](https://jorensix.github.io/Olaf/html/olaf-v4.html#use-sven)
-- It needs its own index. The other presets and their indexes do not change.
+- The new `sven` preset recognizes excerpts that are noisy or have another tempo, pitch or speed, also in a large collection. A small neural network, included in the program, turns audio into compact codes. [What to expect from Sven](https://jorensix.github.io/Olaf/html/olaf-v4.html#use-sven) · [How it differs from the other presets](https://jorensix.github.io/Olaf/html/introduction.html#three-ways-to-recognize-a-recording)
+- With 200,000 tracks in the index, it recognized 98-100% of 10-second excerpts with a tempo, pitch or speed change of 1 to 11%. The index took 6.7 GB and a query about 0.8 s on one core of an Apple M3 Pro. Searches take much longer than with `olaf`.
+- Recognizing music through a phone is experimental: about half of the test recordings were found.
+- To try it, set `"preset": "sven"` and use a new `db_folder`. [Configuration example](https://jorensix.github.io/Olaf/html/configuration.html#select-a-preset)
+- `olaf` remains the default. **Existing 4.1.x indexes and fingerprint caches remain compatible.**
+- Downloads are about 12 MB larger because of the trained network.
 
 ### Reliability
 

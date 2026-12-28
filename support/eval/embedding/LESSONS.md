@@ -96,5 +96,5 @@ All changes above leave `olaf` far behind POLARIS on phone recordings (85.8% fir
 Untested differences are its Delaunay grouping, coarser hash steps with neighbor probes
 in all five fields, 64 ms windows, and lower weight for common hashes.
 
-The scripts behind these experiments are no longer in the tree. Find them in commit `6cb139f`,
-and run `bake_off.py --help` for the shared harness.
+The scripts behind these experiments are no longer in the tree. The commits of the pull request
+that added Sven still have them.
