@@ -17,6 +17,44 @@ A different performance of the same composition usually has different fingerprin
 
 With the default preset, a peak at second 2 of a query and second 36 of a reference
 votes for a 34-second offset. If the playback speed changes, the offset drifts.
-The `robust` preset can also estimate changes in time scale and pitch.
 
-[Choose a preset](olaf-v4.md) · [Configure a preset](configuration.md)
+## Three ways to recognize a recording
+
+The main presets answer the same question, but describe the sound differently. That
+decides which changes they can handle and how much work a search takes.
+
+| | `olaf` | `robust` | `sven` |
+| --- | --- | --- | --- |
+| Describes | Exact distances between three peaks | Ratios between three peaks | A second of sound as a whole |
+| Handles changes of speed and pitch | Hardly | Yes | Yes, up to about 11% |
+| Work for a search | Least | More | Most |
+
+**`olaf` compares constellations.** Three nearby peaks and the distances between them form
+one key. An unchanged excerpt gives mostly the same keys, so a search is a fast lookup. When
+the music plays faster or higher, the distances change and most keys no longer match.
+
+**`robust` compares proportions.** It places peaks on a musical frequency scale and stores
+ratios instead of distances. These stay almost the same when the whole piece is stretched or
+moved to another key. A search has to allow small differences, look further and then work out
+which change of tempo and pitch fits best.
+
+![Three connected peaks in two spectrograms. In the faster version the time between the peaks changes, but the ratio stays the same](../explain-peaks.svg)
+
+**`sven` compares impressions.** Sven stands for Small Vector Encoding Network. A small neural
+network listens to one second at a time and turns it into a code of 32 bytes, two for each
+second of a recording. It learned from examples to give a clean recording and a noisy or
+slightly changed copy nearly the same code. No single peak has to survive.
+
+![A window of one second slides over a waveform. A small network turns every position into a code](../explain-sven-window.svg)
+
+A search looks for similar codes instead of equal ones, for 33 pitches between -12% and +12%.
+It then lines up the whole query with the best recordings to find the position and the speed.
+
+![The most similar codes of an excerpt and a recording form a slanted line, which gives the position and the speed](../explain-sven-search.svg)
+
+The drawings are illustrations, not measurements.
+
+Similar is not the same. Because Sven compares how music sounds, it can also match a live
+version or a remix. The peaks of the other presets are stricter about that.
+
+[Choose a preset](olaf-v4.md) · [Configure a preset](configuration.md) · [Ideas and papers behind the implementation](research.md)

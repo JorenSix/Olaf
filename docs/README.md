@@ -7,7 +7,8 @@ Olaf finds a recording and the position of a short excerpt within it.
 
 - [Install Olaf and recognize an excerpt](source/getting-started.md)
 - [Index, search and deduplicate recordings](source/cli.md)
-- [Choose a preset and configure the index](source/configuration.md)
+- [Choose a fingerprinting preset](source/olaf-v4.md)
+- [Configure a preset and the index](source/configuration.md)
 - [Try the browser demos](source/browser.md)
 - [Run a REST server or load balancer](source/rest.md)
 - [Compare recordings and monitor a microphone in the REST browser interface](source/rest.md#browser-interface)
@@ -16,8 +17,8 @@ Olaf finds a recording and the position of a short excerpt within it.
 ## Understand Olaf
 
 - [How acoustic fingerprinting works](source/introduction.md)
-- [Choose a fingerprinting preset](source/olaf-v4.md)
-- [Limitations and further reading](source/research.md)
+- [How `olaf`, `robust` and `sven` differ](source/introduction.md#three-ways-to-recognize-a-recording)
+- [Limitations, ideas and further reading](source/research.md)
 
 ## Develop with Olaf
 

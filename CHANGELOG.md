@@ -4,6 +4,11 @@ All notable changes to Olaf. The release notes on GitHub are taken from the sect
 
 ## [Unreleased]
 
+### New preset: Sven
+
+- `sven` recognizes excerpts that are noisy or have another tempo, pitch or speed, also in a large collection. A small neural network, included in the program, turns audio into compact codes. [What to expect from Sven](https://jorensix.github.io/Olaf/html/olaf-v4.html#use-sven)
+- It needs its own index. The other presets and their indexes do not change.
+
 ### Reliability
 
 - On macOS, starting an `olaf` command while another one finished using the same database could fail with "No such file or directory". Opening now retries.
