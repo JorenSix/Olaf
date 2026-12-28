@@ -6,6 +6,9 @@
 `render` makes the queries: tempo, pitch and speed changes from -11 to 11 percent, and
 lengths from 2 to 20 seconds, clean and damaged by a room, noise and a microphone that
 were not used in training.
+
+The choice of tracks is a JSON object with the lists `indexed` and `withheld`, and `copies`:
+other identifiers of the same recording, which count as correct.
 """
 
 import argparse

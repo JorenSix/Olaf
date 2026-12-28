@@ -11,11 +11,10 @@ needed to train the network, build its model file and measure recognition.
 | [encode.py](encode.py) | Fits the cell centers and encodes many tracks on a GPU |
 | [export.py](export.py) | Writes `targets/cli/olaf_sven.model` |
 | [load_index.py](load_index.py), [sven_load.c](sven_load.c) | Load many encoded tracks into an index at once |
-| [sven_extract.c](sven_extract.c), [sven_tool.c](sven_tool.c) | Compare the C code with Python, and search prepared codes |
-| [final_set.py](final_set.py), [final_queries.py](final_queries.py), [final_run.py](final_run.py) | The final test through the real program |
+| [sven_extract.c](sven_extract.c) | Compares the C code with Python |
+| [final_queries.py](final_queries.py), [final_run.py](final_run.py) | The final test through the real program |
 | [nmfp.py](nmfp.py) | The larger network, [NMFP](https://github.com/raraz15/neural-music-fp) |
-| [bake_off.py](bake_off.py), [scale.py](scale.py), [codes.py](codes.py), [search_c.py](search_c.py) | Earlier comparisons with other methods and storage formats |
-| [prepare.py](prepare.py), [prepare_codes.py](prepare_codes.py), [overlap.py](overlap.py) | Prepare music collections |
+| [prepare_codes.py](prepare_codes.py) | Encodes a music collection with the larger network, as examples to learn from |
 
 The scripts need Python 3.11, PyTorch, NumPy, SciPy and SoundFile. Keep music, codes and
 results outside the repository.

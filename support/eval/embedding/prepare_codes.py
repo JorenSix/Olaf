@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Compute only Sven codes for many recordings on a machine that mounts the music.
+"""Compute NMFP codes for many recordings, as the examples that Sven learns from.
 
-Continues the shuffled order of prepare.py from --start, with the same recording IDs and
-the same 40 kHz decode and resampling. Resumable. Stops when a source cannot be read,
+Takes a list of paths below a music folder in a fixed shuffled order. The place in that
+order is the identifier of a recording. Resumable. Stops when a source cannot be read,
 so a lost mount is not mistaken for unusable audio.
 """
 
@@ -21,7 +21,9 @@ import numpy as np
 from scipy.signal import resample_poly
 
 from nmfp import Nmfp
-from prepare import MINIMUM, SECONDS, SHARD
+
+# Seconds to use of every recording, the shortest recording, and recordings per file.
+SECONDS, MINIMUM, SHARD = 240, 180, 40
 
 
 def decode(ffmpeg, path):

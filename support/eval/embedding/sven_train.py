@@ -221,7 +221,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("audio", type=Path)
     p.add_argument("degradation", type=Path)
-    p.add_argument("rotation", type=Path)
+    p.add_argument("rotation", type=Path, help="spreads information over all dimensions, made when absent")
     p.add_argument("out", type=Path)
     p.add_argument("folders", type=Path, nargs="+")
     p.add_argument("--exclude", type=Path)
@@ -240,6 +240,9 @@ def main():
     train = Tracks(a.audio, a.folders, skip, a.reserve, False)
     held = Tracks(a.audio, a.folders, skip, a.reserve, True)
     print("training tracks", len(train.files), "validation tracks", len(held.files), flush=True)
+    if not a.rotation.exists():
+        torch.manual_seed(1)
+        torch.linalg.qr(torch.randn(128, 128))[0].numpy().astype(np.float32).tofile(a.rotation)
     rotation = torch.tensor(np.fromfile(a.rotation, np.float32).reshape(128, 128), device=d)
     damage, front = Damage(a.degradation, "train", d), Input(d)
     net = sn.SvenNet().to(d)
