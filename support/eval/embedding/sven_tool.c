@@ -11,11 +11,18 @@
 #include "olaf_sven_search.h"
 
 enum { LONGEST = 100000 };
-static int8_t centers[OLAF_SVEN_CENTERS * OLAF_SVEN_DIMENSIONS];
+static int8_t centers[OLAF_SVEN_CELLS * OLAF_SVEN_DIMENSIONS];
 static Olaf_Sven_Search search;
 static Olaf_Sven_Code codes[LONGEST];
 static uint16_t cells[LONGEST];
-static float vectors[OLAF_SVEN_PITCHES * OLAF_SVEN_STEPS][OLAF_SVEN_DIMENSIONS];
+static float vectors[OLAF_SVEN_MAX_PITCHES * OLAF_SVEN_MAX_STEPS][OLAF_SVEN_DIMENSIONS];
+
+static uint32_t steps;
+
+static void prepared(void *ctx, int pitch, int step, float *vector) {
+    (void)ctx;
+    memcpy(vector, vectors[pitch * steps + step], sizeof(vectors[0]));
+}
 
 static double now(void) {
     struct timespec t;
@@ -51,20 +58,21 @@ int main(int argc, char **argv) {
         need(!head[2] || fread(cells, sizeof(*cells), head[1], stdin) == head[1], "cells");
         assign += now() - t;
         t = now();
-        need(olaf_sven_index_store(&index, head[0], "", head[1] / 2.0f, codes, cells, head[1]), "store");
+        const Olaf_Resource_Metadata metadata = {head[1] / 2.0f, 0, ""};
+        need(olaf_sven_index_store(&index, head[0], &metadata, codes, cells, head[1]), "store");
         store += now() - t;
     }
     while (query && fread(head, 2 * sizeof(*head), 1, stdin) == 1) {
         const size_t n = (size_t)head[0] * head[1];
-        need(n <= OLAF_SVEN_PITCHES * OLAF_SVEN_STEPS && fread(vectors, sizeof(*vectors), n, stdin) == n, "query");
+        need(n <= OLAF_SVEN_MAX_PITCHES * OLAF_SVEN_MAX_STEPS && fread(vectors, sizeof(*vectors), n, stdin) == n, "query");
         double t = now();
-        for (size_t i = 0; i < n; ++i)
-            olaf_sven_search_set(&search, (int)(i / head[1]), (int)(i % head[1]), vectors[i]);
-        Olaf_Sven_Match m[25];
-        const size_t count = olaf_sven_search_run(&search, &index, (int)head[0], (int)head[1], m, 25);
+        steps = head[1];
+        size_t count = olaf_sven_search_run(&search, &index, prepared, NULL, (int)head[0], (int)head[1]);
+        const Olaf_Sven_Match *m = search.matches;
+        if (count > 25) count = 25;
         printf("%.2f", (now() - t) * 1000);
         for (size_t i = 0; i < count; ++i)
-            printf(" %u,%.5f,%.5f,%.4f,%.2f,%d", m[i].id, m[i].similarity, m[i].score, m[i].offset, m[i].time_factor, m[i].pitch);
+            printf(" %u,%.5f,%.5f,%.4f,%.2f,%d", m[i].audio_id, m[i].similarity, m[i].score, m[i].offset, m[i].time_factor, m[i].pitch);
         printf("\n");
         fflush(stdout); // The caller waits for answers while sending queries.
         need(count || !olaf_sven_index_error(&index), "search");

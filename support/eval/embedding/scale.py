@@ -24,9 +24,9 @@ STEP = 0.015
 RATIOS = [round(0.94 + 0.01 * i, 2) for i in range(13)]
 
 
-def warps(limit):
-    n = max(0, math.ceil((math.log1p(limit) - STEP / 2) / STEP))
-    return [math.exp(i * STEP) for i in range(-n, n + 1)]
+def warps(limit, step=STEP):
+    n = max(0, math.ceil((math.log1p(limit) - step / 2) / step))
+    return [math.exp(i * step) for i in range(-n, n + 1)]
 
 
 def phone(a):
@@ -48,7 +48,7 @@ def phone(a):
 def queries(a):
     from nmfp import Nmfp
 
-    model, w = Nmfp(a.weights, a.device), warps(a.warp)
+    model, w = Nmfp(a.weights, a.device), warps(a.warp, a.step)
     _, cases = b.load(a.fixture)
     out = {}
     for i, q in enumerate(cases):
@@ -262,6 +262,7 @@ def main():
     s.add_argument("out", type=Path)
     s.add_argument("--weights", required=True)
     s.add_argument("--warp", type=float, default=0.05)
+    s.add_argument("--step", type=float, default=STEP)
     s.add_argument("--device", default="mps")
     s = sub.add_parser("run")
     s.add_argument("system", choices=("olaf", "polaris", "sven"))
