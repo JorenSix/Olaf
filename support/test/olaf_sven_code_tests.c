@@ -48,10 +48,10 @@ static float sketch(const Olaf_Sven_Query *query, const Olaf_Sven_Code *code) {
     uint8_t records[61] = {0};
     int32_t sums[3];
     memcpy(records + 21, code->sign, OLAF_SVEN_SKETCH_BYTES);
-    olaf_sven_sketch_sums(query, records + 1, 20, 3, sums);
+    olaf_sven_compare_sketches(query, records + 1, 20, 3, sums);
     assert(sums[0] == -query->total && sums[2] == -query->total);
     add(sums, sizeof(sums));
-    return sums[1] * olaf_sven_sketch_scale(query);
+    return sums[1] * olaf_sven_query_sketch_scale(query);
 }
 
 /* Compare against a direct sum over the published query values. */
@@ -59,7 +59,7 @@ static void check_centers(const Olaf_Sven_Query *query) {
     static int8_t centers[5 * OLAF_SVEN_DIMENSIONS];
     int32_t sums[5];
     for (size_t i = 0; i < sizeof(centers); ++i) centers[i] = (int8_t)(uniform() * 255 - 127);
-    olaf_sven_center_sums(query, centers, 5, sums);
+    olaf_sven_compare_centers(query, centers, 5, sums);
     for (int i = 0; i < 5; ++i) {
         int32_t sum = 0;
         for (int d = 0; d < OLAF_SVEN_DIMENSIONS; ++d)
@@ -70,7 +70,7 @@ static void check_centers(const Olaf_Sven_Query *query) {
 }
 
 int main(void) {
-    assert(sizeof(Olaf_Sven_Code) == OLAF_SVEN_CODE_BYTES && OLAF_SVEN_CODE_BYTES == 32);
+    assert(sizeof(Olaf_Sven_Code) == 32);
     float a[OLAF_SVEN_DIMENSIONS], b[OLAF_SVEN_DIMENSIONS];
     static Olaf_Sven_Query query;
     Olaf_Sven_Code code;
@@ -90,10 +90,10 @@ int main(void) {
         olaf_sven_query_init(&query, a);
         olaf_sven_code_pack(b, &code);
         check_centers(&query);
-        assert(fabsf(olaf_sven_similarity(&query, &code) - reference(a, &code, 0)) < 5e-3f);
+        assert(fabsf(olaf_sven_compare_code(&query, &code) - reference(a, &code, 0)) < 5e-3f);
         assert(fabsf(sketch(&query, &code) - reference(a, &code, 1)) < 5e-3f);
         olaf_sven_code_pack(a, &code);
-        const float self = olaf_sven_similarity(&query, &code);
+        const float self = olaf_sven_compare_code(&query, &code);
         add(&self, sizeof(self));
         assert(self > sketch(&query, &code));
         if (self < worst) worst = self;
@@ -103,7 +103,7 @@ int main(void) {
 
     memset(a, 0, sizeof(a));
     olaf_sven_query_init(&query, a);
-    assert(olaf_sven_similarity(&query, &code) == 0);
+    assert(olaf_sven_compare_code(&query, &code) == 0);
     printf("olaf_sven_code: average self-similarity %.3f, lowest %.3f, digest %08x\n",
            total / 2000, worst, (unsigned)digest);
     return 0;
