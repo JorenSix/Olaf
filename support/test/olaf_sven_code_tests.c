@@ -54,6 +54,21 @@ static float sketch(const Olaf_Sven_Query *query, const Olaf_Sven_Code *code) {
     return sums[1] * olaf_sven_sketch_scale(query);
 }
 
+/* Compare against a direct sum over the published query values. */
+static void check_centers(const Olaf_Sven_Query *query) {
+    static int8_t centers[5 * OLAF_SVEN_DIMENSIONS];
+    int32_t sums[5];
+    for (size_t i = 0; i < sizeof(centers); ++i) centers[i] = (int8_t)(uniform() * 255 - 127);
+    olaf_sven_center_sums(query, centers, 5, sums);
+    for (int i = 0; i < 5; ++i) {
+        int32_t sum = 0;
+        for (int d = 0; d < OLAF_SVEN_DIMENSIONS; ++d)
+            sum += query->value[d] * centers[i * OLAF_SVEN_DIMENSIONS + d];
+        assert(sums[i] == sum);
+    }
+    add(sums, sizeof(sums));
+}
+
 int main(void) {
     assert(sizeof(Olaf_Sven_Code) == OLAF_SVEN_CODE_BYTES && OLAF_SVEN_CODE_BYTES == 32);
     float a[OLAF_SVEN_DIMENSIONS], b[OLAF_SVEN_DIMENSIONS];
@@ -74,6 +89,7 @@ int main(void) {
         random_unit(b);
         olaf_sven_query_init(&query, a);
         olaf_sven_code_pack(b, &code);
+        check_centers(&query);
         assert(fabsf(olaf_sven_similarity(&query, &code) - reference(a, &code, 0)) < 5e-3f);
         assert(fabsf(sketch(&query, &code) - reference(a, &code, 1)) < 5e-3f);
         olaf_sven_code_pack(a, &code);

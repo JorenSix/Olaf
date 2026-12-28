@@ -35,3 +35,13 @@ void olaf_sven_sketch_sums(const Olaf_Sven_Query *query, const uint8_t *records,
         sums[i] = 2 * positive - query->total;
     }
 }
+
+void olaf_sven_center_sums(const Olaf_Sven_Query *query, const int8_t *centers, size_t count,
+                           int32_t *sums) {
+    for (size_t i = 0; i < count; ++i) {
+        const int8_t *center = centers + i * OLAF_SVEN_DIMENSIONS;
+        int32_t sum = 0;
+        for (int d = 0; d < OLAF_SVEN_DIMENSIONS; ++d) sum += query->value[d] * center[d];
+        sums[i] = sum;
+    }
+}

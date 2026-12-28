@@ -57,3 +57,18 @@ void olaf_sven_sketch_sums(const Olaf_Sven_Query *query, const uint8_t *records,
         sums[i] = -2 * vaddvq_s32(vaddq_s32(even, odd)) - query->total;
     }
 }
+
+void olaf_sven_center_sums(const Olaf_Sven_Query *query, const int8_t *centers, size_t count,
+                           int32_t *sums) {
+    int8x16_t value[OLAF_SVEN_DIMENSIONS / 16];
+    for (int part = 0; part < OLAF_SVEN_DIMENSIONS / 16; ++part)
+        value[part] = vld1q_s8(query->value + 16 * part);
+    for (size_t i = 0; i < count; ++i, centers += OLAF_SVEN_DIMENSIONS) {
+        int32x4_t even = vdupq_n_s32(0), odd = even;
+        for (int part = 0; part < OLAF_SVEN_DIMENSIONS / 16; part += 2) {
+            even = vdotq_s32(even, value[part], vld1q_s8(centers + 16 * part));
+            odd = vdotq_s32(odd, value[part + 1], vld1q_s8(centers + 16 * part + 16));
+        }
+        sums[i] = vaddvq_s32(vaddq_s32(even, odd));
+    }
+}

@@ -59,6 +59,14 @@ float olaf_sven_similarity(const Olaf_Sven_Query *query, const Olaf_Sven_Code *c
 void olaf_sven_sketch_sums(const Olaf_Sven_Query *query, const uint8_t *records,
                            size_t stride, size_t count, int32_t *sums);
 
+/**
+ * Compare the query with cell centers of one byte per dimension.
+ * @param centers Vectors of OLAF_SVEN_DIMENSIONS bytes, all with the same scale.
+ * @param sums Receives one whole number per center, larger for closer centers.
+ */
+void olaf_sven_center_sums(const Olaf_Sven_Query *query, const int8_t *centers, size_t count,
+                           int32_t *sums);
+
 /** @return Factor from a sketch sum to an approximate cosine similarity. */
 float olaf_sven_sketch_scale(const Olaf_Sven_Query *query);
 
