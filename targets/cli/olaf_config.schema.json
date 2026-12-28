@@ -3,10 +3,10 @@
   "title": "Olaf Wrapper Config",
   "type": "object",
   "properties": {
-    "preset": {"type": "string", "default": "olaf", "enum": ["olaf", "olaf-lite", "gabor-pair", "gabor-triplet", "robust"]},
-    "spectral_backend": {"type": "string", "default": "fft", "enum": ["fft", "gabor"]},
-    "fingerprint_strategy": {"type": "string", "default": "triplet", "enum": ["triplet", "pair", "invariant_triplet"]},
-    "matching_strategy": {"type": "string", "default": "offset", "enum": ["offset", "affine"]},
+    "preset": {"type": "string", "default": "olaf", "enum": ["olaf", "olaf-lite", "gabor-pair", "gabor-triplet", "robust", "sven"]},
+    "spectral_backend": {"type": "string", "default": "fft", "enum": ["fft", "gabor", "network"]},
+    "fingerprint_strategy": {"type": "string", "default": "triplet", "enum": ["triplet", "pair", "invariant_triplet", "vector"]},
+    "matching_strategy": {"type": "string", "default": "offset", "enum": ["offset", "affine", "sequence"]},
     "bands_per_octave": {"type": "integer", "default": 24, "minimum": 1, "maximum": 96, "description": "Gabor resolution in bands per octave. The robust preset uses 36."},
     "minimum_frequency": {"type": "integer", "default": 100, "minimum": 1, "maximum": 23999, "description": "Gabor frequency in Hz."},
     "maximum_frequency": {"type": "integer", "default": 4000, "minimum": 2, "maximum": 23999, "description": "Gabor frequency in Hz."},
@@ -14,7 +14,7 @@
     "robust_index_triplets": {"type":"integer","minimum":1,"maximum":10,"default":5,"description":"Triplets per anchor for storage, cache, print and deletion. The robust preset uses 2. Changes require a fresh index and cache."},
     "robust_query_triplets": {"type":"integer","minimum":1,"maximum":10,"default":5,"description":"Maximum robust triplets per query anchor. Can change without reindexing."},
     "robust_lookup": {"type": "string", "default": "broad", "enum": ["broad", "anchor_window", "exact_geometry", "ratio_window", "adaptive", "bounded"], "description": "The robust preset defaults to adaptive, which widens sparse searches. Experimental bounded retries saturated ranges by anchor and span within 21 probes. An explicit broad setting keeps the original lookup. anchor_window uses narrower scans per temporal ratio. exact_geometry uses one scan per fingerprint. ratio_window also searches the adjacent time ratios in up to three scans. No reindexing required."},
-    "min_score": {"type": "number", "default": 0.05, "minimum": 0, "maximum": 1, "description": "Minimum score for robust matches."},
+    "min_score": {"type": "number", "default": 0.05, "minimum": 0, "maximum": 1, "description": "Minimum score for robust and sven matches. The sven preset uses 0.13."},
     "diagnostic_candidates": {"type": "boolean", "default": false, "description": "Include candidates before final score threshold for evaluation."},
     "db_folder": {
       "type": "string",

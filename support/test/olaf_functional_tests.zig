@@ -744,6 +744,57 @@ test "functional: dedup ignores self-matches and surfaces duplicates" {
     }
 }
 
+test "functional: the sven preset stores, queries in parallel, checks and deletes" {
+    const allocator = testing.allocator;
+    const io = testing.io;
+    try dataset.ensureDataset(io, allocator, .ref_and_queries);
+    var env = try Fixture.init(allocator, io, "sven");
+    defer env.deinit();
+    try env.writeConfig("{\"preset\": \"sven\"}");
+
+    // The excerpt names hold the recording and the position: 1051039_34s-54s.mp3.
+    const queries = [_][]const u8{ "1051039_34s-54s", "11266_69s-89s", "147199_115s-135s", "173050_86s-106s", "297888_45s-65s" };
+    try env.ok(&.{ "store", "--threads", "3", "dataset/ref" });
+    const total = try env.songCount();
+    try testing.expect(total >= queries.len);
+
+    var paths: [queries.len][]const u8 = undefined;
+    for (queries, &paths) |name, *path| path.* = try std.fmt.allocPrint(allocator, "dataset/queries/{s}.mp3", .{name});
+    defer for (paths) |path| allocator.free(path);
+    for (queries, paths) |name, path| {
+        const result = try env.run(&.{ "query", "--format", "json", path }, 0);
+        defer result.deinit();
+        const parsed = try std.json.parseFromSlice(std.json.Value, allocator, result.stdout, .{});
+        defer parsed.deinit();
+        const split = std.mem.indexOfScalar(u8, name, '_').?;
+        const start = try std.fmt.parseFloat(f64, name[split + 1 .. std.mem.indexOfScalar(u8, name, 's').?]);
+        const best = parsed.value.object.get("matches").?.array.items[0].object;
+        try testing.expectEqualStrings(name[0..split], std.fs.path.stem(best.get("path").?.string));
+        try testing.expectApproxEqAbs(start, best.get("reference_offset").?.float, 0.2);
+        try testing.expectApproxEqAbs(@as(f64, 1), best.get("time_factor").?.float, 0.01);
+    }
+
+    // Threads share one opened index. Every query reports its own recording.
+    const parallel = try env.run(&(.{ "query", "--threads", "3" } ++ paths), 0);
+    defer parallel.deinit();
+    for (queries) |name| {
+        const reference = try std.fmt.allocPrint(allocator, "ref/{s}.mp3", .{name[0..std.mem.indexOfScalar(u8, name, '_').?]});
+        defer allocator.free(reference);
+        try testing.expect(std.mem.indexOf(u8, parallel.stdout, reference) != null);
+    }
+
+    try env.ok(&.{ "delete", "dataset/ref/1051039.mp3" });
+    try testing.expectEqual(total - 1, try env.songCount());
+    const gone = try env.run(&.{ "query", paths[0] }, 0);
+    defer gone.deinit();
+    try testing.expect(std.mem.indexOf(u8, gone.stdout, "ref/1051039.mp3") == null);
+
+    // Another preset cannot use this index, and Sven has no fingerprint cache.
+    const cache = try env.run(&.{ "cache", "dataset/ref/11266.mp3" }, 1);
+    defer cache.deinit();
+    try testing.expect(std.mem.indexOf(u8, cache.stderr, "sven") != null);
+}
+
 test "functional: query --json emits a parseable object with summary + matches" {
     const allocator = testing.allocator;
     const io = testing.io;
