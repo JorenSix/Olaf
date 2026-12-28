@@ -11,7 +11,7 @@ All notable changes to Olaf. The release notes on GitHub are taken from the sect
 - Recognizing music through a phone is experimental: about half of the test recordings were found.
 - To try it, set `"preset": "sven"` and use a new `db_folder`. [Configuration example](https://jorensix.github.io/Olaf/html/configuration.html#select-a-preset)
 - `olaf` remains the default. **Existing 4.1.x indexes and fingerprint caches remain compatible.**
-- Downloads are about 12 MB larger because of the trained network.
+- Downloads are about 12 MB larger because of the trained network. The universal `olaf.com` contains nine programs with a network each and grows from 26 to 120 MB. Use the download for your own platform where you can.
 
 ### Reliability
 
