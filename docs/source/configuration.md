@@ -22,7 +22,10 @@ pitch changes, use a separate index and cache:
 }
 ```
 
-Choose among the [five presets](olaf-v4.md) before indexing. Explicit settings for
+For noisy or changed excerpts in a large collection, use `"preset": "sven"` in the same way,
+again with folders of its own. It needs no cache folder.
+
+Choose among the [presets](olaf-v4.md) before indexing. Explicit settings for
 `spectral_backend`, `fingerprint_strategy` and `matching_strategy` override the preset.
 Only combinations corresponding to a supported preset are valid. For instance,
 `spectral_backend` set to `gabor` alone selects `gabor-triplet`.
@@ -36,6 +39,8 @@ Without an explicit preset or fingerprint strategy, `number_of_eps_per_fp` can s
 - **Reuse the index** for matcher changes such as `min_match_count`, `min_score`
   or `robust_query_triplets`. For FFT pairs, `min_pair_frame_runs` accepts 1–5
   runs of query anchor timestamps. Consecutive hits at one timestamp count once.
+- **Sven** has no extraction settings. Its index belongs to the trained network in the
+  program, and Olaf refuses an index from another network.
 
 ## Frequency limits
 

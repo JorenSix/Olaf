@@ -12,6 +12,7 @@ const c = core.c;
 const output = @import("olaf_cli_output.zig");
 const olaf_cli_config = @import("olaf_cli_config.zig");
 const olaf_cli_util = @import("olaf_cli_util.zig");
+const sven = @import("olaf_cli_sven.zig");
 
 const Config = olaf_cli_config.Config;
 
@@ -138,6 +139,7 @@ fn strategy(cfg: *const Config) c_int {
 /// Versioned, fixed-width extraction settings only. Separate matcher calibration
 /// and query options can reuse the same fingerprint index.
 pub fn extractionProfile(cfg: *const Config) [64:0]u8 {
+    if (sven.selected(cfg)) return sven.profile();
     const g = strategy(cfg);
     const common = [_]u32{ 1, @intCast(g), cfg.target_sample_rate, cfg.audio_step_size, cfg.filter_size_time, cfg.filter_size_frequency, @bitCast(cfg.min_event_point_magnitude) };
     const fft = [_]u32{ cfg.number_of_eps_per_fp, cfg.audio_block_size, cfg.min_frequency_bin, cfg.max_frequency_bin, cfg.max_event_points, cfg.event_point_threshold, cfg.max_event_point_usages, cfg.min_time_distance, cfg.max_time_distance, cfg.min_freq_distance, cfg.max_freq_distance, cfg.max_fingerprints, @intFromBool(cfg.sqrt_magnitude), @intFromBool(cfg.use_magnitude_info) };
@@ -164,6 +166,11 @@ pub const Session = struct {
     config: core.CoreConfig,
 
     pub fn init(allocator: std.mem.Allocator, config: *const Config) !Session {
+        // Commands with their own Sven path never get here, the others need fingerprints.
+        if (sven.selected(config)) {
+            std.log.err("the sven preset does not support this command", .{});
+            return error.NotSupportedBySven;
+        }
         const g = strategy(config);
         if (g != 0 and !c.olaf_gabor_available()) return error.GaborDisabled;
         const session = Session{
@@ -334,6 +341,11 @@ pub const StoreResult = struct {
 /// The stored keys, values and meta-data are exactly what the STORE-mode
 /// path writes (see the equivalence test below). Prints nothing.
 pub fn store(allocator: std.mem.Allocator, input: Input, identifier: []const u8, config: *const Config) !StoreResult {
+    if (sven.selected(config)) {
+        const id = core.nameToId(identifier);
+        const s = try sven.store(allocator, input, identifier, id, config);
+        return .{ .internal_id = id, .stats = svenStats(s) };
+    }
     var session = try Session.init(allocator, config);
     defer session.deinit();
 
@@ -383,6 +395,25 @@ fn importCache(session: *Session, path: []const u8, identifier: []const u8, dura
     c.olaf_db_destroy(db);
 }
 
+fn svenStats(s: sven.Stats) RunStats {
+    return .{ .audio_seconds = s.audio_seconds, .cpu_seconds = s.cpu_seconds, .fingerprints = s.codes };
+}
+
+/// Run a Sven query and send its matches to the same sink as the other presets.
+fn svenQuery(allocator: std.mem.Allocator, input: Input, config: *const Config, live: bool, sink: *Sink) !RunStats {
+    const Target = struct {
+        fn receive(context: *anyopaque, match: Match) void {
+            const target: *Sink = @ptrCast(@alignCast(context));
+            if (target.exclude != 0 and match.match_identifier == target.exclude) return;
+            deliver(target, match);
+        }
+    };
+    if (!try core.dbExists(allocator, config.db_folder)) try sven.ensureIndex(allocator, config);
+    const s = try sven.query(allocator, input, config, live, .{ .context = sink, .deliver = Target.receive });
+    if (sink.err) |err| return err;
+    return svenStats(s);
+}
+
 /// Query one audio stream, printing CSV rows (as they are reported) or one
 /// JSON object per query to stdout.
 pub fn query(
@@ -395,15 +426,24 @@ pub fn query(
     format: output.OutputFormat,
     live: bool,
 ) !void {
-    var session = try Session.init(allocator, config);
-    defer session.deinit();
-    try session.ensureDb();
-
-    if (format == .csv and live) session.config.applyLiveStreamDefaults();
+    const use_sven = sven.selected(config);
+    var session: Session = if (use_sven) undefined else try Session.init(allocator, config);
+    defer if (!use_sven) session.deinit();
+    if (!use_sven) {
+        try session.ensureDb();
+        if (format == .csv and live) session.config.applyLiveStreamDefaults();
+    }
     switch (format) {
         .csv => {
             var sink = Sink{ .exclude = exclude_identifier, .target = .{ .print = info } };
-            _ = try session.run(.query, input, identifier, .{ .sink = &sink, .live = live, .header = output.query_csv_header });
+            if (use_sven) {
+                olaf_cli_util.print("{s}", .{output.query_csv_header});
+                const s = try svenQuery(allocator, input, config, live, &sink);
+                // The same summary as the C pipelines print for the other presets.
+                std.debug.print("Matched {d} fp's from {d:.1}s ({d:.0} fp/s) in {d:.3}s ({d:.0} times realtime)\n", .{
+                    s.fingerprints, s.audio_seconds, @as(f64, @floatFromInt(s.fingerprints)) / s.audio_seconds, s.cpu_seconds, s.audio_seconds / s.cpu_seconds,
+                });
+            } else _ = try session.run(.query, input, identifier, .{ .sink = &sink, .live = live, .header = output.query_csv_header });
             // The core only sends its "no results" row when there are no
             // matches at all; when every match was a filtered self-match the
             // query would otherwise leave no row (no end marker) at all.
@@ -424,7 +464,10 @@ pub fn query(
                 list.deinit(allocator);
             }
             var sink = Sink{ .exclude = exclude_identifier, .target = .{ .collect = .{ .allocator = allocator, .list = &list } } };
-            const run_stats = try session.run(.query, input, identifier, .{ .sink = &sink, .suppress_summary = true });
+            const run_stats = if (use_sven)
+                try svenQuery(allocator, input, config, false, &sink)
+            else
+                try session.run(.query, input, identifier, .{ .sink = &sink, .suppress_summary = true });
             try output.writeQueryJson(allocator, info, .{
                 .fingerprints = run_stats.fingerprints,
                 .audio_seconds = run_stats.audio_seconds,
@@ -447,17 +490,18 @@ pub const CollectedQuery = struct {
 
 /// `queryCollect` plus the query's processing statistics (REST API).
 pub fn queryCollectWithStats(allocator: std.mem.Allocator, input: Input, identifier: []const u8, config: *const Config, exclude_identifier: u32) !CollectedQuery {
-    var session = try Session.init(allocator, config);
-    defer session.deinit();
-    try session.ensureDb();
-
     var list: std.ArrayList(Match) = .empty;
     errdefer {
         for (list.items) |m| allocator.free(m.path);
         list.deinit(allocator);
     }
     var sink = Sink{ .exclude = exclude_identifier, .target = .{ .collect = .{ .allocator = allocator, .list = &list } } };
-    const run_stats = try session.run(.query, input, identifier, .{ .sink = &sink, .suppress_summary = true });
+    const run_stats = if (sven.selected(config)) try svenQuery(allocator, input, config, false, &sink) else blk: {
+        var session = try Session.init(allocator, config);
+        defer session.deinit();
+        try session.ensureDb();
+        break :blk try session.run(.query, input, identifier, .{ .sink = &sink, .suppress_summary = true });
+    };
     return .{ .matches = try list.toOwnedSlice(allocator), .stats = run_stats };
 }
 
@@ -480,6 +524,10 @@ pub fn deleteStatus(allocator: std.mem.Allocator, identifier: []const u8, config
 pub fn delete(allocator: std.mem.Allocator, input: Input, identifier: []const u8, config: *const Config) !DeleteResult {
     const status = try deleteStatus(allocator, identifier, config);
     if (status != .deleted) return status;
+    if (sven.selected(config)) {
+        const count = try sven.delete(allocator, core.nameToId(identifier), config) orelse return .not_indexed;
+        return .{ .deleted = count };
+    }
     var session = try Session.init(allocator, config);
     defer session.deinit();
     const stats_ = try session.run(.delete, input, identifier, .{ .suppress_summary = true });
@@ -628,11 +676,14 @@ pub const ResourceMeta = struct {
 /// A read-only database handle. `open` returns null when there is no
 /// database yet (a read-only open of a missing database exit()s in C).
 pub const ReadDb = struct {
-    session: Session,
-    db: *c.Olaf_DB,
+    /// Exactly one of these is set, `session` goes with `db`.
+    session: Session = undefined,
+    db: ?*c.Olaf_DB = null,
+    reader: ?sven.Reader = null,
 
     pub fn open(allocator: std.mem.Allocator, config: *const Config) !?ReadDb {
         if (!try core.dbExists(allocator, config.db_folder)) return null;
+        if (sven.selected(config)) return .{ .reader = try sven.Reader.open(allocator, config) };
         var session = try Session.init(allocator, config);
         errdefer session.deinit();
         const db = c.olaf_db_new(session.config.db_folder.ptr, true) orelse return error.DatabaseOpenFailed;
@@ -642,21 +693,27 @@ pub const ReadDb = struct {
     }
 
     pub fn close(self: *ReadDb) void {
+        if (self.reader) |reader| return reader.close();
         c.olaf_db_destroy(self.db);
         self.session.deinit();
     }
 
     pub fn isStored(self: *ReadDb, identifier: []const u8) bool {
         var key = core.nameToId(identifier);
+        if (self.reader) |reader| return reader.metadata(key) != null;
         return c.olaf_db_has_meta_data(self.db, &key);
     }
 
     /// Metadata for `id`, or null. Caller owns `path`.
     pub fn meta(self: *ReadDb, allocator: std.mem.Allocator, id: u32) !?ResourceMeta {
         var key = id;
-        if (!c.olaf_db_has_meta_data(self.db, &key)) return null;
         var m: c.Olaf_Resource_Metadata = undefined;
-        c.olaf_db_find_meta_data(self.db, &key, &m);
+        if (self.reader) |reader| {
+            m = reader.metadata(id) orelse return null;
+        } else {
+            if (!c.olaf_db_has_meta_data(self.db, &key)) return null;
+            c.olaf_db_find_meta_data(self.db, &key, &m);
+        }
         return .{
             .duration = m.duration,
             .fingerprints = @intCast(m.fingerprints),
@@ -664,7 +721,21 @@ pub const ReadDb = struct {
         };
     }
 
-    pub fn stats(self: *ReadDb) Stats {
+    pub fn stats(self: *ReadDb) !Stats {
+        if (self.reader) |reader| {
+            const Sum = struct {
+                fn add(context: ?*anyopaque, _: u32, row: [*c]const c.Olaf_Resource_Metadata) callconv(.c) bool {
+                    const total: *Stats = @ptrCast(@alignCast(context.?));
+                    total.song_count += 1;
+                    total.total_duration += row[0].duration;
+                    total.total_fingerprints += @intCast(row[0].fingerprints);
+                    return true;
+                }
+            };
+            var total = Stats{ .song_count = 0, .total_duration = 0, .total_fingerprints = 0 };
+            if (!reader.visit(Sum.add, &total)) return error.DatabaseScanFailed;
+            return total;
+        }
         const s = c.olaf_db_stats_struct(self.db);
         return .{ .song_count = s.song_count, .total_duration = s.total_duration, .total_fingerprints = @intCast(s.total_fingerprints) };
     }
@@ -693,6 +764,10 @@ pub const ReadDb = struct {
         };
         var visitor = Visitor{ .target = sink };
         var storage: Storage = undefined;
+        if (self.reader) |reader| {
+            if (!reader.visit(Visitor.visit, &visitor)) return visitor.failure orelse error.DatabaseScanFailed;
+            return reader.storage() orelse error.DatabaseStatsFailed;
+        }
         if (!c.olaf_db_storage(self.db, &storage)) return error.DatabaseStatsFailed;
         if (!c.olaf_db_visit_metadata(self.db, Visitor.visit, &visitor)) return visitor.failure orelse error.DatabaseScanFailed;
         return storage;
@@ -730,6 +805,7 @@ pub fn prepareDb(allocator: std.mem.Allocator, config: *const Config, create: bo
         };
     }
     if (!create) return;
+    if (sven.selected(config)) return sven.ensureIndex(allocator, config);
     var session = try Session.init(allocator, config);
     defer session.deinit();
     try session.ensureDb();
@@ -751,7 +827,7 @@ pub fn storedFlags(allocator: std.mem.Allocator, config: *const Config, identifi
 pub fn stats(allocator: std.mem.Allocator, config: *const Config) !Stats {
     var db = try ReadDb.open(allocator, config) orelse return .{ .song_count = 0, .total_duration = 0, .total_fingerprints = 0 };
     defer db.close();
-    return db.stats();
+    return try db.stats();
 }
 
 /// Metadata for `id`; null when unknown or there is no database yet.

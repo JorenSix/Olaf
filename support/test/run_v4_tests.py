@@ -3,6 +3,7 @@
 import argparse
 import os
 from pathlib import Path
+import platform
 import shlex
 import subprocess
 import tempfile
@@ -27,7 +28,9 @@ def main():
             out = tmp / name
             subprocess.run([*flags, *extra, f"support/test/olaf_{name}_tests.c", *sources,
                             "-o", out, "-lm"], cwd=ROOT, timeout=120, check=True)
-            subprocess.run([out, *argv], cwd=tmp, timeout=60, check=True)
+            result = subprocess.run([out, *argv], cwd=tmp, timeout=300, check=True, stdout=subprocess.PIPE, text=True)
+            print(result.stdout, end="", flush=True)
+            return result.stdout
 
         extract = ["src/olaf_fp_extractor.c", "src/olaf_config.c",
                    "src/olaf_features.c", "src/olaf_ep_extractor.c", "src/olaf_max_filter_perceptual_van_herk.c"]
@@ -39,6 +42,24 @@ def main():
         for folder in folders:
             folder.mkdir()
         check("db_geometry", ["src/olaf_db.c", "src/vendored/lmdb/mdb.c", "src/vendored/lmdb/midl.c"], argv=folders)
+        compare = ["src/olaf_sven_compare.c"]
+        if platform.system() == "Darwin" and platform.machine() == "arm64":
+            compare.append("src/olaf_sven_compare_neon.c")
+        digests = {check("sven_code", ["src/olaf_sven_code.c", version]) for version in compare}
+        if len(digests) != 1:
+            raise SystemExit("versions of the Sven comparison disagree")
+        folder = tmp / "sven-index"
+        folder.mkdir()
+        check("sven_index", ["src/olaf_sven_index.c", "src/vendored/lmdb/mdb.c", "src/vendored/lmdb/midl.c"],
+              argv=[folder])
+        sven = [f"src/olaf_sven{part}.c" for part in ("", "_code", "_index", "_network", "_search", "_spectrum")]
+        libraries = ["src/vendored/pffft/pffft.c", "src/vendored/lmdb/mdb.c", "src/vendored/lmdb/midl.c"]
+        for number, version in enumerate(compare):
+            folder = tmp / f"sven-{number}"
+            folder.mkdir()
+            check("sven", [*sven, version, version.replace("compare", "mix"), *libraries],
+                  ["-O2"],
+                  argv=[ROOT / "targets/cli/olaf_sven.model", folder])
         spectral = ["src/olaf_spectral_frontend.c", "src/olaf_log_peaks.c", "src/vendored/pffft/pffft.c"]
         check("spectral", spectral)
         check("spectral", [*spectral, *sorted((ROOT / "src/vendored/gbr/src").glob("*.c"))],

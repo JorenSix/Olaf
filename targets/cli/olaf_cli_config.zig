@@ -334,6 +334,7 @@ const presets = [_]Preset{
     .{ .name = "gabor-pair", .backend = "gabor", .fingerprint = "pair", .matcher = "offset" },
     .{ .name = "gabor-triplet", .backend = "gabor", .fingerprint = "triplet", .matcher = "offset" },
     .{ .name = "robust", .backend = "gabor", .fingerprint = "invariant_triplet", .matcher = "affine" },
+    .{ .name = "sven", .backend = "network", .fingerprint = "vector", .matcher = "sequence" },
 };
 
 fn invalidSelection(message: []const u8) error{InvalidConfigValue} {
@@ -346,7 +347,7 @@ fn resolvePreset(c: *Config, explicit: json.ObjectMap) !void {
     if (!explicit.contains("fragment_overlap_in_seconds") and c.fragment_duration_in_seconds <= 5) c.fragment_overlap_in_seconds = 0;
     const base = for (presets) |candidate| {
         if (eq(u8, c.preset, candidate.name)) break candidate;
-    } else return invalidSelection("unknown preset, expected olaf, olaf-lite, gabor-pair, gabor-triplet or robust");
+    } else return invalidSelection("unknown preset, expected olaf, olaf-lite, gabor-pair, gabor-triplet, robust or sven");
     if (!explicit.contains("spectral_backend")) c.spectral_backend = base.backend;
     if (!explicit.contains("matching_strategy")) c.matching_strategy = base.matcher;
     if (!explicit.contains("fingerprint_strategy")) {
@@ -361,6 +362,12 @@ fn resolvePreset(c: *Config, explicit: json.ObjectMap) !void {
     for (presets) |candidate| {
         if (eq(u8, c.spectral_backend, candidate.backend) and eq(u8, c.fingerprint_strategy, candidate.fingerprint) and eq(u8, c.matching_strategy, candidate.matcher)) {
             c.preset = candidate.name;
+            if (eq(u8, candidate.name, "sven")) {
+                // The network listens to 8 kHz audio. One accepted match is enough evidence.
+                if (!explicit.contains("target_sample_rate")) c.target_sample_rate = 8000;
+                if (!explicit.contains("min_score")) c.min_score = 0.13;
+                if (!explicit.contains("has_min_match_count")) c.has_min_match_count = 1;
+            }
             if (!explicit.contains("search_range") and !eq(u8, candidate.name, "olaf")) c.search_range = 5;
             if (eq(u8, c.spectral_backend, "gabor")) {
                 const robust = eq(u8, candidate.name, "robust");
@@ -719,6 +726,8 @@ pub fn validationIssue(config: *const Config) ?ValidationIssue {
         if (!std.mem.eql(u8, config.preset, "robust"))
             return .{ .field = "robust_lookup", .requirement = "only broad is supported outside the robust preset" };
     }
+    if (std.mem.eql(u8, config.preset, "sven") and config.target_sample_rate != 8000)
+        return .{ .field = "target_sample_rate", .requirement = "must be 8000 for the sven preset" };
     if (config.min_score > 1) return .{ .field = "min_score", .requirement = "must be at most one" };
     if (std.mem.eql(u8, config.spectral_backend, "gabor")) {
         if (config.minimum_frequency >= config.maximum_frequency) return .{ .field = "minimum_frequency", .requirement = "must be below maximum_frequency" };

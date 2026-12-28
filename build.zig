@@ -199,6 +199,7 @@ pub fn build(b: *std.Build) void {
             @import("targets/cli/vendored/ffmpeg/build.zig").link(b, tests, target);
             tests.root_module.addCSourceFile(.{ .file = b.path("targets/cli/audio/decoder.c"), .flags = &.{"-O3"} });
             addCoreSources(tests, b, &cflags, true, false);
+            addSven(tests, b, &cflags);
             tests.root_module.link_libc = true;
 
             const run_tests = b.addRunArtifact(tests);
@@ -370,6 +371,31 @@ const lmdb_sources = [_][]const u8{
 const desktop_sources = common_sources ++ lmdb_sources ++ .{ "src/olaf_gabor.c", "src/olaf_diagnostics.c", "src/olaf_spectral_frontend.c", "src/olaf_db.c", "src/olaf_fp_db_writer.c" };
 const memory_sources = common_sources ++ .{ "src/olaf_db_mem.c", "src/olaf_fp_db_writer_mem.c" };
 
+const sven_sources = [_][]const u8{
+    "src/olaf_sven.c",
+    "src/olaf_sven_code.c",
+    "src/olaf_sven_index.c",
+    "src/olaf_sven_network.c",
+    "src/olaf_sven_search.c",
+    "src/olaf_sven_spectrum.c",
+};
+
+/// Add the Sven sources and its trained model. Apple silicon has its own version of the
+/// two busiest files, all other targets use portable C.
+fn addSven(exe: *std.Build.Step.Compile, b: *std.Build, cflags: []const []const u8) void {
+    const target = exe.root_module.resolved_target.?.result;
+    const apple = target.os.tag == .macos and target.cpu.arch == .aarch64;
+    exe.root_module.addCSourceFiles(.{ .files = &sven_sources, .flags = cflags });
+    exe.root_module.addCSourceFiles(.{
+        .files = if (apple)
+            &.{ "src/olaf_sven_compare_neon.c", "src/olaf_sven_mix_neon.c" }
+        else
+            &.{ "src/olaf_sven_compare.c", "src/olaf_sven_mix.c" },
+        .flags = cflags,
+    });
+    exe.root_module.addAnonymousImport("sven_model", .{ .root_source_file = b.path("targets/cli/olaf_sven.model") });
+}
+
 /// Add core Olaf C source files to an executable
 fn addCoreSources(
     exe: *std.Build.Step.Compile,
@@ -433,6 +459,7 @@ fn cliExecutable(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.
     @import("targets/cli/vendored/ffmpeg/build.zig").link(b, exe, target);
     exe.root_module.addCSourceFile(.{ .file = b.path("targets/cli/audio/decoder.c"), .flags = &.{"-O3"} });
     addCoreSources(exe, b, cflags, true, false); // true = include LMDB sources
+    addSven(exe, b, cflags);
     exe.root_module.link_libc = true;
     return exe;
 }
