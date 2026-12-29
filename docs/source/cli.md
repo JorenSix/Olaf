@@ -42,6 +42,18 @@ olaf delete --with-ids concert.flac concert-42
 File workers can run in parallel with `--threads`. Database writes are serialized.
 Reindexing skips known identifiers by default. Use `-f` to force storage.
 
+The number on each store line identifies the input file. Workers can finish
+out of order. For batches that take at least ten seconds, terminal output also
+reports completed files, failures, files per second, combined realtime speed
+and estimated time remaining. Updates appear when files finish. The estimate
+excludes skipped entries and assumes the remaining files take about as long
+as those already processed.
+
+Store and query timings measure elapsed time per file or fragment. Realtime
+speed is the audio duration divided by that elapsed time. Store CSV and JSON
+retain the historical field name `cpu_seconds` for compatibility. Avoid adding
+these times to estimate batch duration because parallel operations overlap.
+
 ## Search and interpret matches
 
 ```sh

@@ -19,10 +19,20 @@ const Config = olaf_cli_config.Config;
 
 pub const Match = output.Match;
 
-/// Per-file processing statistics reported by the stream processor.
+// C clock() counts CPU time across all workers. Time each operation with
+// a monotonic clock so overlapping files do not charge one another.
+fn now() Io.Timestamp {
+    return Io.Clock.awake.now(olaf_cli_util.defaultIo());
+}
+
+fn elapsed(start: Io.Timestamp) f64 {
+    return @as(f64, @floatFromInt(start.durationTo(now()).toNanoseconds())) / std.time.ns_per_s;
+}
+
+/// Per-file processing statistics.
 pub const RunStats = struct {
     audio_seconds: f64,
-    cpu_seconds: f64,
+    elapsed_seconds: f64,
     fingerprints: usize,
 };
 
@@ -236,6 +246,7 @@ pub const Session = struct {
 
     /// Borrow the supplied reader for this run. A null path signals live input to Gabor.
     pub fn run(self: *Session, mode: Mode, input: ?Input, identifier: []const u8, opts: RunOptions) !RunStats {
+        const start = now();
         const files = opts.cache_files;
         // Until the core's file writer takes the cache files over (inside
         // processing), they are ours to close on any early failure.
@@ -287,7 +298,7 @@ pub const Session = struct {
                 if (c.fclose(f.meta) != 0 or rc != 0) return error.CacheWriteFailed;
             }
             if (opts.sink) |sink| if (sink.err) |e| return e;
-            return .{ .audio_seconds = gstats.duration, .cpu_seconds = gstats.cpu, .fingerprints = gstats.fingerprints };
+            return .{ .audio_seconds = gstats.duration, .elapsed_seconds = elapsed(start), .fingerprints = gstats.fingerprints };
         }
 
         // (The file writer that would close the cache files is only created
@@ -314,7 +325,7 @@ pub const Session = struct {
 
         return .{
             .audio_seconds = c.olaf_stream_processor_audio_duration(processor),
-            .cpu_seconds = c.olaf_stream_processor_cpu_time(processor),
+            .elapsed_seconds = elapsed(start),
             .fingerprints = c.olaf_stream_processor_total_fingerprints(processor),
         };
     }
@@ -366,9 +377,10 @@ pub const StoreResult = struct {
 /// The stored keys, values and meta-data are exactly what the STORE-mode
 /// path writes (see the equivalence test below). Prints nothing.
 pub fn store(allocator: std.mem.Allocator, input: Input, identifier: []const u8, config: *const Config) !StoreResult {
+    const start = now();
     if (sven.selected(config)) {
         const s = try sven.store(allocator, input, identifier, config);
-        return .{ .internal_id = s.internal_id, .stats = svenStats(s) };
+        return .{ .internal_id = s.internal_id, .stats = svenStats(s, start) };
     }
     var session = try Session.init(allocator, config);
     defer session.deinit();
@@ -387,12 +399,13 @@ pub fn store(allocator: std.mem.Allocator, input: Input, identifier: []const u8,
     defer allocator.free(meta_path);
     defer Io.Dir.cwd().deleteFile(io, meta_path) catch {};
 
-    const run_stats = try session.run(.cache, input, identifier, .{
+    var run_stats = try session.run(.cache, input, identifier, .{
         .cache_files = try openCacheFiles(tdb_path, meta_path),
         .suppress_summary = true,
     });
 
     const stored_id = try importCache(&session, tdb_path, identifier, @floatCast(run_stats.audio_seconds), @intCast(run_stats.fingerprints));
+    run_stats.elapsed_seconds = elapsed(start); // Include the serialized import and commit.
     return .{ .internal_id = stored_id, .stats = run_stats };
 }
 
@@ -415,8 +428,8 @@ fn importCache(session: *Session, path: []const u8, identifier: []const u8, dura
     return key;
 }
 
-fn svenStats(s: sven.Stats) RunStats {
-    return .{ .audio_seconds = s.audio_seconds, .cpu_seconds = s.cpu_seconds, .fingerprints = s.codes };
+fn svenStats(s: sven.Stats, start: Io.Timestamp) RunStats {
+    return .{ .audio_seconds = s.audio_seconds, .elapsed_seconds = elapsed(start), .fingerprints = s.codes };
 }
 
 /// Run a Sven query and send its matches to the same sink as the other presets.
@@ -429,9 +442,10 @@ fn svenQuery(allocator: std.mem.Allocator, input: Input, config: *const Config, 
         }
     };
     if (!try core.dbExists(allocator, config.db_folder)) try sven.ensureIndex(allocator, config);
+    const start = now();
     const s = try sven.query(allocator, input, config, live, .{ .context = sink, .deliver = Target.receive });
     if (sink.err) |err| return err;
-    return svenStats(s);
+    return svenStats(s, start);
 }
 
 /// Query one audio stream, printing CSV rows (as they are reported) or one
@@ -456,16 +470,15 @@ pub fn query(
     switch (format) {
         .csv => {
             var sink = Sink{ .root = config.music_dir, .short = config.relative_output, .exclude = exclude_identifier, .target = .{ .print = info } };
-            // Only the FFT pipeline prints a header and a summary itself.
-            const print_both = strategy(config) != 0 or use_sven;
-            if (print_both) sink.header = output.query_csv_header;
+            // Only the FFT pipeline prints its own header.
+            if (strategy(config) != 0 or use_sven) sink.header = output.query_csv_header;
             const s = if (use_sven)
                 try svenQuery(allocator, input, config, live, &sink)
             else
-                try session.run(.query, input, identifier, .{ .sink = &sink, .live = live, .header = output.query_csv_header });
+                try session.run(.query, input, identifier, .{ .sink = &sink, .live = live, .header = output.query_csv_header, .suppress_summary = true });
             printHeader(&sink);
-            if (print_both) std.debug.print("Matched {d} fp's from {d:.1}s ({d:.0} fp/s) in {d:.3}s ({d:.0} times realtime)\n", .{
-                s.fingerprints, s.audio_seconds, @as(f64, @floatFromInt(s.fingerprints)) / s.audio_seconds, s.cpu_seconds, s.audio_seconds / s.cpu_seconds,
+            std.debug.print("Matched {d} fp's from {d:.1}s ({d:.0} fp/s) in {d:.3}s ({d:.2} times realtime)\n", .{
+                s.fingerprints, s.audio_seconds, if (s.audio_seconds > 0) @as(f64, @floatFromInt(s.fingerprints)) / s.audio_seconds else 0, s.elapsed_seconds, if (s.elapsed_seconds > 0) s.audio_seconds / s.elapsed_seconds else 0,
             });
             // The core only sends its "no results" row when there are no
             // matches at all; when every match was a filtered self-match the
@@ -494,7 +507,7 @@ pub fn query(
             try output.writeQueryJson(allocator, info, .{
                 .fingerprints = run_stats.fingerprints,
                 .audio_seconds = run_stats.audio_seconds,
-                .cpu_seconds = run_stats.cpu_seconds,
+                .elapsed_seconds = run_stats.elapsed_seconds,
             }, list.items);
         },
     }

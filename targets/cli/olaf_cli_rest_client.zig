@@ -128,7 +128,7 @@ fn printStore(job: Job, file: AudioFileWithId, index: usize, total: usize, r: re
         .internal_id = internal_id,
         .fingerprints = @intFromFloat(num(data, "fingerprints") orelse 0),
         .audio_seconds = num(data, "audio_seconds_exact") orelse num(data, "audio_seconds") orelse 0,
-        .cpu_seconds = num(data, "cpu_seconds") orelse 0,
+        .elapsed_seconds = num(data, "cpu_seconds") orelse 0,
     });
 }
 
@@ -155,7 +155,7 @@ fn printQuery(arena: std.mem.Allocator, job: Job, file: AudioFileWithId, index: 
             .json => try olaf_cli_output.writeQueryJson(arena, info, .{
                 .fingerprints = @intFromFloat(num(q, "query_fingerprints") orelse 0),
                 .audio_seconds = num(q, "query_duration_seconds_exact") orelse num(q, "query_duration_seconds") orelse 0,
-                .cpu_seconds = num(q, "search_time_seconds") orelse 0,
+                .elapsed_seconds = num(q, "search_time_seconds") orelse 0,
             }, matches),
         }
     }

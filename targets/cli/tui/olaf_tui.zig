@@ -182,9 +182,9 @@ const Model = struct {
             self.appendLog("  store failed: {s}", .{@errorName(e)});
             return;
         };
-        const rt: f64 = if (result.stats.cpu_seconds > 0) result.stats.audio_seconds / result.stats.cpu_seconds else 0;
+        const rt: f64 = if (result.stats.elapsed_seconds > 0) result.stats.audio_seconds / result.stats.elapsed_seconds else 0;
         self.appendLog("  Stored {s}", .{std.fs.path.basename(path)});
-        self.appendLog("  {d:.1}s audio in {d:.2}s = {d:.0}x realtime", .{ result.stats.audio_seconds, result.stats.cpu_seconds, rt });
+        self.appendLog("  {d:.1}s audio in {d:.2}s = {d:.2}x realtime", .{ result.stats.audio_seconds, result.stats.elapsed_seconds, rt });
         self.appendLog("  {d} fingerprints  id={d}", .{ result.stats.fingerprints, result.internal_id });
     }
 
