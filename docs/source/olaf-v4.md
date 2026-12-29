@@ -36,7 +36,8 @@ network is part of the program. A release with another network needs a new index
 - **Audio is read at 8 kHz**, so nothing above 4 kHz counts.
 - **Commands, switches and output** are the same as for the other presets.
 - **`score`** tells how much more a match resembles the query than other recordings do.
-  `match_count` is the same number in hundredths: 47 for a score of 0.47. Raise `min_score`
+  `match_count` is the same number in hundredths: 47 for a score of 0.47.
+  Both depend a little on the other recordings in the index. Raise `min_score`
   from 0.13 to 0.16 for fewer false matches, or use `olaf has --threshold 16`.
 
 [How `sven` differs from `olaf` and `robust`](introduction.md#three-ways-to-recognize-a-recording)

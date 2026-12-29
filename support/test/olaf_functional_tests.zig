@@ -796,7 +796,12 @@ test "functional: the sven preset stores, queries in parallel, checks and delete
     try cached.writeConfig("{\"preset\": \"sven\"}");
     try cached.ok(&.{ "cache", "dataset/ref/11266.mp3" });
     try cached.ok(&.{"store_cached"});
-    const from_audio = try env.run(&.{ "query", paths[1] }, 0);
+    // The score of a match depends on the other recordings, so use an index with the same one.
+    var stored = try Fixture.init(allocator, io, "sven_stored");
+    defer stored.deinit();
+    try stored.writeConfig("{\"preset\": \"sven\"}");
+    try stored.ok(&.{ "store", "dataset/ref/11266.mp3" });
+    const from_audio = try stored.run(&.{ "query", paths[1] }, 0);
     defer from_audio.deinit();
     const from_cache = try cached.run(&.{ "query", paths[1] }, 0);
     defer from_cache.deinit();
