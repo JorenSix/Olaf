@@ -4,6 +4,21 @@ All notable changes to Olaf. The release notes on GitHub are taken from the sect
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-29
+
+### Portable music libraries
+
+- Set `music_dir` on each computer to its own copy of the collection. All desktop presets store paths inside that directory relative to it. Files outside it keep absolute paths. Use `--relative` with `query`, `has`, `dedup` and `stats --files` to see library paths.
+- **Start with a fresh index and cache to use portable paths.** Changing `music_dir` does not convert an existing index. [Try it with one recording](https://jorensix.github.io/Olaf/html/portable-tutorial.html) or [copy a Sven index to another computer](https://jorensix.github.io/Olaf/html/portable-transfer.html).
+- REST clients can resolve matches under their own music directory. Browser playback uses the server's copy. [REST path settings](https://jorensix.github.io/Olaf/html/rest.html#portable-paths-across-computers)
+
+### Sven
+
+- `olaf sync` adds new recordings and removes missing entries under `music_dir`. Supply a directory to sync another tree. Preview changes with `--dry-run` or use `--prune` for removals only. Removing every recording in scope requires `--force`. Sync compares paths. Use `olaf store -f` for audio replaced at the same path.
+- Delete a recording by its original path or with `olaf delete --id 123` even when the audio is gone. Find IDs with `olaf stats --files`.
+- Fixed matching beyond nine hours in a single recording and excluded silent padding from reported durations for short recordings.
+- Builds targeting x86-64 with AVX2 accelerate code comparisons and channel mixing.
+
 ### Command line
 
 - All presets now have the same commands, switches and output. `query` and `dedup` also print the CSV header and the summary line with `robust`, `gabor-pair` and `gabor-triplet`. **Scripts that read CSV from these presets have to skip the header line.**
