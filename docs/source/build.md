@@ -29,9 +29,14 @@ in the [CLI examples](cli.md), run `export PATH="$PWD/zig-out/bin:$PATH"`.
 The last three targets need a host C compiler and Make. See the [WebAssembly builds](webassembly.md)
 and [Cosmopolitan launcher](../../targets/ape/README.md) for other targets.
 
-Zig selects Sven's channel mixer and comparisons at build time. Apple silicon uses
-NEON. An x86-64 target with AVX2 enabled uses AVX2 and requires it at runtime.
-For older x86-64 CPUs, use `-Dcpu=baseline` to select the portable implementation.
+Run `olaf config` to check the active Sven kernels. Baseline x86-64 CLI builds
+include both portable and AVX2 implementations of channel mixing and code
+comparison. Olaf selects AVX2 at startup when the processor and operating
+system support it. Apple silicon uses NEON.
+
+Use `-Dcpu=baseline` for an x86-64 binary that also runs on older machines.
+Explicitly targeting AVX2 allows the compiler to use it throughout the program
+and requires AVX2 at runtime.
 
 ![Olaf components and the portable C core](../olaf-architecture.svg)
 

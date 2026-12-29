@@ -230,6 +230,7 @@ fn run(init: std.process.Init) !void {
 
     const args_list = try init.minimal.args.toSlice(init.arena.allocator());
     const invocation: ?Invocation = if (args_list.len < 2) null else try resolveCommand(args_list[1..]) orelse return;
+    if (@import("sven_options").dispatch) @import("olaf_cli_sven_dispatch.zig").init(io);
     @import("olaf_c").audio_init();
 
     // Resolve $HOME once (the process environment is no longer globally
