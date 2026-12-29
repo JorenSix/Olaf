@@ -108,6 +108,15 @@ int main(int argc, char **argv) {
     assert(!memcmp(recording.cells, again.cells, recording.count * sizeof(recording.cells[0])));
     assert(!extract(music[0], SAMPLES, 1000, 1, &again) && !extract(music[0], 0, 1000, 0, &again));
     assert(extract(music[0], RATE / 2, 1000, 0, &again) && again.count == 1);
+    assert(again.duration == 0.5f && sven.sample_count == RATE / 2);
+
+    // Explicit silence must produce the same code, but only real samples count towards duration.
+    const size_t shortest = (OLAF_SVEN_FRAMES - 1) * OLAF_SVEN_STEP_SIZE + OLAF_SVEN_BLOCK_SIZE;
+    memcpy(query, music[0], RATE / 2 * sizeof(float));
+    memset(query + RATE / 2, 0, (shortest - RATE / 2) * sizeof(float));
+    assert(extract(query, shortest, 77, 0, &recording) && recording.count == 1);
+    assert(recording.duration == (float)shortest / RATE && sven.sample_count == shortest);
+    assert(!memcmp(recording.codes, again.codes, sizeof(recording.codes[0])) && recording.cells[0] == again.cells[0]);
 
     assert(olaf_sven_index_open(&sven_index, argv[2], false));
     for (int i = 0; i < RECORDINGS; ++i) {
