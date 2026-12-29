@@ -22,8 +22,8 @@
  * It has a 3x3 convolution, thirteen separable blocks and a full layer. The vectors of
  * the same moment in a recording stay close together after noise, echoes and filtering.
  *
- * Mixing channels takes nearly all the time. It has a portable version in olaf_sven_mix.c
- * and one for Apple silicon in olaf_sven_mix_neon.c. Link exactly one of them.
+ * Link exactly one channel mixer from olaf_sven_mix.c (portable),
+ * olaf_sven_mix_neon.c (Apple silicon) or olaf_sven_mix_avx2.c (x86-64 AVX2).
  */
 
 #ifndef OLAF_SVEN_NETWORK_H

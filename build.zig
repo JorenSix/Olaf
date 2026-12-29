@@ -387,15 +387,17 @@ const sven_sources = [_][]const u8{
 /// Where a program finds the trained network of the sven preset.
 const SvenModel = enum { in_program, in_ape };
 
-/// Add the Sven sources and its trained model. Apple silicon has its own version of the
-/// two busiest files, all other targets use portable C.
+/// Select Sven kernels from the target CPU so baseline binaries stay portable.
 fn addSven(exe: *std.Build.Step.Compile, b: *std.Build, cflags: []const []const u8, model: SvenModel) void {
     const target = exe.root_module.resolved_target.?.result;
     const apple = target.os.tag == .macos and target.cpu.arch == .aarch64;
+    const avx2 = target.cpu.arch == .x86_64 and std.Target.x86.featureSetHas(target.cpu.features, .avx2);
     exe.root_module.addCSourceFiles(.{ .files = &sven_sources, .flags = cflags });
     exe.root_module.addCSourceFiles(.{
         .files = if (apple)
             &.{ "src/olaf_sven_compare_neon.c", "src/olaf_sven_mix_neon.c" }
+        else if (avx2)
+            &.{ "src/olaf_sven_compare_avx2.c", "src/olaf_sven_mix_avx2.c" }
         else
             &.{ "src/olaf_sven_compare.c", "src/olaf_sven_mix.c" },
         .flags = cflags,

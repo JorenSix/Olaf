@@ -22,8 +22,8 @@
  * A code describes about one second of audio with 128 numbers of two bits. The first
  * half holds the signs and doubles as a sketch for a quick first comparison.
  *
- * The comparisons have a portable version in olaf_sven_compare.c and one for Apple
- * silicon in olaf_sven_compare_neon.c. Link exactly one of them, they return the same values.
+ * Link exactly one comparison implementation from olaf_sven_compare.c (portable),
+ * olaf_sven_compare_neon.c (Apple silicon) or olaf_sven_compare_avx2.c (x86-64 AVX2).
  */
 
 #ifndef OLAF_SVEN_CODE_H
