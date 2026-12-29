@@ -53,3 +53,36 @@ At 16 kHz, `{"max_frequency_bin": 384}` sets a 6 kHz cutoff.
 Gabor presets use `minimum_frequency` and `maximum_frequency` directly in Hz.
 
 See [CLI inputs and fragments](cli.md) and [REST server settings](rest.md).
+
+## Portable music directories
+
+Set `music_dir` to the local root of a collection. Start with a fresh index
+and cache. For example, on the indexing computer use
+
+```json
+{
+  "preset": "sven",
+  "music_dir": "/home/joren/Music",
+  "db_folder": "~/.olaf/sven/db/",
+  "cache_folder": "~/.olaf/sven/cache/"
+}
+```
+
+Run `olaf store --threads 4 ~/Music`. All desktop presets store paths inside
+the root relative to it. Files outside it keep absolute paths. Explicit IDs
+remain labels. An empty or omitted root keeps the traditional absolute paths.
+Changing this setting does not convert an existing absolute-path index.
+
+To transfer a Sven index, stop all writers, close the destination database
+and copy only `data.mdb` to a **fresh** folder. For example, on the destination
+computer with a compatible 64-bit build and the same Sven model, run
+
+```sh
+mkdir -p ~/.olaf/sven/db
+rsync -avP luna:~/.olaf/sven/db/data.mdb ~/.olaf/sven/db/
+```
+
+Keep the same directory structure beneath the new root and set `music_dir`
+to its local path, for example `/Volumes/Music`. Run `olaf stats --files --limit 5`
+and check a known excerpt. Each computer can now update its own copy.
+Never transfer `lock.mdb`. Matching still works with the music drive offline.

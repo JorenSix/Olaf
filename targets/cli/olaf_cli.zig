@@ -271,6 +271,10 @@ fn run(init: std.process.Init) !void {
     var args = try parseArgs(allocator, io, home, &config, cmd, rest_args);
     defer args.deinit(allocator);
 
+    config.relative_output = args.relative;
+    for (args.audio_files.items) |*file| {
+        if (file.explicit_id or config.music_dir.len != 0) try @import("olaf_cli_paths.zig").prepare(allocator, config.music_dir, file);
+    }
     if (cmd.needs_audio_files and args.audio_files.items.len == 0) {
         print("This command needs audio files, none are found.\n", .{});
         printUsage(cmd);
@@ -291,7 +295,10 @@ fn parseArgs(allocator: std.mem.Allocator, io: Io, home: ?[]const u8, config: *c
     while (i < args_list.len) : (i += 1) {
         const arg = args_list[i];
 
-        if (std.mem.eql(u8, arg, "--stdin-format")) {
+        if (std.mem.eql(u8, arg, "--relative")) {
+            try allow(cmd, .relative, arg);
+            args.relative = true;
+        } else if (std.mem.eql(u8, arg, "--stdin-format")) {
             i += 1;
             if (i >= args_list.len or !std.mem.eql(u8, args_list[i], "f32le")) {
                 print("Expected --stdin-format f32le\n", .{});

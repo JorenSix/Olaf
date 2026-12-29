@@ -171,7 +171,7 @@ fn printHas(arena: std.mem.Allocator, job: Job, file: AudioFileWithId, r: rest.R
         const offset_text = numberText(q, "query_offset") orelse "0";
         f.* = .{ .offset = std.fmt.parseFloat(f32, offset_text) catch 0, .matches = try matchesAt(arena, all_matches, offset_text) };
     }
-    try olaf_cli_has.report(arena, job.io, job.has_format, file.path, fragments, job.threshold);
+    try olaf_cli_has.report(arena, job.io, job.has_format, file.path, fragments, job.threshold, job.config);
 }
 
 fn summaryMatches(summary: ?json.Value) []const json.Value {

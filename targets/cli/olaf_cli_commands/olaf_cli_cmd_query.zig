@@ -11,14 +11,15 @@ pub const CommandInfo = struct {
     pub const name = "query";
     pub const description = "Use - for stdin. Query for fingerprint matches.";
     pub const options = &[_]types.Option{
+        .{ .name = "--relative", .text = "Show portable reference paths relative to music_dir." },
         .{ .name = "--fragmented", .text = "Chop queries into fragments of fragment_duration_in_seconds (default 30s, 5s overlap) and match each fragment." },
         .{ .name = "--threads n", .text = "The number of threads to use." },
         .{ .name = "--no-identity-match", .text = "Identity matches are not reported." },
         .{ .name = "--format <csv|json>", .text = "Output format (default: csv)." },
     };
-    pub const help = "[--stdin-format f32le] [--fragmented] [--threads n] [--format <csv|json>] [audio_file...] | --with-ids [[audio_file audio_identifier]...]";
+    pub const help = "[--relative] [--stdin-format f32le] [--fragmented] [--threads n] [--format <csv|json>] [audio_file...] | --with-ids [[audio_file audio_identifier]...]";
     pub const needs_audio_files = true;
-    pub const flags = &[_]types.Flag{ .threads, .fragmented, .no_identity_match, .format, .with_ids };
+    pub const flags = &[_]types.Flag{ .relative, .threads, .fragmented, .no_identity_match, .format, .with_ids };
 };
 
 pub fn execute(allocator: std.mem.Allocator, args: *types.Args) !void {

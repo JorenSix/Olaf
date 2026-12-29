@@ -16,6 +16,7 @@
     "robust_lookup": {"type": "string", "default": "broad", "enum": ["broad", "anchor_window", "exact_geometry", "ratio_window", "adaptive", "bounded"], "description": "The robust preset defaults to adaptive, which widens sparse searches. Experimental bounded retries saturated ranges by anchor and span within 21 probes. An explicit broad setting keeps the original lookup. anchor_window uses narrower scans per temporal ratio. exact_geometry uses one scan per fingerprint. ratio_window also searches the adjacent time ratios in up to three scans. No reindexing required."},
     "min_score": {"type": "number", "default": 0.05, "minimum": 0, "maximum": 1, "description": "Minimum score for robust and sven matches. The sven preset uses 0.13."},
     "diagnostic_candidates": {"type": "boolean", "default": false, "description": "Include candidates before final score threshold for evaluation."},
+    "music_dir": {"type":"string","default":"","description":"Local root for portable recording paths. Empty uses absolute paths."},
     "db_folder": {
       "type": "string",
       "description": "Path to the database folder.",

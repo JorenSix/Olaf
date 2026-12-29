@@ -247,6 +247,8 @@ pub const Match = struct {
     query_stop: f32,
     path: []const u8,
     match_identifier: u32,
+    relative_path: ?[]const u8 = null,
+    label: bool = false,
     reference_start: f32,
     reference_stop: f32,
     /// Extra alignment diagnostics are emitted only for extended matches.

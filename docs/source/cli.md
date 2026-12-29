@@ -127,3 +127,11 @@ olaf to_wav excerpt.mp3
 `delete` needs the original audio to recompute its fingerprints.
 `clear` prompts before removing database and cache files. **`clear -f` bypasses confirmation.**
 Check the active paths with `olaf config` first.
+
+### Portable reference paths
+
+With [music_dir](configuration.md#portable-music-directories) configured,
+`query`, `has`, `dedup` and `stats --files` show local absolute reference paths.
+Add `--relative` for the stored path within the music directory. External paths
+and explicit identifiers keep their original spelling. Use a fresh cache when
+switching to portable paths.

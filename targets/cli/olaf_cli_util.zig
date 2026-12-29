@@ -130,6 +130,7 @@ test "absolutePath normalizes absolute paths" {
 pub const AudioFileWithId = struct {
     path: []const u8,
     identifier: []const u8,
+    explicit_id: bool = false,
     raw_pipe: bool = false,
 
     pub fn deinit(self: AudioFileWithId, allocator: std.mem.Allocator) void {
@@ -165,7 +166,7 @@ pub fn audioFileListWithId(
                 const identifier = try allocator.dupe(u8, audio_file_identifier);
                 errdefer allocator.free(identifier);
                 debug("Found audio file: {s} with identifier: {s}", .{ path, identifier });
-                try files.append(allocator, .{ .path = path, .identifier = identifier });
+                try files.append(allocator, .{ .path = path, .identifier = identifier, .explicit_id = true });
             } else {
                 l_err("File is not an audio file: {s}\n", .{expanded});
                 return error.NotAudioFile;
@@ -279,7 +280,7 @@ pub fn appendAudioFile(allocator: std.mem.Allocator, files: *std.ArrayList(Audio
     errdefer allocator.free(path_copy);
     const identifier = try allocator.dupe(u8, identifier_opt orelse path);
     errdefer allocator.free(identifier);
-    try files.append(allocator, .{ .path = path_copy, .identifier = identifier });
+    try files.append(allocator, .{ .path = path_copy, .identifier = identifier, .explicit_id = identifier_opt != null });
 }
 
 fn lessThanByPath(_: void, a: AudioFileWithId, b: AudioFileWithId) bool {

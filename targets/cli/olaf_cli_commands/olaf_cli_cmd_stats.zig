@@ -8,6 +8,7 @@ pub const CommandInfo = struct {
     pub const name = "stats";
     pub const description = "Summarize the indexed collection. File limits never change the totals.";
     pub const options = &[_]types.Option{
+        .{ .name = "--relative", .text = "Show portable reference paths relative to music_dir." },
         .{ .name = "--files", .text = "List recordings in database order." },
         .{ .name = "--limit n", .text = "Show the first n recordings (implies --files)." },
         .{ .name = "--db", .text = "Include LMDB page size, tree depth and entry count." },
@@ -15,9 +16,9 @@ pub const CommandInfo = struct {
         .{ .name = "--format human|json|csv", .text = "Output format (default: human). CSV ends with a summary row." },
         .{ .name = "-h, --help", .text = "Show this help." },
     };
-    pub const help = "[--files] [--limit n] [--db] [--verbose] [--format human|json|csv]";
+    pub const help = "[--relative] [--files] [--limit n] [--db] [--verbose] [--format human|json|csv]";
     pub const needs_audio_files = false;
-    pub const flags = &[_]types.Flag{ .files, .limit, .db, .verbose, .format };
+    pub const flags = &[_]types.Flag{ .relative, .files, .limit, .db, .verbose, .format };
 };
 
 pub fn execute(allocator: std.mem.Allocator, args: *types.Args) !void {
@@ -27,6 +28,8 @@ pub fn execute(allocator: std.mem.Allocator, args: *types.Args) !void {
     var stdout = std.Io.File.stdout().writerStreaming(args.io, &buffer);
     var report = Report{
         .w = &stdout.interface,
+        .root = config.music_dir,
+        .short = args.relative,
         .format = args.format orelse .human,
         .files = args.files or verbose,
         .db = args.db or verbose,
@@ -75,6 +78,8 @@ fn duration(w: *Writer, seconds: f64) !void {
 
 // Rows precede the summary so every format needs just one cursor and bounded memory.
 const Report = struct {
+    root: []const u8 = "",
+    short: bool = false,
     w: *Writer,
     format: output.Format,
     files: bool,
@@ -104,6 +109,9 @@ const Report = struct {
         self.prints = try std.math.add(u64, self.prints, prints);
         self.seconds += seconds;
         if (!self.files or self.count > self.limit) return;
+        const a = std.heap.page_allocator;
+        const shown = try @import("../olaf_cli_paths.zig").display(a, self.root, meta.path, self.short);
+        defer a.free(shown);
         const rate = if (seconds > 0) number(prints) / seconds else 0;
         const w = self.w;
         switch (self.format) {
@@ -112,17 +120,17 @@ const Report = struct {
                 try w.print("{d:>10}  ", .{id});
                 try duration(w, seconds);
                 var buf: [26]u8 = undefined;
-                try w.print("  {s:>12}  {d:>6.2}  {s}\n", .{ grouped(&buf, prints), rate, meta.path });
+                try w.print("  {s:>12}  {d:>6.2}  {s}\n", .{ grouped(&buf, prints), rate, shown });
             },
             .json => {
                 if (self.count > 1) try w.writeByte(',');
                 try w.print("{{\"id\":{d},\"path\":", .{id});
-                try output.jsonString(w, meta.path);
+                try output.jsonString(w, shown);
                 try w.print(",\"duration_seconds\":{d},\"fingerprints\":{d},\"fingerprints_per_second\":{d}}}", .{ seconds, prints, rate });
             },
             .csv => {
                 try w.print("file,{d},", .{id});
-                try output.csvField(w, meta.path);
+                try output.csvField(w, shown);
                 try w.print(",{d},{d},{d},,,", .{ seconds, prints, rate });
                 if (self.db) try w.writeAll(",,,");
                 try w.writeByte('\n');

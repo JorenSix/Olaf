@@ -8,11 +8,12 @@ pub const Option = @import("olaf_cli_help.zig").Option;
 
 /// Command-line options. Each command lists the ones it supports in
 /// `CommandInfo.flags`; any other option is a usage error.
-pub const Flag = enum { threads, no_identity_match, with_ids, fragmented, skip_store, format, force, verbose, listen, instances, threshold, files, db, limit };
+pub const Flag = enum { relative, threads, no_identity_match, with_ids, fragmented, skip_store, format, force, verbose, listen, instances, threshold, files, db, limit };
 
 /// Shared Args type for all commands
 pub const Args = struct {
     audio_files: std.ArrayList(olaf_cli_util.AudioFileWithId),
+    relative: bool = false,
     threads: u32 = 1,
     fragmented: bool = false,
     use_audio_ids: bool = false,

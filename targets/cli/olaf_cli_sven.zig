@@ -21,7 +21,7 @@ pub fn profile() [64:0]u8 {
     return result;
 }
 
-pub const Stats = struct { audio_seconds: f64, cpu_seconds: f64, codes: usize };
+pub const Stats = struct { audio_seconds: f64, cpu_seconds: f64, codes: usize, internal_id: u32 = 0 };
 
 fn cpuSeconds(start: c.clock_t) f64 {
     return @as(f64, @floatFromInt(c.clock() - start)) / @as(f64, @floatFromInt(c.CLOCKS_PER_SEC));
@@ -187,7 +187,7 @@ fn extract(allocator: std.mem.Allocator, context: *anyopaque, read: ReadFn) !*c.
 
 const ReadFn = *const fn (?*anyopaque, [*c]f32, c_int) callconv(.c) c_int;
 
-fn save(allocator: std.mem.Allocator, recording: *const c.Olaf_Sven_Recording, identifier: []const u8, id: u32, config: *const Config) !void {
+fn save(allocator: std.mem.Allocator, recording: *const c.Olaf_Sven_Recording, identifier: []const u8, config: *const Config) !u32 {
     var metadata: c.Olaf_Resource_Metadata = std.mem.zeroes(c.Olaf_Resource_Metadata);
     metadata.duration = recording.duration;
     const length = @min(identifier.len, metadata.path.len - 1);
@@ -197,19 +197,24 @@ fn save(allocator: std.mem.Allocator, recording: *const c.Olaf_Sven_Recording, i
     defer allocator.free(folder);
     var index: c.Olaf_Sven_Index = undefined;
     try Shared.write(&index, folder);
-    _ = c.olaf_sven_index_store(&index, id, &metadata, &recording.codes, &recording.cells, recording.count);
+    const id = (@import("olaf_cli_paths.zig").Lookup{ .sven = &index }).resolve(identifier, true) catch |err| {
+        try Shared.finish(&index);
+        return err;
+    };
+    _ = c.olaf_sven_index_store(&index, id.?, &metadata, &recording.codes, &recording.cells, recording.count);
     try Shared.finish(&index);
+    return id.?;
 }
 
-pub fn store(allocator: std.mem.Allocator, input: Input, identifier: []const u8, id: u32, config: *const Config) !Stats {
+pub fn store(allocator: std.mem.Allocator, input: Input, identifier: []const u8, config: *const Config) !Stats {
     const cpu_start = c.clock();
     // Many threads can extract at the same time. Only saving needs the index.
     var source = try Source.open(allocator, input);
     defer source.close();
     const recording = extract(allocator, &source, Source.read) catch |err| return input.reason(err);
     defer allocator.destroy(recording);
-    try save(allocator, recording, identifier, id, config);
-    return .{ .audio_seconds = recording.duration, .cpu_seconds = cpuSeconds(cpu_start), .codes = recording.count };
+    const key = try save(allocator, recording, identifier, config);
+    return .{ .internal_id = key, .audio_seconds = recording.duration, .cpu_seconds = cpuSeconds(cpu_start), .codes = recording.count };
 }
 
 /// First line of a cache file. Every other line has the cell and the code in hexadecimal.
@@ -239,7 +244,7 @@ pub fn cache(allocator: std.mem.Allocator, input: Input, identifier: []const u8)
 }
 
 /// Store a cache file. An incomplete or changed file is refused as a whole.
-pub fn storeCached(allocator: std.mem.Allocator, path: []const u8, identifier: []const u8, id: u32, duration: f32, count: i64, config: *const Config) !void {
+pub fn storeCached(allocator: std.mem.Allocator, path: []const u8, identifier: []const u8, duration: f32, count: i64, config: *const Config) !u32 {
     if (count < 1 or count > c.OLAF_SVEN_MAX_CODES) return error.MalformedCacheFile;
     const line_size = "65535, \n".len + 2 * @sizeOf(c.Olaf_Sven_Code);
     const limit = cache_header.len + @as(usize, @intCast(count)) * line_size + 1;
@@ -264,7 +269,7 @@ pub fn storeCached(allocator: std.mem.Allocator, path: []const u8, identifier: [
         recording.count += 1;
     }
     if (recording.count != count) return error.MalformedCacheFile;
-    try save(allocator, recording, identifier, id, config);
+    return save(allocator, recording, identifier, config);
 }
 
 /// Passes audio on to the network and prints the band levels of every frame on the way.
