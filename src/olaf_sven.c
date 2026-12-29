@@ -58,6 +58,7 @@ void olaf_sven_open(Olaf_Sven * sven, Olaf_Sven_Read_Callback read_callback, voi
 	sven->stream_failed = false;
 	sven->unused_count = 0;
 	sven->sample_count = 0;
+	sven->padding_count = 0;
 	sven->frame_count = 0;
 }
 
@@ -65,9 +66,10 @@ void olaf_sven_open(Olaf_Sven * sven, Olaf_Sven_Read_Callback read_callback, voi
 static size_t pad_short_stream(Olaf_Sven * sven){
 	const size_t shortest = (OLAF_SVEN_FRAMES - 1) * OLAF_SVEN_STEP_SIZE + OLAF_SVEN_BLOCK_SIZE;
 	if(sven->sample_count == 0 || sven->sample_count >= shortest) return 0;
-	size_t count = shortest - sven->sample_count;
+	size_t count = shortest - sven->sample_count - sven->padding_count;
 	if(count > OLAF_SVEN_READ_SIZE) count = OLAF_SVEN_READ_SIZE;
 	memset(sven->samples, 0, count * sizeof(float));
+	sven->padding_count += count;
 	return count;
 }
 
@@ -77,12 +79,14 @@ static bool read_samples(Olaf_Sven * sven){
 		const int result = sven->read_callback(sven->read_context, sven->samples, OLAF_SVEN_READ_SIZE);
 		sven->stream_failed = result < 0 || result > OLAF_SVEN_READ_SIZE;
 		sven->stream_ended = result <= 0 || sven->stream_failed;
-		if(!sven->stream_ended) count = (size_t) result;
+		if(!sven->stream_ended){
+			count = (size_t) result;
+			sven->sample_count += count;
+		}
 	}
 	if(sven->stream_ended && !sven->stream_failed) count = pad_short_stream(sven);
 	sven->unused = sven->samples;
 	sven->unused_count = count;
-	sven->sample_count += count;
 	return count > 0;
 }
 

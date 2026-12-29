@@ -80,7 +80,8 @@
 		float samples[OLAF_SVEN_READ_SIZE]; /**< Audio that was read. */
 		const float * unused; /**< The first sample that is not used yet. */
 		size_t unused_count; /**< Number of samples that are not used yet. */
-		size_t sample_count; /**< Samples read from this stream. */
+		size_t sample_count; /**< Samples read from the stream, excluding padding. */
+		size_t padding_count; /**< Silent samples added to complete the first vector. */
 		Olaf_Sven_Read_Callback read_callback; /**< Source of audio. */
 		void * read_context; /**< Argument for read_callback. */
 		bool stream_ended; /**< There is no more audio to read. */
