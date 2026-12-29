@@ -96,15 +96,22 @@ const commands = [_]Command{
     command(cmd_rest),
 };
 
-fn printCommandList() void {
+const version = "Olaf " ++ @import("cli_options").version;
+
+fn printHelp(topic: ?Command) void {
     var buf: [4096]u8 = undefined;
     var stdout = Io.File.stdout().writerStreaming(olaf_cli_util.defaultIo(), &buf);
     const w = &stdout.interface;
     const width = olaf_cli_help.terminalWidth();
-    w.writeAll("The following commands are valid:\n") catch {};
-    for (commands) |cmd| {
+    if (topic) |cmd| {
         writeCommand(w, cmd, width);
-        for (cmd.subcommands) |sub| writeCommand(w, sub, width);
+    } else {
+        w.writeAll(version ++ " - Overly Lightweight Audio Fingerprinting\n" ++
+            "Usage: olaf <command> [options]\n" ++
+            "  olaf help [command [subcommand]]   Show help (-h, --help)\n" ++
+            "  olaf --version                    Show version (-V)\n\n" ++
+            "The following commands are valid:\n") catch {};
+        for (commands) |cmd| writeCommand(w, cmd, width);
     }
     w.flush() catch {};
 }
@@ -117,6 +124,7 @@ fn writeCommand(w: *Io.Writer, cmd: Command, width: usize) void {
         .usage = cmd.help,
         .options = cmd.options,
     }, width) catch {};
+    for (cmd.subcommands) |sub| writeCommand(w, sub, width);
 }
 
 /// "olaf <name> <usage>" for a usage error, wrapped to the terminal; a
@@ -134,27 +142,74 @@ fn printUsage(cmd: Command) void {
     w.flush() catch {};
 }
 
-fn printHelp(io: Io, launcher: ?[]const u8) !void {
-    var exe_path_buf: [std.fs.max_path_bytes]u8 = undefined;
-    const exe_path_len = std.process.executablePath(io, &exe_path_buf) catch {
-        print("Olaf - Overly Lightweight Audio Fingerprinting\n", .{});
-        printCommandList();
-        return;
-    };
-    const exe_path = launcher orelse exe_path_buf[0..exe_path_len];
+fn helpFlag(arg: []const u8) bool {
+    return std.mem.eql(u8, arg, "--help") or std.mem.eql(u8, arg, "-h");
+}
 
-    const date = olaf_cli_util.getFileModificationDate(io, exe_path) catch {
-        print("Olaf - Overly Lightweight Audio Fingerprinting\n", .{});
-        printCommandList();
-        return;
-    };
+const Invocation = struct {
+    cmd: Command,
+    args: []const [:0]const u8,
+};
 
-    print("Olaf {d}.{d:0>2}.{d:0>2} - Overly Lightweight Audio Fingerprinting\n", .{ date.year, date.month, date.day });
-    printCommandList();
+/// Resolve help before reading configuration, creating directories or opening audio.
+fn resolveCommand(argv: []const [:0]const u8) !?Invocation {
+    var args = argv;
+    if (std.mem.eql(u8, args[0], "--version") or std.mem.eql(u8, args[0], "-V")) {
+        if (args.len != 1) {
+            print("Usage: olaf --version\n", .{});
+            return error.Usage;
+        }
+        print(version ++ "\n", .{});
+        return null;
+    }
+    var help = std.mem.eql(u8, args[0], "help") or helpFlag(args[0]);
+    if (help) args = args[1..];
+    if (args.len == 0) {
+        printHelp(null);
+        return null;
+    }
+    const top = for (commands) |cmd| {
+        if (std.mem.eql(u8, cmd.name, args[0])) break cmd;
+    } else {
+        print("No such command: '{s}'\n", .{args[0]});
+        printHelp(null);
+        return error.Usage;
+    };
+    args = args[1..];
+    var cmd = top;
+    if (top.subcommands.len > 0) {
+        if (args.len > 0 and (helpFlag(args[0]) or std.mem.eql(u8, args[0], "help"))) {
+            help = true;
+            args = args[1..];
+        }
+        if (help and args.len == 0) {
+            printHelp(top);
+            return null;
+        }
+        cmd = for (top.subcommands) |sub| {
+            if (args.len > 0 and std.mem.eql(u8, sub.name[top.name.len + 1 ..], args[0])) break sub;
+        } else {
+            if (args.len > 0) print("Unknown 'olaf {s}' subcommand '{s}'.\n", .{ top.name, args[0] });
+            printUsage(top);
+            return error.Usage;
+        };
+        args = args[1..];
+    }
+    if (help and args.len > 0) {
+        printUsage(cmd);
+        return error.Usage;
+    }
+    for (args) |arg| {
+        if (helpFlag(arg)) help = true;
+    }
+    if (help) {
+        printHelp(cmd);
+        return null;
+    }
+    return .{ .cmd = cmd, .args = args };
 }
 
 pub fn main(init: std.process.Init) !u8 {
-    @import("olaf_c").audio_init();
     run(init) catch |err| switch (err) {
         error.Usage => return 2,
         // Per-file failures were already logged; skip the redundant trace.
@@ -172,6 +227,10 @@ pub fn main(init: std.process.Init) !u8 {
 fn run(init: std.process.Init) !void {
     const allocator = init.gpa;
     const io = init.io;
+
+    const args_list = try init.minimal.args.toSlice(init.arena.allocator());
+    const invocation: ?Invocation = if (args_list.len < 2) null else try resolveCommand(args_list[1..]) orelse return;
+    @import("olaf_c").audio_init();
 
     // Resolve $HOME once (the process environment is no longer globally
     // accessible in 0.16); threaded into config/path expansion.
@@ -193,7 +252,7 @@ fn run(init: std.process.Init) !void {
     if (tmp_dir) |t| olaf_cli_threading.setTempRoot(t);
 
     // The APE runs a private cached copy. Keep the public executable as
-    // the reference for adjacent configuration and the date in help.
+    // the reference for adjacent configuration.
     const launcher = init.minimal.environ.getAlloc(allocator, "OLAF_APE_PATH") catch null;
     defer if (launcher) |path| allocator.free(path);
     olaf_cli_sven_model.setLauncher(launcher);
@@ -204,14 +263,7 @@ fn run(init: std.process.Init) !void {
     }
     config.debugPrint();
 
-    const args_list = try init.minimal.args.toSlice(init.arena.allocator());
-
-    debug("Number of arguments: {d}", .{args_list.len});
-    for (args_list, 0..) |arg, index| {
-        debug("args[{d}]: \"{s}\"", .{ index, arg });
-    }
-
-    const preview = args_list.len >= 2 and std.mem.eql(u8, args_list[1], "sync") and for (args_list[2..]) |arg| {
+    const preview = invocation != null and invocation.?.cmd.func == cmd_sync.execute and for (invocation.?.args) |arg| {
         if (std.mem.eql(u8, arg, "--dry-run")) break true;
     } else false;
     if (!preview) {
@@ -233,49 +285,13 @@ fn run(init: std.process.Init) !void {
     }
 
     // No arguments: launch the interactive TUI (ncdu-style browser + db panel).
-    if (args_list.len < 2) {
+    if (invocation == null) {
         try @import("tui/olaf_tui.zig").run(allocator, io, init.environ_map, &config);
         return;
     }
 
-    const command_name = args_list[1];
-    debug("Command name: {s}", .{command_name});
-
-    if (std.mem.eql(u8, command_name, "help") or std.mem.eql(u8, command_name, "--help") or std.mem.eql(u8, command_name, "-h")) {
-        try printHelp(io, launcher);
-        return;
-    }
-
-    const top = for (commands) |cmd| {
-        if (std.mem.eql(u8, cmd.name, command_name)) break cmd;
-    } else {
-        print("No such command: '{s}'\n", .{command_name});
-        try printHelp(io, launcher);
-        return error.Usage;
-    };
-    // `olaf rest store ...`: the subcommand named by the next argument.
-    var cmd = top;
-    var rest_args = args_list[2..];
-    if (top.subcommands.len > 0) {
-        cmd = for (top.subcommands) |sub| {
-            if (rest_args.len > 0 and std.mem.eql(u8, sub.name[top.name.len + 1 ..], rest_args[0])) break sub;
-        } else {
-            // A command group: it needs one of its subcommands.
-            if (rest_args.len > 0) print("Unknown 'olaf {s}' subcommand '{s}'.\n", .{ top.name, rest_args[0] });
-            printUsage(top);
-            return error.Usage;
-        };
-        rest_args = rest_args[1..];
-    }
-
-    if ((cmd.func == cmd_stats.execute or cmd.func == cmd_sync.execute or cmd.func == cmd_delete.execute) and rest_args.len == 1 and
-        (std.mem.eql(u8, rest_args[0], "--help") or std.mem.eql(u8, rest_args[0], "-h")))
-    {
-        var buffer: [4096]u8 = undefined;
-        var stdout = Io.File.stdout().writerStreaming(io, &buffer);
-        writeCommand(&stdout.interface, cmd, olaf_cli_help.terminalWidth());
-        return stdout.interface.flush();
-    }
+    const cmd = invocation.?.cmd;
+    const rest_args = invocation.?.args;
     var args = try parseArgs(allocator, io, home, &config, cmd, rest_args);
     defer args.deinit(allocator);
 

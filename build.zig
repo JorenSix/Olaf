@@ -1,4 +1,5 @@
 const std = @import("std");
+const version: []const u8 = @import("build.zig.zon").version;
 
 pub fn build(b: *std.Build) void {
     const gabor = b.option(bool, "gabor", "Include desktop Gabor support") orelse true;
@@ -172,6 +173,7 @@ pub fn build(b: *std.Build) void {
         // The functional tests run the browser module in node.
         const test_options = b.addOptions();
         test_options.addOption(bool, "gabor", gabor);
+        test_options.addOption([]const u8, "version", version);
         test_options.addOptionPathUntracked("cli", .{ .relative = .{ .base = .install_bin, .sub_path = "olaf" } });
         test_options.addOptionPathUntracked("ape", .{ .relative = .{ .base = .install_bin, .sub_path = "olaf.com" } });
         test_options.addOptionPath("launcher", b.path("targets/ape/run.sh"));
@@ -455,6 +457,9 @@ fn cliExecutable(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.
             .root_source_file = b.path("./targets/cli/olaf_cli.zig"),
         }),
     });
+    const cli_options = b.addOptions();
+    cli_options.addOption([]const u8, "version", version);
+    exe.root_module.addOptions("cli_options", cli_options);
     exe.root_module.addIncludePath(b.path("targets/cli"));
     addSrcIncludes(exe.root_module, b);
     exe.root_module.addImport("olaf_c", bindings(b, target, optimize, false));

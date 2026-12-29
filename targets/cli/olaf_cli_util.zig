@@ -5,8 +5,6 @@ const Io = std.Io;
 const debug = std.log.scoped(.olaf_cli).debug;
 const l_err = std.log.scoped(.olaf_cli).err;
 
-const epoch = std.time.epoch;
-
 /// Io used for fire-and-forget CLI output (the `print` helper). Concurrent work
 /// threads `init.io` explicitly; stdout writes here are serialized by callers
 /// (per-command output mutex) and errors are swallowed, so the global
@@ -27,27 +25,6 @@ pub fn print(comptime fmt: []const u8, args: anytype) void {
     const stdout = &stdout_writer.interface;
     _ = stdout.print(fmt, args) catch {};
     _ = stdout.flush() catch {};
-}
-
-/// Returns the modification date (year, month, day) of a file at `path`.
-pub fn getFileModificationDate(io: Io, path: []const u8) !struct { year: i64, month: u32, day: u32 } {
-    const stat = try Io.Dir.cwd().statFile(io, path, .{});
-    const mtime_ns = @as(u64, @intCast(stat.mtime.nanoseconds));
-
-    // Convert nanoseconds to seconds
-    const mtime_s = @divTrunc(mtime_ns, std.time.ns_per_s);
-
-    // Use Zig's built-in epoch time handling
-    const epoch_seconds = epoch.EpochSeconds{ .secs = mtime_s };
-    const epoch_day = epoch_seconds.getEpochDay();
-    const year_day = epoch_day.calculateYearDay();
-    const month_day = year_day.calculateMonthDay();
-
-    return .{
-        .year = year_day.year,
-        .month = @backingInt(month_day.month),
-        .day = month_day.day_index + 1, // day_index is 0-based
-    };
 }
 
 /// Expands a path, replacing '~/' with `home` if present. Returns a newly
