@@ -156,8 +156,16 @@ const Model = struct {
             return;
         };
         defer self.allocator.free(path);
+        const identity = (if (self.config.music_dir.len == 0 and !@import("../olaf_cli_sven.zig").selected(self.config))
+            self.allocator.dupe(u8, path)
+        else
+            @import("../olaf_cli_paths.zig").identity(self.allocator, self.config.music_dir, path)) catch |e| {
+            self.appendLog("Invalid recording path: {s}", .{@errorName(e)});
+            return;
+        };
+        defer self.allocator.free(identity);
         if (self.config.skip_duplicates) {
-            const stored = olaf_cli_session.storedFlags(self.allocator, self.config, &.{path}) catch null;
+            const stored = olaf_cli_session.storedFlags(self.allocator, self.config, &.{identity}) catch null;
             defer if (stored) |f| self.allocator.free(f);
             if (stored) |f| if (f[0]) {
                 self.appendLog("  already indexed (olaf store -f re-stores it)", .{});
@@ -170,7 +178,7 @@ const Model = struct {
         };
         defer raw.deinit();
 
-        const result = olaf_cli_session.store(self.allocator, raw.input(), path, self.config) catch |e| {
+        const result = olaf_cli_session.store(self.allocator, raw.input(), identity, self.config) catch |e| {
             self.appendLog("  store failed: {s}", .{@errorName(e)});
             return;
         };

@@ -40,6 +40,8 @@ pub const Config = struct {
     home: ?[]const u8 = null,
 
     // Path configurations
+    music_dir: []const u8 = "",
+    relative_output: bool = false,
     db_folder: []const u8 = "~/.olaf/db/",
     cache_folder: []const u8 = "~/.olaf/cache",
 
@@ -183,7 +185,7 @@ pub const Config = struct {
 /// Config fields that are settings (read from JSON and printed), as opposed
 /// to bookkeeping about where the config came from.
 fn isSetting(comptime name: []const u8) bool {
-    return !std.mem.eql(u8, name, "config_path") and !std.mem.eql(u8, name, "home") and !std.mem.eql(u8, name, "arena");
+    return !std.mem.eql(u8, name, "relative_output") and !std.mem.eql(u8, name, "config_path") and !std.mem.eql(u8, name, "home") and !std.mem.eql(u8, name, "arena");
 }
 
 /// The JSON type a setting of type `T` must have, for error messages.
@@ -440,6 +442,7 @@ pub fn readJsonConfigOrDefault(allocator: std.mem.Allocator, io: Io, home: ?[]co
     }
     if (obj) |o| try resolvePreset(&config, o);
     try validate(&config);
+    if (config.music_dir.len != 0) config.music_dir = try olaf_cli_util.canonicalPath(a, io, try olaf_cli_util.expandPath(a, home, config.music_dir));
     config.db_folder = try olaf_cli_util.ensureTrailingSlash(a, try olaf_cli_util.expandPath(a, config.home, config.db_folder));
     config.cache_folder = try olaf_cli_util.expandPath(a, config.home, config.cache_folder);
 

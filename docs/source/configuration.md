@@ -53,3 +53,25 @@ At 16 kHz, `{"max_frequency_bin": 384}` sets a 6 kHz cutoff.
 Gabor presets use `minimum_frequency` and `maximum_frequency` directly in Hz.
 
 See [CLI inputs and fragments](cli.md) and [REST server settings](rest.md).
+
+## Portable music directories
+
+Set `music_dir` to the local root of a collection. Start with a fresh index
+and cache. For example, on the indexing computer use
+
+```json
+{
+  "preset": "sven",
+  "music_dir": "/home/joren/Music",
+  "db_folder": "~/.olaf/sven/db/",
+  "cache_folder": "~/.olaf/sven/cache/"
+}
+```
+
+Run `olaf store --threads 4 ~/Music`. All desktop presets store paths inside
+the root relative to it. Files outside it keep absolute paths. Explicit IDs
+remain labels. An empty or omitted root keeps the traditional absolute paths.
+Changing this setting does not convert an existing absolute-path index.
+
+See [how recording paths work](portable-paths.md) and
+[copy a Sven index to another computer](portable-transfer.md).

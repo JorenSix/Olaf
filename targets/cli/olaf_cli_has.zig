@@ -173,13 +173,22 @@ fn localWorker(job: Job, file: AudioFileWithId, index: usize, total: usize, allo
         const matches = try olaf_cli_session.queryCollect(arena, raw.input(), file.identifier, job.config, 0);
         try results.append(arena, .{ .offset = start, .matches = matches });
     }
-    try report(arena, job.io, job.format, file.path, results.items, job.threshold);
+    try report(arena, job.io, job.format, file.path, results.items, job.threshold, job.config);
 }
 
 /// Evaluate, read the tags of a matched reference and print the record.
-pub fn report(arena: std.mem.Allocator, io: Io, format: Format, query_path: []const u8, fragments: []const FragmentResult, threshold: u32) !void {
+pub fn report(arena: std.mem.Allocator, io: Io, format: Format, query_path: []const u8, fragments: []const FragmentResult, threshold: u32, config: *const Config) !void {
     const v = evaluate(fragments, threshold);
-    const tags = if (v.match and format == .json) readTags(arena, io, v.best.?.path) else null;
+    var tags: ?json.Value = null;
+    if (v.match and format == .json and !v.best.?.label) {
+        const best = v.best.?;
+        if (best.relative_path) |sub| {
+            if (config.music_dir.len != 0) {
+                const path = try std.fs.path.join(arena, &.{ config.music_dir, sub });
+                if (@import("olaf_cli_paths.zig").readable(io, config.music_dir, path)) tags = readTags(arena, io, path);
+            }
+        } else tags = readTags(arena, io, best.path);
+    }
     try writeRecord(arena, format, query_path, v, tags);
 }
 

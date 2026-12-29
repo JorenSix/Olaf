@@ -3,6 +3,7 @@
 //! of the local database, printing exactly the records `olaf store` and
 //! `olaf query` print. Combining databases is the endpoint's job: this only
 //! turns its response envelope back into the local output.
+const paths = @import("olaf_cli_paths.zig");
 const std = @import("std");
 const Io = std.Io;
 const json = std.json;
@@ -73,7 +74,8 @@ fn worker(job: Job, file: AudioFileWithId, index: usize, total: usize, allocator
         .query, .has => .query,
     };
     const params = rest.Params{
-        .identifier = file.identifier,
+        .identifier = paths.text(file.identifier),
+        .library_path = paths.relative(file.identifier) != null,
         .force = job.force,
         .no_identity_match = !job.allow_identity_match,
         .fragmented = job.fragmented or job.action == .has,
@@ -117,12 +119,12 @@ fn printStore(job: Job, file: AudioFileWithId, index: usize, total: usize, r: re
     const internal_id: u32 = @intFromFloat(num(data, "internal_id") orelse return error.InvalidResponse);
     const action = if (data.object.get("action")) |a| (if (a == .string) a.string else "") else "";
     if (std.mem.eql(u8, action, "skip")) {
-        return olaf_cli_output.writeStoreSkip(job.store_format, index, total, file.identifier, internal_id);
+        return olaf_cli_output.writeStoreSkip(job.store_format, index, total, paths.text(file.identifier), internal_id);
     }
     try olaf_cli_output.writeStoreSummary(job.store_format, .{
         .index = index,
         .total = total,
-        .audio_identifier = file.identifier,
+        .audio_identifier = paths.text(file.identifier),
         .internal_id = internal_id,
         .fingerprints = @intFromFloat(num(data, "fingerprints") orelse 0),
         .audio_seconds = num(data, "audio_seconds_exact") orelse num(data, "audio_seconds") orelse 0,
@@ -141,7 +143,7 @@ fn printQuery(arena: std.mem.Allocator, job: Job, file: AudioFileWithId, index: 
 
     for (queries.array.items) |q| {
         const offset_text = numberText(q, "query_offset") orelse "0";
-        const matches = try matchesAt(arena, all_matches, offset_text);
+        const matches = try localMatches(arena, all_matches, offset_text, job.config);
         const info = olaf_cli_output.QueryInfo{
             .index = index,
             .total = total,
@@ -169,9 +171,9 @@ fn printHas(arena: std.mem.Allocator, job: Job, file: AudioFileWithId, r: rest.R
     const fragments = try arena.alloc(olaf_cli_has.FragmentResult, queries.array.items.len);
     for (queries.array.items, fragments) |q, *f| {
         const offset_text = numberText(q, "query_offset") orelse "0";
-        f.* = .{ .offset = std.fmt.parseFloat(f32, offset_text) catch 0, .matches = try matchesAt(arena, all_matches, offset_text) };
+        f.* = .{ .offset = std.fmt.parseFloat(f32, offset_text) catch 0, .matches = try localMatches(arena, all_matches, offset_text, job.config) };
     }
-    try olaf_cli_has.report(arena, job.io, job.has_format, file.path, fragments, job.threshold);
+    try olaf_cli_has.report(arena, job.io, job.has_format, file.path, fragments, job.threshold, job.config);
 }
 
 fn summaryMatches(summary: ?json.Value) []const json.Value {
@@ -182,6 +184,19 @@ fn summaryMatches(summary: ?json.Value) []const json.Value {
 }
 
 /// The summary matches of the query at `offset_text`, in summary order.
+fn localMatches(a: std.mem.Allocator, all: []const json.Value, offset: []const u8, config: *const Config) ![]olaf_cli_output.Match {
+    const matches = try matchesAt(a, all, offset);
+    for (matches) |*m| {
+        if (m.relative_path) |sub| {
+            try paths.validate(sub);
+            if (config.relative_output) m.path = sub else if (config.music_dir.len != 0) {
+                m.path = try std.fs.path.join(a, &.{ config.music_dir, sub });
+            }
+        }
+    }
+    return matches;
+}
+
 fn matchesAt(arena: std.mem.Allocator, all: []const json.Value, offset_text: []const u8) ![]olaf_cli_output.Match {
     var list: std.ArrayList(olaf_cli_output.Match) = .empty;
     for (all) |m| {
@@ -202,6 +217,8 @@ fn matchesAt(arena: std.mem.Allocator, all: []const json.Value, offset_text: []c
             .query_start = @floatCast(num(m, "query_start") orelse 0),
             .query_stop = @floatCast(num(m, "query_stop") orelse 0),
             .path = if (m.object.get("path")) |p| (if (p == .string) p.string else "") else "",
+            .relative_path = if (m.object.get("relative_path")) |v| (if (v == .string) v.string else return error.InvalidResponse) else null,
+            .label = m.object.contains("opaque_id"),
             .match_identifier = @intFromFloat(num(m, "match_identifier") orelse 0),
             .reference_start = @floatCast(num(m, "reference_start") orelse 0),
             .reference_stop = @floatCast(num(m, "reference_stop") orelse 0),

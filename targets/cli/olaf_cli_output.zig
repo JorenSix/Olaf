@@ -247,6 +247,10 @@ pub const Match = struct {
     query_stop: f32,
     path: []const u8,
     match_identifier: u32,
+    relative_path: ?[]const u8 = null,
+    label: bool = false,
+    rest_response: bool = false,
+    unavailable: bool = false,
     reference_start: f32,
     reference_stop: f32,
     /// Extra alignment diagnostics are emitted only for extended matches.
@@ -362,6 +366,14 @@ pub fn formatQueryJson(w: *Io.Writer, q: QueryInfo, stats: QueryStats, matches: 
         try cFloat(w, "%.3f", m.query_stop);
         try w.writeAll(",\n      \"path\": ");
         try jsonString(w, m.path);
+        if (m.rest_response) {
+            if (m.relative_path) |sub| {
+                try w.writeAll(", \"relative_path\": ");
+                try jsonString(w, sub);
+            }
+            if (m.label) try w.writeAll(", \"opaque_id\": true");
+            if (m.label or m.unavailable) try w.writeAll(", \"audio_unavailable\": true");
+        }
         try w.print(",\n      \"match_identifier\": {d},\n      \"reference_start\": ", .{m.match_identifier});
         try cFloat(w, "%.3f", m.reference_start);
         try w.writeAll(",\n      \"reference_stop\": ");

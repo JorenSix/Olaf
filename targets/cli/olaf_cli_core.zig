@@ -12,7 +12,7 @@ pub const c = @import("olaf_c");
 /// Numeric on-disk id of an audio identifier: the number itself when it is a
 /// u32 decimal, otherwise its Jenkins hash (src/olaf_db_id.c).
 pub fn nameToId(identifier: []const u8) u32 {
-    return c.olaf_db_identifier_id(identifier.ptr, identifier.len);
+    return @import("olaf_cli_paths.zig").numeric(identifier);
 }
 
 /// True when the LMDB data file exists in `db_folder` (which always ends in

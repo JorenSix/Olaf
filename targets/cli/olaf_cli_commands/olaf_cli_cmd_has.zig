@@ -7,13 +7,14 @@ pub const CommandInfo = struct {
     pub const name = "has";
     pub const description = "Check whether audio is in the database: a fragmented query per file, a match when the best match_count reaches has_min_match_count (default 20). JSON by default, with the container tags of the matched file.";
     pub const options = &[_]types.Option{
+        .{ .name = "--relative", .text = "Show portable reference paths relative to music_dir." },
         .{ .name = "--threshold n", .text = "The match_count needed for a match." },
         .{ .name = "--threads n", .text = "The number of threads to use." },
         .{ .name = "--format <json|text>", .text = "Output format (default: json)." },
     };
-    pub const help = "[--threshold n] [--threads n] [--format <json|text>] [audio_file...] | --with-ids [[audio_file audio_identifier]...]";
+    pub const help = "[--relative] [--threshold n] [--threads n] [--format <json|text>] [audio_file...] | --with-ids [[audio_file audio_identifier]...]";
     pub const needs_audio_files = true;
-    pub const flags = &[_]types.Flag{ .threads, .with_ids, .format, .threshold };
+    pub const flags = &[_]types.Flag{ .relative, .threads, .with_ids, .format, .threshold };
 };
 
 pub fn execute(allocator: std.mem.Allocator, args: *types.Args) !void {

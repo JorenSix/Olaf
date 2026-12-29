@@ -8,7 +8,8 @@ const Io = std.Io;
 const olaf_cli_config = @import("olaf_cli_config.zig");
 const olaf_cli_util = @import("olaf_cli_util.zig");
 const olaf_cli_util_audio = @import("olaf_cli_util_audio.zig");
-const olaf_cli_core = @import("olaf_cli_core.zig");
+const paths = @import("olaf_cli_paths.zig");
+
 const olaf_cli_output = @import("olaf_cli_output.zig");
 const olaf_cli_session = @import("olaf_cli_session.zig");
 
@@ -146,10 +147,10 @@ const AudioJob = struct {
 
 fn audioWorker(job: AudioJob, file: AudioFileWithId, index: usize, total: usize, allocator: std.mem.Allocator) !void {
     debug("Processing audio file {d}/{d}: {s}", .{ index + 1, total, file.path });
-    const exclude: u32 = if (job.filter_identity) olaf_cli_core.nameToId(file.identifier) else 0;
+    const exclude: u32 = if (job.filter_identity) (try olaf_cli_session.existingId(allocator, job.config, file.identifier) orelse 0) else 0;
 
     if (job.skip) |skip| if (skip[index]) {
-        return olaf_cli_output.writeStoreSkip(job.store_format, index, total, file.identifier, olaf_cli_core.nameToId(file.identifier));
+        return olaf_cli_output.writeStoreSkip(job.store_format, index, total, paths.text(file.identifier), try olaf_cli_session.existingId(allocator, job.config, file.identifier) orelse return error.NotIndexed);
     };
 
     if (job.fragment_seconds != null) {
@@ -187,7 +188,7 @@ fn audioWorker(job: AudioJob, file: AudioFileWithId, index: usize, total: usize,
             try olaf_cli_output.writeStoreSummary(job.store_format, .{
                 .index = index,
                 .total = total,
-                .audio_identifier = file.identifier,
+                .audio_identifier = paths.text(file.identifier),
                 .internal_id = r.internal_id,
                 .fingerprints = r.stats.fingerprints,
                 .audio_seconds = r.stats.audio_seconds,

@@ -3,6 +3,7 @@
 //! operations built on it, plus read-only database access. Only the public
 //! core API (src/*.h) is used.
 const Input = @import("audio.zig").Input;
+const paths = @import("olaf_cli_paths.zig");
 const std = @import("std");
 const Io = std.Io;
 const debug = std.log.scoped(.olaf_cli_session).debug;
@@ -39,6 +40,8 @@ pub const Mode = enum(c_int) {
 // ---------------------------------------------------------------------------
 
 pub const Sink = struct {
+    root: []const u8 = "",
+    short: bool = false,
     /// Drop matches against this id (self-matches in dedup); 0 = keep all.
     exclude: u32 = 0,
     target: union(enum) {
@@ -99,7 +102,15 @@ fn failure(input: ?Input, other: anyerror) anyerror {
     return if (input) |i| i.reason(other) else other;
 }
 
-fn deliver(sink: *Sink, m: Match) void {
+fn deliver(sink: *Sink, raw: Match) void {
+    var m = raw;
+    var buffer: [std.fs.max_path_bytes + 512]u8 = undefined;
+    var fba = std.heap.FixedBufferAllocator.init(&buffer);
+    m.path = paths.display(fba.allocator(), sink.root, raw.path, sink.short) catch |err| {
+        sink.err = err;
+        return;
+    };
+    m.label = paths.isLabel(raw.path);
     switch (sink.target) {
         .print => |q| {
             printHeader(sink);
@@ -113,6 +124,7 @@ fn deliver(sink: *Sink, m: Match) void {
                 sink.err = e;
                 return;
             };
+            if (paths.relative(raw.path)) |sub| owned.relative_path = owned.path[owned.path.len - sub.len ..];
             col.list.append(col.allocator, owned) catch |e| {
                 col.allocator.free(owned.path);
                 sink.err = e;
@@ -355,17 +367,11 @@ pub const StoreResult = struct {
 /// path writes (see the equivalence test below). Prints nothing.
 pub fn store(allocator: std.mem.Allocator, input: Input, identifier: []const u8, config: *const Config) !StoreResult {
     if (sven.selected(config)) {
-        const id = core.nameToId(identifier);
-        const s = try sven.store(allocator, input, identifier, id, config);
-        return .{ .internal_id = id, .stats = svenStats(s) };
+        const s = try sven.store(allocator, input, identifier, config);
+        return .{ .internal_id = s.internal_id, .stats = svenStats(s) };
     }
     var session = try Session.init(allocator, config);
     defer session.deinit();
-
-    // Resolve the identifier to its on-disk numeric id (the number itself for
-    // --with-ids 173050, else hash(identifier)); query results report the
-    // same value as match_identifier.
-    const internal_id = core.nameToId(identifier);
 
     // Phase 1: extract into <scratch>.tdb / <scratch>.meta (no DB, no lock).
     const io = olaf_cli_util.defaultIo();
@@ -386,26 +392,27 @@ pub fn store(allocator: std.mem.Allocator, input: Input, identifier: []const u8,
         .suppress_summary = true,
     });
 
-    try importCache(&session, tdb_path, identifier, @floatCast(run_stats.audio_seconds), @intCast(run_stats.fingerprints));
-    return .{ .internal_id = internal_id, .stats = run_stats };
+    const stored_id = try importCache(&session, tdb_path, identifier, @floatCast(run_stats.audio_seconds), @intCast(run_stats.fingerprints));
+    return .{ .internal_id = stored_id, .stats = run_stats };
 }
 
-fn importCache(session: *Session, path: []const u8, identifier: []const u8, duration: f32, fingerprints: i64) !void {
+fn importCache(session: *Session, path: []const u8, identifier: []const u8, duration: f32, fingerprints: i64) !u32 {
     if (fingerprints < 0 or fingerprints > std.math.maxInt(c_long)) return error.MalformedCacheFile;
     const z = try session.allocator.dupeSentinel(u8, path, 0);
     defer session.allocator.free(z);
     const db = c.olaf_db_new(session.config.db_folder.ptr, false) orelse return error.DatabaseOpenFailed;
     errdefer c.olaf_db_abort(db);
     try session.checkProfile(db);
-    if (!c.olaf_db_import(db, z.ptr, core.nameToId(identifier), @intCast(fingerprints))) return error.MalformedCacheFile;
+    var key = (try (paths.Lookup{ .db = db }).resolve(identifier, true)).?;
+    if (!c.olaf_db_import(db, z.ptr, key, @intCast(fingerprints))) return error.MalformedCacheFile;
     var meta: c.Olaf_Resource_Metadata = std.mem.zeroes(c.Olaf_Resource_Metadata);
     meta.duration = duration;
     meta.fingerprints = @intCast(fingerprints);
     const path_len = @min(identifier.len, meta.path.len - 1);
     @memcpy(meta.path[0..path_len], identifier[0..path_len]);
-    var key: u32 = core.nameToId(identifier);
     c.olaf_db_store_meta_data(db, &key, &meta);
     c.olaf_db_destroy(db);
+    return key;
 }
 
 fn svenStats(s: sven.Stats) RunStats {
@@ -448,7 +455,7 @@ pub fn query(
     }
     switch (format) {
         .csv => {
-            var sink = Sink{ .exclude = exclude_identifier, .target = .{ .print = info } };
+            var sink = Sink{ .root = config.music_dir, .short = config.relative_output, .exclude = exclude_identifier, .target = .{ .print = info } };
             // Only the FFT pipeline prints a header and a summary itself.
             const print_both = strategy(config) != 0 or use_sven;
             if (print_both) sink.header = output.query_csv_header;
@@ -479,7 +486,7 @@ pub fn query(
                 for (list.items) |m| allocator.free(m.path);
                 list.deinit(allocator);
             }
-            var sink = Sink{ .exclude = exclude_identifier, .target = .{ .collect = .{ .allocator = allocator, .list = &list } } };
+            var sink = Sink{ .root = config.music_dir, .short = config.relative_output, .exclude = exclude_identifier, .target = .{ .collect = .{ .allocator = allocator, .list = &list } } };
             const run_stats = if (use_sven)
                 try svenQuery(allocator, input, config, false, &sink)
             else
@@ -511,7 +518,7 @@ pub fn queryCollectWithStats(allocator: std.mem.Allocator, input: Input, identif
         for (list.items) |m| allocator.free(m.path);
         list.deinit(allocator);
     }
-    var sink = Sink{ .exclude = exclude_identifier, .target = .{ .collect = .{ .allocator = allocator, .list = &list } } };
+    var sink = Sink{ .root = config.music_dir, .short = config.relative_output, .exclude = exclude_identifier, .target = .{ .collect = .{ .allocator = allocator, .list = &list } } };
     const run_stats = if (sven.selected(config)) try svenQuery(allocator, input, config, false, &sink) else blk: {
         var session = try Session.init(allocator, config);
         defer session.deinit();
@@ -537,16 +544,30 @@ pub fn deleteStatus(allocator: std.mem.Allocator, identifier: []const u8, config
     return if (db.isStored(identifier)) .{ .deleted = 0 } else .not_indexed;
 }
 
+/// Capture the raw identifier with the ID, then verify it under the writer lock.
+pub fn deleteSven(allocator: std.mem.Allocator, config: *const Config, identifier: []const u8, by_id: bool) !DeleteResult {
+    var key: u32 = undefined;
+    const expected = blk: {
+        var db = try ReadDb.open(allocator, config) orelse return .no_database;
+        defer db.close();
+        key = if (by_id) try std.fmt.parseInt(u32, identifier, 10) else db.findId(identifier) orelse return .not_indexed;
+        const meta = try db.meta(allocator, key) orelse return .not_indexed;
+        break :blk meta.path;
+    };
+    defer allocator.free(expected);
+    const count = try sven.delete(allocator, key, expected, config) orelse return .not_indexed;
+    return .{ .deleted = count };
+}
+
 pub fn delete(allocator: std.mem.Allocator, input: Input, identifier: []const u8, config: *const Config) !DeleteResult {
+    if (sven.selected(config)) return deleteSven(allocator, config, identifier, false);
     const status = try deleteStatus(allocator, identifier, config);
     if (status != .deleted) return status;
-    if (sven.selected(config)) {
-        const count = try sven.delete(allocator, core.nameToId(identifier), config) orelse return .not_indexed;
-        return .{ .deleted = count };
-    }
     var session = try Session.init(allocator, config);
     defer session.deinit();
-    const stats_ = try session.run(.delete, input, identifier, .{ .suppress_summary = true });
+    const id = try existingId(allocator, config, identifier) orelse return .not_indexed;
+    var buffer: [16]u8 = undefined;
+    const stats_ = try session.run(.delete, input, try std.fmt.bufPrint(&buffer, "{d}", .{id}), .{ .suppress_summary = true });
     return .{ .deleted = stats_.fingerprints };
 }
 
@@ -682,8 +703,8 @@ pub fn storeCachedFiles(allocator: std.mem.Allocator, entries: []const CachedFil
             }
         }
         const m = entry.meta;
-        (if (use_sven)
-            sven.storeCached(allocator, entry.cache_path, m.identifier, core.nameToId(m.identifier), m.duration, m.fingerprints, config)
+        _ = (if (use_sven)
+            sven.storeCached(allocator, entry.cache_path, m.identifier, m.duration, m.fingerprints, config)
         else
             importCache(&session, entry.cache_path, m.identifier, m.duration, m.fingerprints)) catch |err| {
             result.* = err;
@@ -736,10 +757,12 @@ pub const ReadDb = struct {
         self.session.deinit();
     }
 
+    pub fn findId(self: *ReadDb, identifier: []const u8) ?u32 {
+        const lookup = paths.Lookup{ .db = self.db, .sven = if (self.reader) |r| r.index else null };
+        return lookup.resolve(identifier, false) catch null;
+    }
     pub fn isStored(self: *ReadDb, identifier: []const u8) bool {
-        var key = core.nameToId(identifier);
-        if (self.reader) |reader| return reader.metadata(key) != null;
-        return c.olaf_db_has_meta_data(self.db, &key);
+        return self.findId(identifier) != null;
     }
 
     /// Metadata for `id`, or null. Caller owns `path`.
@@ -847,6 +870,12 @@ pub fn prepareDb(allocator: std.mem.Allocator, config: *const Config, create: bo
     var session = try Session.init(allocator, config);
     defer session.deinit();
     try session.ensureDb();
+}
+
+pub fn existingId(a: std.mem.Allocator, config: *const Config, id: []const u8) !?u32 {
+    var db = try ReadDb.open(a, config) orelse return null;
+    defer db.close();
+    return db.findId(id);
 }
 
 /// For each identifier, whether it is already indexed. Caller owns the slice.

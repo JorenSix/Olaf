@@ -74,7 +74,7 @@ fn cacheAudioFile(
     debug("Caching audio file {d}/{d}: {s}", .{ index + 1, total, audio_file.path });
 
     // Get audio identifier (hash)
-    const audio_id = olaf_cli_core.nameToId(audio_file.identifier);
+    const audio_id: u64 = if (@import("../olaf_cli_paths.zig").managed(audio_file.identifier)) std.hash.Wyhash.hash(0, audio_file.identifier) else olaf_cli_core.nameToId(audio_file.identifier);
 
     // Create cache file path
     const cache_folder_expanded = try olaf_cli_util.expandPath(allocator, config.home, config.cache_folder);
@@ -101,6 +101,7 @@ fn cacheAudioFile(
     if (complete and !force) {
         const meta = try olaf_cli_session.readCacheMeta(io, allocator, meta_file_path) orelse return error.MalformedCacheFile;
         defer allocator.free(meta.identifier);
+        if (!std.mem.eql(u8, meta.identifier, audio_file.identifier)) return error.RecordingIdCollision;
         if (meta.profile) |profile| {
             if (!std.mem.eql(u8, &profile, &olaf_cli_session.extractionProfile(config))) return error.ExtractionProfileMismatch;
         } else return error.ExtractionProfileMismatch;

@@ -13,6 +13,8 @@ const olaf_cli_help = @import("olaf_cli_help.zig");
 // Import command modules
 const cmd_query = @import("olaf_cli_commands/olaf_cli_cmd_query.zig");
 const cmd_store = @import("olaf_cli_commands/olaf_cli_cmd_store.zig");
+const sven = @import("olaf_cli_sven.zig");
+const cmd_sync = @import("olaf_cli_commands/olaf_cli_cmd_sync.zig");
 const cmd_stats = @import("olaf_cli_commands/olaf_cli_cmd_stats.zig");
 const cmd_config = @import("olaf_cli_commands/olaf_cli_cmd_config.zig");
 const cmd_to_wav = @import("olaf_cli_commands/olaf_cli_cmd_to_wav.zig");
@@ -80,6 +82,7 @@ const commands = [_]Command{
     command(cmd_to_wav),
     command(cmd_to_raw),
     command(cmd_stats),
+    command(cmd_sync),
     command(cmd_store),
     command(cmd_config),
     command(cmd_query),
@@ -208,21 +211,26 @@ fn run(init: std.process.Init) !void {
         debug("args[{d}]: \"{s}\"", .{ index, arg });
     }
 
-    // Create directories if they don't exist. Done before the no-args branch
-    // so the TUI can read database stats from an existing db folder.
-    const db_path = try olaf_cli_util.expandPath(allocator, home, config.db_folder);
-    debug("DB path: {s}", .{db_path});
-    defer allocator.free(db_path);
-    Io.Dir.cwd().createDirPath(io, db_path) catch |errr| {
-        if (errr != error.PathAlreadyExists) return errr;
-    };
+    const preview = args_list.len >= 2 and std.mem.eql(u8, args_list[1], "sync") and for (args_list[2..]) |arg| {
+        if (std.mem.eql(u8, arg, "--dry-run")) break true;
+    } else false;
+    if (!preview) {
+        // Create directories if they don't exist. Done before the no-args branch
+        // so the TUI can read database stats from an existing db folder.
+        const db_path = try olaf_cli_util.expandPath(allocator, home, config.db_folder);
+        debug("DB path: {s}", .{db_path});
+        defer allocator.free(db_path);
+        Io.Dir.cwd().createDirPath(io, db_path) catch |errr| {
+            if (errr != error.PathAlreadyExists) return errr;
+        };
 
-    const cache_path = try olaf_cli_util.expandPath(allocator, home, config.cache_folder);
-    defer allocator.free(cache_path);
-    debug("Cache path: {s}", .{cache_path});
-    Io.Dir.cwd().createDirPath(io, cache_path) catch |errr| {
-        if (errr != error.PathAlreadyExists) return errr;
-    };
+        const cache_path = try olaf_cli_util.expandPath(allocator, home, config.cache_folder);
+        defer allocator.free(cache_path);
+        debug("Cache path: {s}", .{cache_path});
+        Io.Dir.cwd().createDirPath(io, cache_path) catch |errr| {
+            if (errr != error.PathAlreadyExists) return errr;
+        };
+    }
 
     // No arguments: launch the interactive TUI (ncdu-style browser + db panel).
     if (args_list.len < 2) {
@@ -260,7 +268,7 @@ fn run(init: std.process.Init) !void {
         rest_args = rest_args[1..];
     }
 
-    if (cmd.func == cmd_stats.execute and rest_args.len == 1 and
+    if ((cmd.func == cmd_stats.execute or cmd.func == cmd_sync.execute or cmd.func == cmd_delete.execute) and rest_args.len == 1 and
         (std.mem.eql(u8, rest_args[0], "--help") or std.mem.eql(u8, rest_args[0], "-h")))
     {
         var buffer: [4096]u8 = undefined;
@@ -271,6 +279,12 @@ fn run(init: std.process.Init) !void {
     var args = try parseArgs(allocator, io, home, &config, cmd, rest_args);
     defer args.deinit(allocator);
 
+    config.relative_output = args.relative;
+    for (args.audio_files.items) |*file| {
+        if (args.by_id) break;
+        if (file.explicit_id or config.music_dir.len != 0 or sven.selected(&config))
+            try @import("olaf_cli_paths.zig").prepare(allocator, config.music_dir, file);
+    }
     if (cmd.needs_audio_files and args.audio_files.items.len == 0) {
         print("This command needs audio files, none are found.\n", .{});
         printUsage(cmd);
@@ -291,7 +305,10 @@ fn parseArgs(allocator: std.mem.Allocator, io: Io, home: ?[]const u8, config: *c
     while (i < args_list.len) : (i += 1) {
         const arg = args_list[i];
 
-        if (std.mem.eql(u8, arg, "--stdin-format")) {
+        if (std.mem.eql(u8, arg, "--relative")) {
+            try allow(cmd, .relative, arg);
+            args.relative = true;
+        } else if (std.mem.eql(u8, arg, "--stdin-format")) {
             i += 1;
             if (i >= args_list.len or !std.mem.eql(u8, args_list[i], "f32le")) {
                 print("Expected --stdin-format f32le\n", .{});
@@ -311,6 +328,16 @@ fn parseArgs(allocator: std.mem.Allocator, io: Io, home: ?[]const u8, config: *c
             pipe = true;
             if (args.use_audio_ids) i += 1;
             try olaf_cli_util.appendAudioFile(allocator, &args.audio_files, "-", if (args.use_audio_ids) args_list[i] else "stdin");
+        } else if (std.mem.eql(u8, arg, "--dry-run")) {
+            try allow(cmd, .dry_run, arg);
+            args.dry_run = true;
+        } else if (std.mem.eql(u8, arg, "--prune")) {
+            try allow(cmd, .prune, arg);
+            args.prune = true;
+        } else if (std.mem.eql(u8, arg, "--id")) {
+            try allow(cmd, .id, arg);
+            if (!sven.selected(config) or args.use_audio_ids or args.audio_files.items.len != 0) return error.Usage;
+            args.by_id = true;
         } else if (std.mem.eql(u8, arg, "--threads")) {
             try allow(cmd, .threads, arg);
             if (i + 1 < args_list.len) {
@@ -330,6 +357,7 @@ fn parseArgs(allocator: std.mem.Allocator, io: Io, home: ?[]const u8, config: *c
             args.allow_identity_match = false;
         } else if (std.mem.eql(u8, arg, "--with-ids") or std.mem.eql(u8, arg, "--with_ids")) {
             try allow(cmd, .with_ids, arg);
+            if (args.by_id) return error.Usage;
             args.use_audio_ids = true;
         } else if (std.mem.eql(u8, arg, "--fragmented")) {
             try allow(cmd, .fragmented, arg);
@@ -414,6 +442,16 @@ fn parseArgs(allocator: std.mem.Allocator, io: Io, home: ?[]const u8, config: *c
                 printUsage(cmd);
                 return error.Usage;
             }
+            if (cmd.func == cmd_sync.execute) {
+                if (args.directory != null or arg.len == 0) return error.Usage;
+                args.directory = arg;
+                continue;
+            }
+            if (args.by_id) {
+                _ = std.fmt.parseInt(u32, arg, 10) catch return error.Usage;
+                try olaf_cli_util.appendAudioFile(allocator, &args.audio_files, arg, null);
+                continue;
+            }
             if (!cmd.needs_audio_files) {
                 print("'olaf {s}' takes no audio files (got '{s}').\n", .{ cmd.name, arg });
                 return error.Usage;
@@ -424,9 +462,23 @@ fn parseArgs(allocator: std.mem.Allocator, io: Io, home: ?[]const u8, config: *c
                     print("--with-ids expects pairs: audio_file audio_identifier ('{s}' has no identifier)\n", .{arg});
                     return error.Usage;
                 }
-                try olaf_cli_util.audioFileListWithId(allocator, io, home, arg, args_list[i + 1], &args.audio_files, config.allowed_audio_file_extensions);
+                if (cmd.func == cmd_delete.execute and sven.selected(config))
+                    try olaf_cli_util.appendAudioFile(allocator, &args.audio_files, arg, args_list[i + 1])
+                else
+                    try olaf_cli_util.audioFileListWithId(allocator, io, home, arg, args_list[i + 1], &args.audio_files, config.allowed_audio_file_extensions);
                 i += 1; // Skip the next argument as it is the audio identifier
             } else {
+                if (cmd.func == cmd_delete.execute and sven.selected(config)) {
+                    const path = try olaf_cli_util.expandPath(allocator, home, arg);
+                    defer allocator.free(path);
+                    _ = Io.Dir.cwd().statFile(io, path, .{}) catch |err| {
+                        if (err != error.FileNotFound) return err;
+                        const missing = try olaf_cli_util.missingPath(allocator, io, path);
+                        defer allocator.free(missing);
+                        try olaf_cli_util.appendAudioFile(allocator, &args.audio_files, missing, null);
+                        continue;
+                    };
+                }
                 try olaf_cli_util.audioFileList(allocator, io, home, arg, &args.audio_files, config.allowed_audio_file_extensions);
             }
         }

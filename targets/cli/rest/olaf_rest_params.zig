@@ -10,6 +10,7 @@ pub const Params = struct {
     identifier: ?[]const u8 = null,
     /// store: re-store an identifier that is already indexed (`olaf store -f`).
     force: bool = false,
+    library_path: bool = false,
     /// query: drop matches against `identifier` (`--no-identity-match`).
     no_identity_match: bool = false,
     /// query: match fragments of fragment_duration_in_seconds (`--fragmented`).
@@ -22,8 +23,8 @@ pub const ParseError = error{ InvalidParameter, OutOfMemory };
 /// unknown CLI option.
 fn allowed(endpoint: Endpoint, name: []const u8) bool {
     const names: []const []const u8 = switch (endpoint) {
-        .store => &.{ "identifier", "force" },
-        .query => &.{ "identifier", "no_identity_match", "fragmented" },
+        .store => &.{ "identifier", "library_path", "force" },
+        .query => &.{ "identifier", "library_path", "no_identity_match", "fragmented" },
         .stats, .health => &.{},
     };
     for (names) |n| if (std.mem.eql(u8, n, name)) return true;
@@ -50,6 +51,7 @@ pub fn parse(arena: std.mem.Allocator, endpoint: Endpoint, query: []const u8, me
             message.* = try std.fmt.allocPrint(arena, "parameter '{s}' expects true or false, got '{s}'", .{ name, value });
             return error.InvalidParameter;
         };
+        if (std.mem.eql(u8, name, "library_path")) p.library_path = flag;
         if (std.mem.eql(u8, name, "force")) p.force = flag;
         if (std.mem.eql(u8, name, "no_identity_match")) p.no_identity_match = flag;
         if (std.mem.eql(u8, name, "fragmented")) p.fragmented = flag;
@@ -70,7 +72,7 @@ pub fn encodeQuery(w: *std.Io.Writer, endpoint: Endpoint, p: Params) !void {
         try encode(w, id);
         first = false;
     };
-    inline for (.{ "force", "no_identity_match", "fragmented" }) |name| {
+    inline for (.{ "force", "no_identity_match", "fragmented", "library_path" }) |name| {
         if (@field(p, name) and allowed(endpoint, name)) {
             if (!first) try w.writeByte('&');
             try w.writeAll(name ++ "=true");

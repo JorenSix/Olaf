@@ -16,7 +16,7 @@ pub const CommandInfo = struct {
     };
     pub const help = "[-f]";
     pub const needs_audio_files = false;
-    pub const flags = &[_]types.Flag{ .force };
+    pub const flags = &[_]types.Flag{.force};
 };
 
 const print = olaf_cli_util.print;
@@ -123,16 +123,16 @@ pub fn execute(allocator: std.mem.Allocator, args: *types.Args) !void {
     var failed: usize = 0;
     for (entries.items, stored, 1..) |e, is_stored, index| {
         if (is_stored) {
-            print("{d}/{d}, {s}, SKIPPED: already indexed audio file\n", .{ index, total, e.meta.identifier });
+            print("{d}/{d}, {s}, SKIPPED: already indexed audio file\n", .{ index, total, @import("../olaf_cli_paths.zig").text(e.meta.identifier) });
             continue;
         }
         const result = results[next];
         next += 1;
         if (result) |err| {
             failed += 1;
-            print("{d}/{d}, {s}, FAILED: {s} ({s})\n", .{ index, total, e.meta.identifier, @errorName(err), e.cache_path });
+            print("{d}/{d}, {s}, FAILED: {s} ({s})\n", .{ index, total, @import("../olaf_cli_paths.zig").text(e.meta.identifier), @errorName(err), e.cache_path });
         } else {
-            print("{d}/{d}, {s}, stored from cache\n", .{ index, total, e.meta.identifier });
+            print("{d}/{d}, {s}, stored from cache\n", .{ index, total, @import("../olaf_cli_paths.zig").text(e.meta.identifier) });
         }
     }
 

@@ -1,6 +1,7 @@
 {
   "$schema": "./olaf_config.schema.json",
 
+  "music_dir": "",
   "db_folder": "~/.olaf/db/",
   "cache_folder": "~/.olaf/cache/",
   "skip_duplicates": true,
