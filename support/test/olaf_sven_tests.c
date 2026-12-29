@@ -151,6 +151,19 @@ int main(int argc, char **argv) {
     memset(query, 0, sizeof(query));
     assert(find(query, 5 * RATE, &parts).score < lowest);
     assert(olaf_sven_index_close(&sven_index));
+
+    // Move the last recording to the end of an 18-hour track without synthesizing hours of audio.
+    const uint32_t first = OLAF_SVEN_MAX_CODES - recording.count;
+    memset(&again, 0, sizeof(again));
+    memcpy(again.codes + first, recording.codes, recording.count * sizeof(recording.codes[0]));
+    memcpy(again.cells + first, recording.cells, recording.count * sizeof(recording.cells[0]));
+    Olaf_Resource_Metadata metadata = {first / 2.0f + SECONDS, 0, "long"};
+    assert(olaf_sven_index_open(&sven_index, argv[2], false));
+    assert(olaf_sven_index_store(&sven_index, RECORDINGS, &metadata, again.codes, again.cells, OLAF_SVEN_MAX_CODES));
+    assert(olaf_sven_index_close(&sven_index) && olaf_sven_index_open(&sven_index, argv[2], true));
+    const Olaf_Sven_Match late = find(music[RECORDINGS - 1] + 10 * RATE, 5 * RATE, &parts);
+    assert(late.audio_id == RECORDINGS && fabsf(late.offset - (first / 2.0f + 10)) < 0.1f);
+    assert(olaf_sven_index_close(&sven_index));
     pffft_destroy_setup(fft);
     printf("olaf_sven: lowest right score %.2f, unknown music %.2f, positions within %.0f ms\n", lowest, match.score, worst * 1000);
     return 0;

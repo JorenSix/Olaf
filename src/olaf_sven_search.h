@@ -57,7 +57,7 @@
 	/** Votes for a position in a recording. */
 	typedef struct Olaf_Sven_Vote {
 		uint32_t track; /**< Number of the first code of the recording. */
-		int16_t second; /**< Position of the middle of the query, in seconds. */
+		uint16_t second; /**< Position of the middle of the query, in seconds. */
 		int8_t pitch; /**< Pitch variant. */
 		int8_t used; /**< Zero for a free slot. */
 		float score; /**< Sum of the similarities. */
