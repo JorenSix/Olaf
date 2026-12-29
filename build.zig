@@ -60,7 +60,7 @@ pub fn build(b: *std.Build) void {
 
             run_step.addPassthruArgs();
         } else {
-            const exe = cliExecutable(b, target, optimize, &cflags);
+            const exe = cliExecutable(b, target, optimize, &cflags, .in_program);
             b.installArtifact(exe);
 
             // run step
@@ -164,6 +164,7 @@ pub fn build(b: *std.Build) void {
             "targets/cli/olaf_cli_rest_client.zig",
             "targets/cli/olaf_cli_rest_backend.zig",
             "targets/cli/olaf_cli_has.zig",
+            "targets/cli/olaf_cli_sven_model.zig",
             "targets/cli/olaf_cli_help.zig",
             "targets/cli/ui/olaf_ui.zig",
         };
@@ -199,7 +200,7 @@ pub fn build(b: *std.Build) void {
             @import("targets/cli/vendored/ffmpeg/build.zig").link(b, tests, target);
             tests.root_module.addCSourceFile(.{ .file = b.path("targets/cli/audio/decoder.c"), .flags = &.{"-O3"} });
             addCoreSources(tests, b, &cflags, true, false);
-            addSven(tests, b, &cflags);
+            addSven(tests, b, &cflags, .in_program);
             tests.root_module.link_libc = true;
 
             const run_tests = b.addRunArtifact(tests);
@@ -371,6 +372,8 @@ const lmdb_sources = [_][]const u8{
 const desktop_sources = common_sources ++ lmdb_sources ++ .{ "src/olaf_gabor.c", "src/olaf_diagnostics.c", "src/olaf_spectral_frontend.c", "src/olaf_db.c", "src/olaf_fp_db_writer.c" };
 const memory_sources = common_sources ++ .{ "src/olaf_db_mem.c", "src/olaf_fp_db_writer_mem.c" };
 
+const sven_model_path = "targets/cli/olaf_sven.model";
+
 const sven_sources = [_][]const u8{
     "src/olaf_sven.c",
     "src/olaf_sven_code.c",
@@ -380,9 +383,12 @@ const sven_sources = [_][]const u8{
     "src/olaf_sven_spectrum.c",
 };
 
+/// Where a program finds the trained network of the sven preset.
+const SvenModel = enum { in_program, in_ape };
+
 /// Add the Sven sources and its trained model. Apple silicon has its own version of the
 /// two busiest files, all other targets use portable C.
-fn addSven(exe: *std.Build.Step.Compile, b: *std.Build, cflags: []const []const u8) void {
+fn addSven(exe: *std.Build.Step.Compile, b: *std.Build, cflags: []const []const u8, model: SvenModel) void {
     const target = exe.root_module.resolved_target.?.result;
     const apple = target.os.tag == .macos and target.cpu.arch == .aarch64;
     exe.root_module.addCSourceFiles(.{ .files = &sven_sources, .flags = cflags });
@@ -393,7 +399,10 @@ fn addSven(exe: *std.Build.Step.Compile, b: *std.Build, cflags: []const []const 
             &.{ "src/olaf_sven_compare.c", "src/olaf_sven_mix.c" },
         .flags = cflags,
     });
-    exe.root_module.addAnonymousImport("sven_model", .{ .root_source_file = b.path("targets/cli/olaf_sven.model") });
+    exe.root_module.addAnonymousImport("sven_model", .{ .root_source_file = b.path(sven_model_path) });
+    const options = b.addOptions();
+    options.addOption(bool, "shared", model == .in_ape);
+    exe.root_module.addOptions("sven_options", options);
 }
 
 /// Add core Olaf C source files to an executable
@@ -434,7 +443,7 @@ fn bindings(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.built
     return translator.mod;
 }
 
-fn cliExecutable(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, cflags: []const []const u8) *std.Build.Step.Compile {
+fn cliExecutable(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, cflags: []const []const u8, model: SvenModel) *std.Build.Step.Compile {
     const exe = b.addExecutable(.{
         .name = "olaf",
         .root_module = b.createModule(.{
@@ -459,7 +468,7 @@ fn cliExecutable(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.
     @import("targets/cli/vendored/ffmpeg/build.zig").link(b, exe, target);
     exe.root_module.addCSourceFile(.{ .file = b.path("targets/cli/audio/decoder.c"), .flags = &.{"-O3"} });
     addCoreSources(exe, b, cflags, true, false); // true = include LMDB sources
-    addSven(exe, b, cflags);
+    addSven(exe, b, cflags, model);
     exe.root_module.link_libc = true;
     return exe;
 }
@@ -485,6 +494,8 @@ fn addApeSteps(b: *std.Build, cflags: []const []const u8) *std.Build.Step {
     pack.addFileArg(b.path("targets/ape/launcher.c"));
     pack.addFileArg(b.path("targets/ape/digest.zig"));
     const output = pack.addOutputFileArg("olaf.com");
+    // The programs in olaf.com share one copy of the network.
+    pack.addFileArg(b.path(sven_model_path));
     for ([_]std.Target.Os.Tag{ .linux, .macos, .windows, .freebsd, .openbsd, .netbsd }) |os| {
         for ([_]std.Target.Cpu.Arch{ .x86_64, .aarch64 }) |arch| {
             // cosmocc 4.0.2 libc/dce.h limits the AArch64 support vector.
@@ -498,12 +509,15 @@ fn addApeSteps(b: *std.Build, cflags: []const []const u8) *std.Build.Step {
                     else => null,
                 },
             });
-            const exe = cliExecutable(b, target, .small, cflags);
+            const exe = cliExecutable(b, target, .small, cflags, .in_ape);
             pack.addArg(b.fmt("{s}-{s}", .{ @tagName(os), @tagName(arch) }));
             pack.addFileArg(exe.getEmittedBin());
         }
     }
     const ape = b.step("ape", "Package the full CLI with Cosmopolitan");
     ape.dependOn(&b.addInstallBinFile(output, "olaf.com").step);
+    // For programs that start Olaf without a shell, which olaf.com needs on OpenBSD.
+    const openbsd = cliExecutable(b, b.resolveTargetQuery(.{ .cpu_arch = .x86_64, .os_tag = .openbsd }), .small, cflags, .in_program);
+    ape.dependOn(&b.addInstallBinFile(openbsd.getEmittedBin(), "olaf-openbsd-x86_64").step);
     return ape;
 }
