@@ -544,14 +544,25 @@ pub fn deleteStatus(allocator: std.mem.Allocator, identifier: []const u8, config
     return if (db.isStored(identifier)) .{ .deleted = 0 } else .not_indexed;
 }
 
+/// Capture the raw identifier with the ID, then verify it under the writer lock.
+pub fn deleteSven(allocator: std.mem.Allocator, config: *const Config, identifier: []const u8, by_id: bool) !DeleteResult {
+    var key: u32 = undefined;
+    const expected = blk: {
+        var db = try ReadDb.open(allocator, config) orelse return .no_database;
+        defer db.close();
+        key = if (by_id) try std.fmt.parseInt(u32, identifier, 10) else db.findId(identifier) orelse return .not_indexed;
+        const meta = try db.meta(allocator, key) orelse return .not_indexed;
+        break :blk meta.path;
+    };
+    defer allocator.free(expected);
+    const count = try sven.delete(allocator, key, expected, config) orelse return .not_indexed;
+    return .{ .deleted = count };
+}
+
 pub fn delete(allocator: std.mem.Allocator, input: Input, identifier: []const u8, config: *const Config) !DeleteResult {
+    if (sven.selected(config)) return deleteSven(allocator, config, identifier, false);
     const status = try deleteStatus(allocator, identifier, config);
     if (status != .deleted) return status;
-    if (sven.selected(config)) {
-        const key = try existingId(allocator, config, identifier) orelse return .not_indexed;
-        const count = try sven.delete(allocator, key, config) orelse return .not_indexed;
-        return .{ .deleted = count };
-    }
     var session = try Session.init(allocator, config);
     defer session.deinit();
     const id = try existingId(allocator, config, identifier) orelse return .not_indexed;

@@ -21,6 +21,14 @@ The CLI decodes audio internally. The Zig suite downloads the dataset automatica
 
 After the fixtures are available, run `python3 support/test/native_audio.py` for empty-PATH stdin and export checks. Pass `--control /path/to/4.1/olaf` with FFmpeg 9.1 on PATH to compare against an existing-format database, and optionally `--ota /path/to/captures` with queries.csv to check physical recordings.
 
+### Portable libraries
+
+Run `python3 support/test/portable_library.py --rest` after building the CLI
+and downloading the fixtures. This copies one recording and a Sven index
+between temporary homes, checks REST with different music directories and
+exercises sync and deletion. Use `--preset olaf` to check the FFT path.
+Pass `--bin` and `--dataset` to use another build or a read-only dataset.
+
 ## The output snapshot
 
 `functional: output snapshot` stores, queries and prints stats in every output format and compares the result with `golden/output_snapshot.txt`, with machine-dependent values (paths, timings) masked. Fingerprints depend on the audio decoder, so the golden file records the environment it was generated in (arch, OS, ffmpeg version) and the test is skipped elsewhere, e.g. in CI. Regenerate it deliberately, and review the diff, with:

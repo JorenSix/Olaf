@@ -16,7 +16,7 @@ pub const CommandInfo = struct {
         .{ .name = "--format human|json|csv", .text = "Output format (default: human). CSV ends with a summary row." },
         .{ .name = "-h, --help", .text = "Show this help." },
     };
-    pub const help = "[--relative] [--files] [--limit n] [--db] [--verbose] [--format human|json|csv]";
+    pub const help = "[--files] [--relative] [--limit n] [--db] [--verbose] [--format human|json|csv]";
     pub const needs_audio_files = false;
     pub const flags = &[_]types.Flag{ .relative, .files, .limit, .db, .verbose, .format };
 };
@@ -109,7 +109,9 @@ const Report = struct {
         self.prints = try std.math.add(u64, self.prints, prints);
         self.seconds += seconds;
         if (!self.files or self.count > self.limit) return;
-        const a = std.heap.page_allocator;
+        var path_buf: [std.fs.max_path_bytes + 512]u8 = undefined;
+        var path_allocator = std.heap.FixedBufferAllocator.init(&path_buf);
+        const a = path_allocator.allocator();
         const shown = try @import("../olaf_cli_paths.zig").display(a, self.root, meta.path, self.short);
         defer a.free(shown);
         const rate = if (seconds > 0) number(prints) / seconds else 0;

@@ -124,7 +124,17 @@ olaf to_wav excerpt.mp3
 
 ## Remove data
 
-`delete` needs the original audio to recompute its fingerprints.
+Sven can delete by path even after the audio is gone. Supply the original
+path or use numeric IDs from `olaf stats --files`. For an explicit label, use
+the same file and label pair as when storing. Other presets still need the
+original audio to recompute fingerprints.
+
+```sh
+olaf delete ~/Music/Jazz/track.flac
+olaf delete --id 123 456
+olaf delete --with-ids old.flac concert-42
+```
+
 `clear` prompts before removing database and cache files. **`clear -f` bypasses confirmation.**
 Check the active paths with `olaf config` first.
 
@@ -135,3 +145,26 @@ With [music_dir](configuration.md#portable-music-directories) configured,
 Add `--relative` for the stored path within the music directory. External paths
 and explicit identifiers keep their original spelling. Use a fresh cache when
 switching to portable paths.
+
+### Synchronize a Sven index
+
+```sh
+olaf sync --dry-run
+olaf sync --threads 4
+olaf sync ~/Music/Jazz --prune --dry-run
+olaf sync /other/audio --format json
+```
+
+With no argument, `sync` scans `music_dir`. Supply a directory to limit the
+scan to that subtree or to index another collection by absolute path, even
+without a configured root. Sync adds new files and removes missing entries
+from the index. It leaves audio, caches, explicit labels and unmarked legacy
+entries alone. A rename counts as an addition and a removal. To update audio
+replaced at the same path use `olaf store -f path`.
+
+Use `--prune` for removals only. Preview either mode with `--dry-run`.
+JSON on stdout describes the plan, including `add` and `remove` path arrays.
+Check the exit status to confirm completion. A missing directory or a failed
+scan stops sync. Imports run before removals. If an import fails, earlier
+imports can remain and no removals run. Removing every indexed recording
+in scope requires `--force`. Check the mount and preview the plan first.

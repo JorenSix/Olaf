@@ -35,7 +35,6 @@ pub fn explicit(a: A, root: Str, name: Str) ![]u8 {
 }
 
 pub fn identity(a: A, root: Str, path: Str) ![]u8 {
-    if (root.len == 0) return a.dupe(u8, path);
     if (!under(root, path)) return tagged(a, abs, path);
     const sub = std.mem.trimStart(u8, path[root.len..], std.fs.path.sep_str);
     const out = try tagged(a, rel, sub);
@@ -84,6 +83,7 @@ pub fn numeric(id: Str) u32 {
     return c.olaf_db_identifier_id(name.ptr, name.len);
 }
 fn candidate(id: Str, seed: u64) u32 {
+    if (seed == 0 and std.mem.startsWith(u8, id, abs)) return numeric(text(id));
     return @max(1, @as(u32, @truncate(std.hash.Wyhash.hash(seed, id))));
 }
 
@@ -111,6 +111,7 @@ pub const Lookup = struct {
                 continue;
             }
             const stored = std.mem.sliceTo(&m.path, 0);
+            if (std.mem.startsWith(u8, id, abs) and std.mem.eql(u8, stored, text(id))) return key;
             if (std.mem.eql(u8, stored, id) or (!auto and !managed(stored) and std.mem.eql(u8, text(stored), text(id)))) return key;
         }
         if (!writing) return null;

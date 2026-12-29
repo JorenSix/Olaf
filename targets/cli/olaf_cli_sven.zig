@@ -332,13 +332,15 @@ pub fn print(allocator: std.mem.Allocator, input: Input, spectra: bool) !void {
 }
 
 /// Returns the number of deleted codes, or null when the recording is not in the index.
-pub fn delete(allocator: std.mem.Allocator, id: u32, config: *const Config) !?usize {
+pub fn delete(allocator: std.mem.Allocator, id: u32, expected: []const u8, config: *const Config) !?usize {
     const folder = try folderOf(allocator, config);
     defer allocator.free(folder);
     var index: c.Olaf_Sven_Index = undefined;
     var metadata: c.Olaf_Resource_Metadata = undefined;
     try Shared.write(&index, folder);
-    const found = c.olaf_sven_index_find_meta_data(&index, id, &metadata) and c.olaf_sven_index_delete(&index, id);
+    const found = c.olaf_sven_index_find_meta_data(&index, id, &metadata) and
+        std.mem.eql(u8, expected, std.mem.sliceTo(&metadata.path, 0)) and
+        c.olaf_sven_index_delete(&index, id);
     try Shared.finish(&index);
     return if (found) @intCast(metadata.fingerprints) else null;
 }

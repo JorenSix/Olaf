@@ -8,7 +8,7 @@ pub const Option = @import("olaf_cli_help.zig").Option;
 
 /// Command-line options. Each command lists the ones it supports in
 /// `CommandInfo.flags`; any other option is a usage error.
-pub const Flag = enum { relative, threads, no_identity_match, with_ids, fragmented, skip_store, format, force, verbose, listen, instances, threshold, files, db, limit };
+pub const Flag = enum { dry_run, prune, id, relative, threads, no_identity_match, with_ids, fragmented, skip_store, format, force, verbose, listen, instances, threshold, files, db, limit };
 
 /// Shared Args type for all commands
 pub const Args = struct {
@@ -19,6 +19,10 @@ pub const Args = struct {
     use_audio_ids: bool = false,
     allow_identity_match: bool = true,
     skip_store: bool = false,
+    dry_run: bool = false,
+    prune: bool = false,
+    by_id: bool = false,
+    directory: ?[]const u8 = null,
     force: bool = false,
     verbose: bool = false,
     files: bool = false,

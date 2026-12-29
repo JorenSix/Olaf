@@ -48,6 +48,9 @@ def main():
             return json.loads(run("query", "--format", "json", *flags, query))["matches"][0]
 
         home = first
+        if args.preset == "sven":
+            assert json.loads(run("sync", "--dry-run", "--format", "json"))["add"] == [str(root / name)]
+            assert not (first / ".olaf/db").exists()
         run("store", root)
         row, = files("--relative")
         assert row["path"] == name, row
@@ -99,6 +102,60 @@ def main():
                 server.wait(timeout=10)
         run("store", "--with-ids", query, name)
         assert len(files()) == 2
+        if args.preset == "sven":
+            def sync(*opts):
+                return json.loads(run("sync", "--format", "json", *opts))
+
+            external = home / "Other root extra"
+            external.mkdir()
+            outside = external / "song.mp3"
+            shutil.copyfile(query, outside)
+            assert sync(external, "--dry-run")["add"] == [str(outside)]
+            assert len(files()) == 2
+            sync(external)
+            assert len(files()) == 3
+            outside.unlink()
+            assert sync()["remove"] == []
+            assert sync(external, "--dry-run")["requires_force"]
+            run("sync", external, "--prune", fail=True)
+            sync(external, "--prune", "--force")
+            assert len(files()) == 2
+            (dest / name).unlink()
+            replacement = dest / "new.mp3"
+            shutil.copyfile(query, replacement)
+            preview = sync("--dry-run")
+            assert preview["add"] == [str(replacement)] and preview["remove"] == [str(dest / name)]
+            assert sync("--dry-run", "--prune")["add"] == []
+            run("sync", "--force", dest / "missing", fail=True)
+            run("sync", fail=True)
+            assert len(files()) == 2
+            broken = dest / "broken.mp3"
+            broken.write_bytes(b"invalid audio")
+            run("sync", "--force", fail=True)
+            assert any(r["id"] == row["id"] for r in files())
+            broken.unlink()
+            if any(r["path"] == str(replacement) for r in files()):
+                run("delete", replacement)
+            sync("--prune", "--force")
+            assert len(files()) == 1
+            sync("--threads", "2")
+            assert sync()["unchanged"] == 1
+            replacement.unlink()
+            run("delete", replacement)
+            label, = files()
+            assert label["path"] == name
+            run("delete", "--id", str(label["id"]), "bad", fail=True)
+            run("delete", "--id", str(label["id"]))
+            assert files() == []
+            (home / ".olaf/olaf_config.json").write_text('{"preset":"sven"}')
+            run("sync", fail=True)
+            shutil.copyfile(query, outside)
+            sync(external)
+            assert files()[0]["path"] == str(outside)
+            outside.unlink()
+            run("delete", outside)
+            assert files() == []
+            print("sync, dry run, prune, scope guards and audio-free deletion passed")
         print(args.preset, "portable store, query, duplicate skip, cache and labels passed", row["id"])
 
 

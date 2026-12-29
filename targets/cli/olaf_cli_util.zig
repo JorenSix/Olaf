@@ -119,6 +119,23 @@ pub fn absolutePath(allocator: std.mem.Allocator, io: Io, path: []const u8) ![]u
     return fs.path.resolve(allocator, &.{ cwd_buf[0..cwd_len], path });
 }
 
+// Resolve the nearest existing ancestor, including symlinks such as /tmp.
+pub fn missingPath(a: std.mem.Allocator, io: Io, path: []const u8) ![]u8 {
+    const full = try absolutePath(a, io, path);
+    defer a.free(full);
+    var parent: []const u8 = full;
+    var buf: [fs.max_path_bytes]u8 = undefined;
+    while (fs.path.dirname(parent)) |dir| {
+        parent = dir;
+        const n = Io.Dir.cwd().realPathFile(io, dir, &buf) catch |err| {
+            if (err == error.FileNotFound) continue;
+            return err;
+        };
+        return fs.path.join(a, &.{ buf[0..n], full[dir.len..] });
+    }
+    return a.dupe(u8, full);
+}
+
 test "absolutePath normalizes absolute paths" {
     const a = std.testing.allocator;
     const p = try absolutePath(a, std.testing.io, "/music/./a/../b.mp3");

@@ -156,7 +156,10 @@ const Model = struct {
             return;
         };
         defer self.allocator.free(path);
-        const identity = @import("../olaf_cli_paths.zig").identity(self.allocator, self.config.music_dir, path) catch |e| {
+        const identity = (if (self.config.music_dir.len == 0 and !@import("../olaf_cli_sven.zig").selected(self.config))
+            self.allocator.dupe(u8, path)
+        else
+            @import("../olaf_cli_paths.zig").identity(self.allocator, self.config.music_dir, path)) catch |e| {
             self.appendLog("Invalid recording path: {s}", .{@errorName(e)});
             return;
         };
