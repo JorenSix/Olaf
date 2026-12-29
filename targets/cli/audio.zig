@@ -6,6 +6,13 @@ const Config = @import("olaf_cli_config.zig").Config;
 pub const Input = union(enum) {
     raw: []const u8,
     decoded: *c.Decoder,
+
+    /// Why processing stopped: damaged audio, or the given error. Decoders remember a failure.
+    pub fn reason(self: Input, other: anyerror) anyerror {
+        var none: [1]f32 = undefined;
+        const corrupt = self == .decoded and c.audio_read(self.decoded, &none, 0) < 0;
+        return if (corrupt) error.CorruptAudio else other;
+    }
 };
 
 pub const Stream = struct {

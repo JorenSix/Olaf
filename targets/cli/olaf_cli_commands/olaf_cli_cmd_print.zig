@@ -1,6 +1,7 @@
 const std = @import("std");
 const session = @import("../olaf_cli_session.zig");
 const core = @import("../olaf_cli_core.zig");
+const sven = @import("../olaf_cli_sven.zig");
 const threading = @import("../olaf_cli_threading.zig");
 const types = @import("../olaf_cli_types.zig");
 
@@ -25,6 +26,11 @@ pub fn execute(allocator: std.mem.Allocator, args: *types.Args) !void {
     defer settings.deinit();
     const raw = try threading.Stream.open(allocator, args.audio_files.items[0], config);
     defer raw.deinit();
+    const file = args.audio_files.items[0];
+    if (sven.selected(config)) return sven.print(allocator, raw.input(), args.verbose) catch |err| {
+        threading.logFailure(file.path, err);
+        return error.ProcessingFailed;
+    };
     settings.ptr.pcmRead = core.c.audio_read;
     settings.ptr.pcmContext = raw.decoder;
     const preset = try allocator.dupeSentinel(u8, config.preset, 0);
@@ -42,7 +48,7 @@ pub fn execute(allocator: std.mem.Allocator, args: *types.Args) !void {
         @intCast(config.robust_index_triplets),
         args.verbose,
     )) {
-        std.log.err("Failed to extract diagnostics for preset '{s}'", .{config.preset});
+        threading.logFailure(file.path, raw.input().reason(error.DiagnosticsFailed));
         return error.ProcessingFailed;
     }
 }

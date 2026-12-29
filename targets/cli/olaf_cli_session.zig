@@ -51,6 +51,8 @@ pub const Sink = struct {
     err: ?anyerror = null,
     /// Whether a CSV row was printed (see `query`).
     printed: bool = false,
+    /// CSV header to print before the first row, for pipelines that do not print one.
+    header: ?[]const u8 = null,
 };
 
 threadlocal var current_sink: ?*Sink = null;
@@ -87,9 +89,20 @@ fn aligned(result: [*c]const c.struct_Olaf_Alignment_Result, path: [*c]const u8,
     deliver(sink, .{ .match_count = @intCast(r.count), .query_start = @floatCast(q0), .query_stop = @floatCast(q1), .path = std.mem.span(path), .match_identifier = r.id, .reference_start = @floatCast(r.offset * step + r.time_factor * q0), .reference_stop = @floatCast(r.offset * step + r.time_factor * q1), .extended = true, .time_factor = r.time_factor, .pitch_factor = r.pitch_factor, .reference_offset = r.offset * step, .coverage = r.coverage, .score = r.score, .ambiguous = r.ambiguous, .alternative_reference_offset = r.alternative_offset * step, .alternative_score = r.alternative_score });
 }
 
+/// The header precedes the first row. A query that fails before that prints nothing.
+fn printHeader(sink: *Sink) void {
+    if (sink.header) |header| olaf_cli_util.print("{s}", .{header});
+    sink.header = null;
+}
+
+fn failure(input: ?Input, other: anyerror) anyerror {
+    return if (input) |i| i.reason(other) else other;
+}
+
 fn deliver(sink: *Sink, m: Match) void {
     switch (sink.target) {
         .print => |q| {
+            printHeader(sink);
             output.writeMatchRow(q, m);
             sink.printed = true;
         },
@@ -254,7 +267,7 @@ pub const Session = struct {
                     c.olaf_db_abort(db);
                     runner.*.db = null;
                 }
-                return error.GaborProcessingFailed;
+                return failure(input, error.GaborProcessingFailed);
             }
             if (files) |f| {
                 own_files = false;
@@ -283,7 +296,7 @@ pub const Session = struct {
                 c.olaf_db_abort(db);
                 runner.*.db = null;
             }
-            return error.FftProcessingFailed;
+            return failure(input, error.FftProcessingFailed);
         }
         if (opts.sink) |s| if (s.err) |e| return e;
 
@@ -436,14 +449,17 @@ pub fn query(
     switch (format) {
         .csv => {
             var sink = Sink{ .exclude = exclude_identifier, .target = .{ .print = info } };
-            if (use_sven) {
-                olaf_cli_util.print("{s}", .{output.query_csv_header});
-                const s = try svenQuery(allocator, input, config, live, &sink);
-                // The same summary as the C pipelines print for the other presets.
-                std.debug.print("Matched {d} fp's from {d:.1}s ({d:.0} fp/s) in {d:.3}s ({d:.0} times realtime)\n", .{
-                    s.fingerprints, s.audio_seconds, @as(f64, @floatFromInt(s.fingerprints)) / s.audio_seconds, s.cpu_seconds, s.audio_seconds / s.cpu_seconds,
-                });
-            } else _ = try session.run(.query, input, identifier, .{ .sink = &sink, .live = live, .header = output.query_csv_header });
+            // Only the FFT pipeline prints a header and a summary itself.
+            const print_both = strategy(config) != 0 or use_sven;
+            if (print_both) sink.header = output.query_csv_header;
+            const s = if (use_sven)
+                try svenQuery(allocator, input, config, live, &sink)
+            else
+                try session.run(.query, input, identifier, .{ .sink = &sink, .live = live, .header = output.query_csv_header });
+            printHeader(&sink);
+            if (print_both) std.debug.print("Matched {d} fp's from {d:.1}s ({d:.0} fp/s) in {d:.3}s ({d:.0} times realtime)\n", .{
+                s.fingerprints, s.audio_seconds, @as(f64, @floatFromInt(s.fingerprints)) / s.audio_seconds, s.cpu_seconds, s.audio_seconds / s.cpu_seconds,
+            });
             // The core only sends its "no results" row when there are no
             // matches at all; when every match was a filtered self-match the
             // query would otherwise leave no row (no end marker) at all.
@@ -553,6 +569,15 @@ fn cacheDigest(allocator: std.mem.Allocator, path: []const u8) ![64]u8 {
 
 /// Extract fingerprints into a cache file pair (`olaf cache`).
 pub fn cacheToFiles(allocator: std.mem.Allocator, input: Input, identifier: []const u8, config: *const Config, fingerprints_path: []const u8, meta_path: []const u8) !void {
+    if (sven.selected(config)) {
+        const files = try sven.cache(allocator, input, identifier);
+        defer allocator.free(files.codes);
+        defer allocator.free(files.meta);
+        const io = olaf_cli_util.defaultIo();
+        try Io.Dir.cwd().writeFile(io, .{ .sub_path = fingerprints_path, .data = files.codes });
+        try Io.Dir.cwd().writeFile(io, .{ .sub_path = meta_path, .data = files.meta });
+        return addCacheDigest(allocator, fingerprints_path, meta_path);
+    }
     var session = try Session.init(allocator, config);
     defer session.deinit();
     const fp_z = try allocator.dupeSentinel(u8, fingerprints_path, 0);
@@ -562,6 +587,13 @@ pub fn cacheToFiles(allocator: std.mem.Allocator, input: Input, identifier: []co
     // The command prints its own line per file; the core's summary would
     // be a second one, on the other stream.
     _ = try session.run(.cache, input, identifier, .{ .cache_files = try openCacheFiles(fp_z, meta_z), .suppress_summary = true });
+    try addCacheDigest(allocator, fingerprints_path, meta_path);
+}
+
+/// Complete the `.meta` file with the digest of the other file.
+fn addCacheDigest(allocator: std.mem.Allocator, fingerprints_path: []const u8, meta_path: []const u8) !void {
+    const meta_z = try allocator.dupeSentinel(u8, meta_path, 0);
+    defer allocator.free(meta_z);
     const digest = try cacheDigest(allocator, fingerprints_path);
     const meta = c.fopen(meta_z.ptr, "a") orelse return error.CacheFileOpenFailed;
     const line = "sha256=" ++ digest ++ "\n";
@@ -630,10 +662,12 @@ pub const CachedFile = struct {
 /// and the other entries are still stored.
 pub fn storeCachedFiles(allocator: std.mem.Allocator, entries: []const CachedFile, config: *const Config, results: []?anyerror) !void {
     std.debug.assert(results.len == entries.len);
-    var session = try Session.init(allocator, config);
-    defer session.deinit();
+    const use_sven = sven.selected(config);
+    var session: Session = if (use_sven) undefined else try Session.init(allocator, config);
+    defer if (!use_sven) session.deinit();
+    const profile = extractionProfile(config);
     for (entries, results) |entry, *result| {
-        if (if (entry.meta.profile) |v| !std.mem.eql(u8, &v, &session.profile) else true) {
+        if (if (entry.meta.profile) |v| !std.mem.eql(u8, &v, &profile) else true) {
             result.* = error.ExtractionProfileMismatch;
             continue;
         }
@@ -647,7 +681,11 @@ pub fn storeCachedFiles(allocator: std.mem.Allocator, entries: []const CachedFil
                 continue;
             }
         }
-        importCache(&session, entry.cache_path, entry.meta.identifier, entry.meta.duration, entry.meta.fingerprints) catch |err| {
+        const m = entry.meta;
+        (if (use_sven)
+            sven.storeCached(allocator, entry.cache_path, m.identifier, core.nameToId(m.identifier), m.duration, m.fingerprints, config)
+        else
+            importCache(&session, entry.cache_path, m.identifier, m.duration, m.fingerprints)) catch |err| {
             result.* = err;
             continue;
         };

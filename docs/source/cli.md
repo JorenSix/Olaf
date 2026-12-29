@@ -52,7 +52,15 @@ The first three `query_offset` values are 0, 25 and 50 seconds. Adjust
 within two different recordings. A match covering nearly the entire recording
 suggests a full duplicate.
 
-**Output.** Store summaries go to stderr (`human`, `csv` or `json`).
+**Output.** All presets have the same commands, switches, CSV columns and messages.
+In JSON, a match always has `match_count`, `path`, `match_identifier` and the start and stop
+in query and reference. The Gabor presets and `sven` add what they calculate, such as `score`,
+`time_factor` and `pitch_factor`.
+
+**Damaged audio.** Olaf refuses a file that is corrupt or incomplete, stores nothing of it and
+ends with exit code 1.
+
+Store summaries go to stderr (`human`, `csv` or `json`).
 For `dedup`, `--format human` keeps query output in CSV. Use `--format json` for
 machine-readable results from both phases.
 
@@ -111,6 +119,7 @@ olaf to_wav excerpt.mp3
 
 - `cache` saves fingerprints in `~/.olaf/cache` by default. `store_cached` imports them without decoding the audio again.
 - `print` writes frequency information, peaks and fingerprints as JSON Lines. Add `--verbose` for spectra.
+  With `sven` there are no peaks, and a fingerprint has its complete `code` next to the `hash` for lookups.
 - `to_raw` writes `olaf_audio_excerpt.raw` in the working directory. `to_wav` writes a mono WAV beside the input. Existing outputs are skipped unless forced.
 
 ## Remove data

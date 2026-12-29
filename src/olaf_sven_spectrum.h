@@ -63,6 +63,9 @@
 	 */
 	void olaf_sven_spectrum_init(Olaf_Sven_Spectrum * sven_spectrum, struct PFFFT_Setup * fft);
 
+	/** @return The center of a band in Hz. */
+	double olaf_sven_spectrum_frequency(int band);
+
 	/** Forget earlier audio, to start with another stream. */
 	void olaf_sven_spectrum_reset(Olaf_Sven_Spectrum * sven_spectrum);
 

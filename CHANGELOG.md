@@ -2,6 +2,15 @@
 
 All notable changes to Olaf. The release notes on GitHub are taken from the section of the released version.
 
+## [Unreleased]
+
+### Command line
+
+- All presets now have the same commands, switches and output. `query` and `dedup` also print the CSV header and the summary line with `robust`, `gabor-pair` and `gabor-triplet`. **Scripts that read CSV from these presets have to skip the header line.**
+- `cache`, `store_cached` and `print` work with `sven`.
+- With `sven`, `match_count` is now the score in hundredths. It was the number of compared codes, which is the same for every match. `olaf has` therefore picks the best match, and `--threshold` is useful.
+- A corrupt or incomplete file is still refused as a whole. The message now says so for every preset: `the audio is corrupt or incomplete`. The REST server answers with status 422 instead of 500.
+
 ## [4.2.1] - 2026-12-29
 
 ### Downloads

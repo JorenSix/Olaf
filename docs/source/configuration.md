@@ -23,7 +23,7 @@ pitch changes, use a separate index and cache:
 ```
 
 For noisy or changed excerpts in a large collection, use `"preset": "sven"` in the same way,
-again with folders of its own. It needs no cache folder.
+again with folders of its own.
 
 Choose among the [presets](olaf-v4.md) before indexing. Explicit settings for
 `spectral_backend`, `fingerprint_strategy` and `matching_strategy` override the preset.
