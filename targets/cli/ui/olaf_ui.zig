@@ -201,7 +201,9 @@ fn addClip(arena: std.mem.Allocator, io: Io, m: *Value, duration: f64) !void {
 
     const path = if (m.object.get("path")) |p| (if (p == .string) p.string else "") else "";
     var audio: Value = .null;
-    if (path.len > 0 and duration - lead > 0) {
+    if (m.object.contains("audio_unavailable")) {
+        try m.object.put(arena, "audio_error", .{ .string = "Reference audio is unavailable" });
+    } else if (path.len > 0 and duration - lead > 0) {
         if (Io.Dir.cwd().access(io, path, .{})) |_| {} else |_| {
             // Stored with an explicit identifier (--with-ids, /api/store):
             // the database records that identifier, not the file.

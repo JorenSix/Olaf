@@ -134,7 +134,7 @@ fn answer(a: A, io: Io, backend: rest.Backend, wav: Wav) !V {
         try m.object.put(a, "reference_at_end", .{ .float = position });
         try m.object.put(a, "clip_start", .{ .float = start });
         const path = m.object.get("path").?.string;
-        const audio = cut(a, io, path, start, bounds.duration) catch null;
+        const audio = if (m.object.contains("audio_unavailable")) null else cut(a, io, path, start, bounds.duration) catch null;
         if (audio) |bytes| {
             const enc = std.base64.standard.Encoder;
             try m.object.put(a, "audio", .{ .string = enc.encode(try a.alloc(u8, enc.calcSize(bytes.len)), bytes) });

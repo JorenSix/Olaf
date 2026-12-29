@@ -9,7 +9,8 @@ const json = std.json;
 const rest = @import("olaf_rest");
 
 const olaf_cli_config = @import("olaf_cli_config.zig");
-const olaf_cli_core = @import("olaf_cli_core.zig");
+const paths = @import("olaf_cli_paths.zig");
+
 const olaf_cli_output = @import("olaf_cli_output.zig");
 const olaf_cli_session = @import("olaf_cli_session.zig");
 const olaf_cli_threading = @import("olaf_cli_threading.zig");
@@ -38,6 +39,7 @@ pub const LocalBackend = struct {
         const results = try arena.alloc(rest.Result, 1);
         results[0] = self.answer(arena, io, req) catch |err| switch (err) {
             error.OutOfMemory => return err,
+            error.InvalidLibraryPath, error.InvalidRecordingIdentifier => .failure(endpoint_name, 400, "invalid library path or identifier"),
             error.ExtractionProfileMismatch => .failure(endpoint_name, 409, "database extraction profile differs from this server"),
             error.CorruptAudio => .failure(endpoint_name, 422, "the audio is corrupt or incomplete"),
             error.AudioOpenFailed => .failure(endpoint_name, 422, "could not open the audio"),
@@ -82,16 +84,21 @@ pub const LocalBackend = struct {
         return .{ .object = o };
     }
 
+    fn identity(self: *LocalBackend, arena: std.mem.Allocator, req: rest.Request) ![]const u8 {
+        const name = req.params.identifier orelse if (req.params.library_path) return error.InvalidLibraryPath else return "upload";
+        if (!req.params.library_path) return paths.explicit(arena, self.config.music_dir, name);
+        try paths.validate(name);
+        return paths.tagged(arena, paths.rel, name);
+    }
+
     /// Like `olaf store --with-ids <upload> <identifier>`: the JSON store
     /// (or skip) record.
     fn store(self: *LocalBackend, arena: std.mem.Allocator, _: Io, req: rest.Request) !json.Value {
-        const identifier = req.params.identifier.?; // required, checked by the server
+        const identifier = try self.identity(arena, req);
         var record: Io.Writer.Allocating = .init(arena);
-        const internal_id = olaf_cli_core.nameToId(identifier);
-
-        const stored = (try olaf_cli_session.storedFlags(arena, self.config, &.{identifier}))[0];
-        if (stored and self.config.skip_duplicates and !req.params.force) {
-            try olaf_cli_output.formatStoreSkip(&record.writer, .json, 0, 1, identifier, internal_id);
+        const stored = try olaf_cli_session.existingId(arena, self.config, identifier);
+        if (stored != null and self.config.skip_duplicates and !req.params.force) {
+            try olaf_cli_output.formatStoreSkip(&record.writer, .json, 0, 1, paths.text(identifier), stored.?);
         } else {
             var upload = try olaf_cli_threading.Stream.memory(req.body, self.config);
             defer upload.deinit();
@@ -100,7 +107,7 @@ pub const LocalBackend = struct {
             try olaf_cli_output.formatStoreSummary(&record.writer, .json, .{
                 .index = 0,
                 .total = 1,
-                .audio_identifier = identifier,
+                .audio_identifier = paths.text(identifier),
                 .internal_id = r.internal_id,
                 .fingerprints = r.stats.fingerprints,
                 .audio_seconds = r.stats.audio_seconds,
@@ -118,8 +125,8 @@ pub const LocalBackend = struct {
     /// Like `olaf query --format json [--fragmented]`: {"queries": [...]},
     /// one query object per fragment (one when not fragmented).
     fn query(self: *LocalBackend, arena: std.mem.Allocator, _: Io, req: rest.Request) !json.Value {
-        const label = req.params.identifier orelse "upload";
-        const exclude: u32 = if (req.params.no_identity_match and req.params.identifier != null) olaf_cli_core.nameToId(label) else 0;
+        const label = try self.identity(arena, req);
+        const exclude: u32 = if (req.params.no_identity_match and req.params.identifier != null) (try olaf_cli_session.existingId(arena, self.config, label) orelse 0) else 0;
         var upload = try olaf_cli_threading.Stream.memory(req.body, self.config);
         defer upload.deinit();
 
@@ -148,10 +155,14 @@ pub const LocalBackend = struct {
     /// Write one query object; returns the exact audio duration queried.
     fn queryOne(self: *LocalBackend, arena: std.mem.Allocator, w: *Io.Writer, upload: olaf_cli_threading.Stream, label: []const u8, exclude: u32, fragment: ?f32) !f64 {
         const q = try olaf_cli_session.queryCollectWithStats(arena, upload.input(), label, self.config, exclude);
+        for (q.matches) |*match| {
+            match.rest_response = true;
+            if (match.relative_path != null and !paths.readable(@import("olaf_cli_util.zig").defaultIo(), self.config.music_dir, match.path)) match.unavailable = true;
+        }
         try olaf_cli_output.formatQueryJson(w, .{
             .index = 0,
             .total = 1,
-            .path = label,
+            .path = paths.text(label),
             .offset = fragment orelse 0,
         }, .{
             .fingerprints = q.stats.fingerprints,

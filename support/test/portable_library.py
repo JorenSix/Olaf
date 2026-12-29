@@ -6,6 +6,9 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import socket
+import time
+import urllib.request
 
 
 def main():
@@ -13,6 +16,7 @@ def main():
     parser.add_argument("--bin", type=Path, default=Path("zig-out/bin/olaf"))
     parser.add_argument("--dataset", type=Path, default=Path("dataset"))
     parser.add_argument("--preset", default="sven")
+    parser.add_argument("--rest", action="store_true")
     args = parser.parse_args()
     binary = args.bin.resolve()
     query = (args.dataset / "queries/11266_69s-89s.mp3").resolve()
@@ -64,6 +68,35 @@ def main():
         cached, = files("--relative")
         assert all(cached[k] == row[k] for k in ("path", "id", "fingerprints"))
         assert abs(cached["duration_seconds"] - row["duration_seconds"]) < 0.001
+        if args.rest:
+            with socket.socket() as sock:
+                sock.bind(("127.0.0.1", 0))
+                address = "127.0.0.1:%d" % sock.getsockname()[1]
+            url = "http://" + address
+            (first / "disconnected").rename(root)
+            server = subprocess.Popen([binary, "rest", "serve", "--listen", address],
+                                      env=dict(os.environ, HOME=str(first)), cwd=first,
+                                      stdout=subprocess.DEVNULL)
+            try:
+                for _ in range(100):
+                    try:
+                        with urllib.request.urlopen(url + "/api/healthz", timeout=1):
+                            break
+                    except OSError:
+                        time.sleep(.1)
+                saved = json.loads(run("rest", "query", url, "--format", "json", query))
+                assert saved["matches"][0]["path"] == str(dest / name), saved
+                short = json.loads(run("rest", "query", url, "--format", "json", "--relative", query))
+                assert short["matches"][0]["path"] == name
+                run("rest", "store", url, dest / name)
+                with urllib.request.urlopen(url + "/api/stats") as response:
+                    assert json.load(response)["summary"]["song_count"] == 1
+                with urllib.request.urlopen(url + "/api/query", data=query.read_bytes(), timeout=120) as response:
+                    raw = json.load(response)["summary"]["matches"][0]
+                    assert raw["path"] == str(root / name) and raw["relative_path"] == name
+            finally:
+                server.terminate()
+                server.wait(timeout=10)
         run("store", "--with-ids", query, name)
         assert len(files()) == 2
         print(args.preset, "portable store, query, duplicate skip, cache and labels passed", row["id"])

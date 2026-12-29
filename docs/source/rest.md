@@ -107,3 +107,18 @@ It sends each store to one backend, randomly by default. Choose `hash` for
 `rest_lb_store_strategy` to route repeated identifiers consistently.
 Queries, statistics and health checks contact all backends. Use the same
 extraction and scoring settings across them. The load balancer has no browser UI.
+
+## Portable paths across computers
+
+Set [music_dir](configuration.md#portable-music-directories) on each computer
+to its own copy of the collection. Use `rest_append_db_path_with_addr: false`
+to serve an index built by the local CLI. The REST CLI sends library paths
+as slash-separated identifiers with `library_path=true`. Use the same Olaf
+version across the client, load balancer and backends. Ordinary API labels
+continue to work without the flag.
+
+For library matches the API returns the server's `path` and an additional
+`relative_path`. The browser plays the server's copy. `olaf rest query` and
+`olaf rest has` display the client's local path when configured, otherwise the
+server path. Use `--relative` to print the portable path. Tag lookup uses
+the local audio file even when printing relative paths.
