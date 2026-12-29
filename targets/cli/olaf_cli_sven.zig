@@ -174,32 +174,156 @@ pub fn ensureIndex(allocator: std.mem.Allocator, config: *const Config) !void {
     try Shared.finish(&index);
 }
 
-pub fn store(allocator: std.mem.Allocator, input: Input, identifier: []const u8, id: u32, config: *const Config) !Stats {
-    const folder = try folderOf(allocator, config);
-    defer allocator.free(folder);
-    const cpu_start = c.clock();
+/// Calculate the codes of a recording. The caller destroys the result.
+fn extract(allocator: std.mem.Allocator, context: *anyopaque, read: ReadFn) !*c.Olaf_Sven_Recording {
     const engine = try Engine.init(allocator);
     defer engine.deinit();
     const recording = try allocator.create(c.Olaf_Sven_Recording);
-    defer allocator.destroy(recording);
+    errdefer allocator.destroy(recording);
+    c.olaf_sven_open(engine.sven, read, context);
+    if (!c.olaf_sven_extract(engine.sven, recording)) return error.SvenProcessingFailed;
+    return recording;
+}
 
-    // Many threads can extract at the same time. Only saving needs the index.
-    {
-        var source = try Source.open(allocator, input);
-        defer source.close();
-        c.olaf_sven_open(engine.sven, Source.read, &source);
-        if (!c.olaf_sven_extract(engine.sven, recording)) return error.SvenProcessingFailed;
-    }
+const ReadFn = *const fn (?*anyopaque, [*c]f32, c_int) callconv(.c) c_int;
+
+fn save(allocator: std.mem.Allocator, recording: *const c.Olaf_Sven_Recording, identifier: []const u8, id: u32, config: *const Config) !void {
     var metadata: c.Olaf_Resource_Metadata = std.mem.zeroes(c.Olaf_Resource_Metadata);
     metadata.duration = recording.duration;
     const length = @min(identifier.len, metadata.path.len - 1);
     @memcpy(metadata.path[0..length], identifier[0..length]);
 
+    const folder = try folderOf(allocator, config);
+    defer allocator.free(folder);
     var index: c.Olaf_Sven_Index = undefined;
     try Shared.write(&index, folder);
     _ = c.olaf_sven_index_store(&index, id, &metadata, &recording.codes, &recording.cells, recording.count);
     try Shared.finish(&index);
+}
+
+pub fn store(allocator: std.mem.Allocator, input: Input, identifier: []const u8, id: u32, config: *const Config) !Stats {
+    const cpu_start = c.clock();
+    // Many threads can extract at the same time. Only saving needs the index.
+    var source = try Source.open(allocator, input);
+    defer source.close();
+    const recording = extract(allocator, &source, Source.read) catch |err| return input.reason(err);
+    defer allocator.destroy(recording);
+    try save(allocator, recording, identifier, id, config);
     return .{ .audio_seconds = recording.duration, .cpu_seconds = cpuSeconds(cpu_start), .codes = recording.count };
+}
+
+/// First line of a cache file. Every other line has the cell and the code in hexadecimal.
+const cache_header = "cell, code\n";
+
+/// The text of the two files that `olaf cache` writes for a recording.
+pub const CacheFiles = struct { codes: []u8, meta: []u8 };
+
+/// The caller frees both texts.
+pub fn cache(allocator: std.mem.Allocator, input: Input, identifier: []const u8) !CacheFiles {
+    var source = try Source.open(allocator, input);
+    defer source.close();
+    const recording = extract(allocator, &source, Source.read) catch |err| return input.reason(err);
+    defer allocator.destroy(recording);
+
+    var codes: Io.Writer.Allocating = .init(allocator);
+    defer codes.deinit();
+    try codes.writer.writeAll(cache_header);
+    for (recording.codes[0..recording.count], recording.cells[0..recording.count]) |*code, cell| {
+        try codes.writer.print("{d}, {x}\n", .{ cell, std.mem.asBytes(code) });
+    }
+    const meta = try std.fmt.allocPrint(allocator, "profile={s}\npath={s}\nduration={d:.6}\nfingerprints={d}\n", .{
+        sven_model.digest(), identifier, recording.duration, recording.count,
+    });
+    errdefer allocator.free(meta);
+    return .{ .codes = try codes.toOwnedSlice(), .meta = meta };
+}
+
+/// Store a cache file. An incomplete or changed file is refused as a whole.
+pub fn storeCached(allocator: std.mem.Allocator, path: []const u8, identifier: []const u8, id: u32, duration: f32, count: i64, config: *const Config) !void {
+    if (count < 1 or count > c.OLAF_SVEN_MAX_CODES) return error.MalformedCacheFile;
+    const line_size = "65535, \n".len + 2 * @sizeOf(c.Olaf_Sven_Code);
+    const limit = cache_header.len + @as(usize, @intCast(count)) * line_size + 1;
+    const text = Io.Dir.cwd().readFileAlloc(olaf_cli_util.defaultIo(), path, allocator, .limited(limit)) catch |err|
+        return if (err == error.StreamTooLong) error.MalformedCacheFile else err;
+    defer allocator.free(text);
+    if (!std.mem.startsWith(u8, text, cache_header)) return error.MalformedCacheFile;
+
+    const recording = try allocator.create(c.Olaf_Sven_Recording);
+    defer allocator.destroy(recording);
+    recording.duration = duration;
+    recording.count = 0;
+    var lines = std.mem.tokenizeAny(u8, text[cache_header.len..], "\r\n");
+    while (lines.next()) |line| {
+        if (recording.count == count) return error.MalformedCacheFile;
+        const comma = std.mem.indexOf(u8, line, ", ") orelse return error.MalformedCacheFile;
+        const code = std.mem.asBytes(&recording.codes[recording.count]);
+        const digits = line[comma + 2 ..];
+        if (digits.len != 2 * code.len) return error.MalformedCacheFile;
+        _ = std.fmt.hexToBytes(code, digits) catch return error.MalformedCacheFile;
+        recording.cells[recording.count] = std.fmt.parseInt(u16, line[0..comma], 10) catch return error.MalformedCacheFile;
+        recording.count += 1;
+    }
+    if (recording.count != count) return error.MalformedCacheFile;
+    try save(allocator, recording, identifier, id, config);
+}
+
+/// Passes audio on to the network and prints the band levels of every frame on the way.
+const Spectra = struct {
+    source: *Source,
+    writer: *Io.Writer,
+    state: c.Olaf_Sven_Spectrum = undefined,
+    frame: u64 = 0,
+    failed: bool = false,
+
+    fn read(context: ?*anyopaque, samples: [*c]f32, count: c_int) callconv(.c) c_int {
+        const self: *Spectra = @ptrCast(@alignCast(context.?));
+        const read_count = Source.read(self.source, samples, count);
+        if (read_count > 0) self.write(samples[0..@intCast(read_count)]) catch {
+            self.failed = true;
+            return -1;
+        };
+        return read_count;
+    }
+
+    fn write(self: *Spectra, samples: []const f32) !void {
+        var levels: [c.OLAF_SVEN_BANDS]f32 = undefined;
+        var next: [*c]const f32 = samples.ptr;
+        var left = samples.len;
+        while (c.olaf_sven_spectrum_next(&self.state, &next, &left, &levels)) : (self.frame += 1) {
+            try self.writer.print("{{\"type\":\"spectrum\",\"frame\":{d},\"sample\":{d},\"values\":[", .{ self.frame, self.frame * c.OLAF_SVEN_STEP_SIZE });
+            for (levels, 0..) |level, band| try self.writer.print("{s}{d:.3}", .{ if (band > 0) "," else "", level });
+            try self.writer.writeAll("]}\n");
+        }
+    }
+};
+
+/// Write the records of `olaf print`. A code has its cell as hash, which is what a search looks up.
+pub fn print(allocator: std.mem.Allocator, input: Input, spectra: bool) !void {
+    var buffer: [16 * 1024]u8 = undefined;
+    var stdout = Io.File.stdout().writerStreaming(olaf_cli_util.defaultIo(), &buffer);
+    const w = &stdout.interface;
+    try w.print("{{\"type\":\"axis\",\"preset\":\"sven\",\"profile\":\"{s}\",\"sample_rate\":{d},\"hop\":{d},\"bands_per_octave\":{d},\"unit\":\"decibel\",\"latency_samples\":{d},\"block_samples\":{d},\"hz\":[", .{
+        sven_model.digest(), c.OLAF_SVEN_SAMPLE_RATE, c.OLAF_SVEN_STEP_SIZE, c.OLAF_SVEN_BANDS_PER_OCTAVE, c.OLAF_SVEN_BLOCK_SIZE, c.OLAF_SVEN_BLOCK_SIZE,
+    });
+    for (0..c.OLAF_SVEN_BANDS) |band| try w.print("{s}{d:.4}", .{ if (band > 0) "," else "", c.olaf_sven_spectrum_frequency(@intCast(band)) });
+    try w.writeAll("]}\n");
+
+    var source = try Source.open(allocator, input);
+    defer source.close();
+    var printer = Spectra{ .source = &source, .writer = w };
+    const fft = c.pffft_new_setup(c.OLAF_SVEN_BLOCK_SIZE, c.PFFFT_REAL) orelse return error.OutOfMemory;
+    defer c.pffft_destroy_setup(fft);
+    c.olaf_sven_spectrum_init(&printer.state, fft);
+    const recording = extract(allocator, if (spectra) &printer else &source, if (spectra) Spectra.read else Source.read) catch |err| {
+        try w.flush();
+        return if (printer.failed) error.WriteFailed else input.reason(err);
+    };
+    defer allocator.destroy(recording);
+    for (recording.codes[0..recording.count], recording.cells[0..recording.count], 0..) |*code, cell, i| {
+        try w.print("{{\"type\":\"fingerprint\",\"frame\":{d},\"hash\":{d},\"code\":\"{x}\"}}\n", .{ i * c.OLAF_SVEN_FRAMES_PER_CODE, cell, std.mem.asBytes(code) });
+    }
+    try w.print("{{\"type\":\"end\",\"samples\":{d}}}\n", .{@as(u64, @intFromFloat(@round(recording.duration * c.OLAF_SVEN_SAMPLE_RATE)))});
+    try w.flush();
 }
 
 /// Returns the number of deleted codes, or null when the recording is not in the index.
@@ -268,7 +392,7 @@ pub fn query(allocator: std.mem.Allocator, input: Input, config: *const Config, 
             best.clearRetainingCapacity();
         }
     }
-    if (sven.stream_failed) return error.SvenProcessingFailed;
+    if (sven.stream_failed) return input.reason(error.SvenProcessingFailed);
     if (c.olaf_sven_index_error(&index) != null) return fail(&index);
     if (!live) try deliverBest(&index, best.items, config.max_results, sink);
     return .{ .audio_seconds = @as(f64, @floatFromInt(sven.sample_count)) / c.OLAF_SVEN_SAMPLE_RATE, .cpu_seconds = cpuSeconds(cpu_start), .codes = codes };
@@ -282,8 +406,9 @@ fn deliverBest(index: *c.Olaf_Sven_Index, items: []Best, limit: usize, sink: Sin
         if (!c.olaf_sven_index_find_meta_data(index, m.audio_id, &metadata)) return fail(index);
         const seconds = item.query_stop - item.query_start;
         sink.deliver(sink.context, .{
-            // An index has two codes per second. Report how many were compared.
-            .match_count = @intFromFloat(@max(1, seconds * 2 - 1)),
+            // The number of compared codes says nothing about a match. Other presets rank
+            // matches by their count, so report the score in hundredths.
+            .match_count = @intFromFloat(@round(@max(1, 100 * m.score))),
             .query_start = item.query_start,
             .query_stop = item.query_stop,
             .path = std.mem.sliceTo(&metadata.path, 0),

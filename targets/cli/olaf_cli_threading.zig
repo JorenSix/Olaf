@@ -55,6 +55,14 @@ pub const Stream = @import("audio.zig").Stream;
 // The executor
 // ---------------------------------------------------------------------------
 
+/// Say what is wrong with a file in words where the user can do something about it.
+pub fn logFailure(name: []const u8, err: anyerror) void {
+    switch (err) {
+        error.CorruptAudio => std.log.err("Failed to process {s}: the audio is corrupt or incomplete", .{name}),
+        else => std.log.err("Failed to process {s}: {}", .{ name, err }),
+    }
+}
+
 /// Run `worker(ctx, item, index, total, allocator)` over every item, serially
 /// when `num_threads <= 1`, otherwise concurrently (bounded to `num_threads`).
 /// Either way every item is attempted, and a failure is logged as
@@ -81,7 +89,7 @@ pub fn forEachParallel(
         for (items, 0..) |item, i| {
             worker(ctx, item, i, items.len, allocator) catch |err| {
                 failures += 1;
-                std.log.err("Failed to process {s}: {}", .{ label(item), err });
+                logFailure(label(item), err);
             };
         }
         return failures;
@@ -99,7 +107,7 @@ pub fn forEachParallel(
                 m.lockUncancelable(r_io);
                 defer m.unlock(r_io);
                 count.* += 1;
-                std.log.err("Failed to process {s}: {}", .{ label(item), err });
+                logFailure(label(item), err);
             };
         }
     };

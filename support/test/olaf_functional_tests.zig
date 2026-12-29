@@ -772,6 +772,7 @@ test "functional: the sven preset stores, queries in parallel, checks and delete
         try testing.expectEqualStrings(name[0..split], std.fs.path.stem(best.get("path").?.string));
         try testing.expectApproxEqAbs(start, best.get("reference_offset").?.float, 0.2);
         try testing.expectApproxEqAbs(@as(f64, 1), best.get("time_factor").?.float, 0.01);
+        try testing.expectApproxEqAbs(100 * best.get("score").?.float, @as(f64, @floatFromInt(best.get("match_count").?.integer)), 0.51);
     }
 
     // Threads share one opened index. Every query reports its own recording.
@@ -789,10 +790,98 @@ test "functional: the sven preset stores, queries in parallel, checks and delete
     defer gone.deinit();
     try testing.expect(std.mem.indexOf(u8, gone.stdout, "ref/1051039.mp3") == null);
 
-    // Another preset cannot use this index, and Sven has no fingerprint cache.
-    const cache = try env.run(&.{ "cache", "dataset/ref/11266.mp3" }, 1);
-    defer cache.deinit();
-    try testing.expect(std.mem.indexOf(u8, cache.stderr, "sven") != null);
+    // Storing from the cache gives the same index as storing the audio.
+    var cached = try Fixture.init(allocator, io, "sven_cached");
+    defer cached.deinit();
+    try cached.writeConfig("{\"preset\": \"sven\"}");
+    try cached.ok(&.{ "cache", "dataset/ref/11266.mp3" });
+    try cached.ok(&.{"store_cached"});
+    // The score of a match depends on the other recordings, so use an index with the same one.
+    var stored = try Fixture.init(allocator, io, "sven_stored");
+    defer stored.deinit();
+    try stored.writeConfig("{\"preset\": \"sven\"}");
+    try stored.ok(&.{ "store", "dataset/ref/11266.mp3" });
+    const from_audio = try stored.run(&.{ "query", paths[1] }, 0);
+    defer from_audio.deinit();
+    const from_cache = try cached.run(&.{ "query", paths[1] }, 0);
+    defer from_cache.deinit();
+    try testing.expectEqualStrings(from_audio.stdout, from_cache.stdout);
+}
+
+test "functional: all presets have the same commands, CSV columns and messages" {
+    const allocator = testing.allocator;
+    const io = testing.io;
+    try dataset.ensureDataset(io, allocator, .ref_and_queries);
+    const ref = "dataset/ref/11266.mp3";
+    const excerpt = "dataset/queries/11266_69s-89s.mp3";
+    const header = "query_index, total_queries, query_path, query_offset, match_count, query_start, query_stop, path, match_identifier, reference_start, reference_stop\n";
+
+    // An MP3 with a hole in the middle.
+    const audio = try Io.Dir.cwd().readFileAlloc(io, excerpt, allocator, .limited(4 << 20));
+    defer allocator.free(audio);
+    @memset(audio[audio.len / 2 ..][0..6000], 0);
+
+    const presets = if (functional_options.gabor) [_][]const u8{ "olaf", "olaf-lite", "gabor-pair", "gabor-triplet", "robust", "sven" } else [_][]const u8{ "olaf", "olaf-lite", "sven" };
+    for (presets) |preset| {
+        errdefer std.debug.print("\npreset {s}\n", .{preset});
+        var env = try Fixture.init(allocator, io, "same_interface");
+        defer env.deinit();
+        const config = try std.fmt.allocPrint(allocator, "{{\"preset\": \"{s}\"}}", .{preset});
+        defer allocator.free(config);
+        try env.writeConfig(config);
+
+        // Everything a search needs can come from the cache.
+        try env.ok(&.{ "cache", ref });
+        const skipped = try env.run(&.{ "cache", ref }, 0);
+        defer skipped.deinit();
+        try testing.expect(std.mem.indexOf(u8, skipped.stdout, "SKIPPED: cache file already present") != null);
+        const stored = try env.run(&.{"store_cached"}, 0);
+        defer stored.deinit();
+        try testing.expect(std.mem.indexOf(u8, stored.stdout, "Stored 1 cache file(s), skipped 0 already indexed, 0 failed, 0 warning(s)") != null);
+
+        // One header, one or more rows with eleven columns, and a summary.
+        const csv = try env.run(&.{ "query", excerpt }, 0);
+        defer csv.deinit();
+        try testing.expect(std.mem.startsWith(u8, csv.stdout, header));
+        try testing.expectEqual(@as(usize, 1), std.mem.count(u8, csv.stdout, "query_index"));
+        var rows = std.mem.tokenizeScalar(u8, csv.stdout[header.len..], '\n');
+        const best = rows.next() orelse return error.TestUnexpectedResult;
+        try testing.expectEqual(@as(usize, 10), std.mem.count(u8, best, ","));
+        try testing.expect(std.mem.indexOf(u8, best, "ref/11266.mp3") != null);
+        try testing.expect(std.mem.indexOf(u8, csv.stderr, "Matched ") != null and std.mem.indexOf(u8, csv.stderr, " times realtime)") != null);
+
+        const json_result = try env.run(&.{ "query", "--format", "json", excerpt }, 0);
+        defer json_result.deinit();
+        const parsed = try std.json.parseFromSlice(std.json.Value, allocator, json_result.stdout, .{});
+        defer parsed.deinit();
+        const match = parsed.value.object.get("matches").?.array.items[0].object;
+        for ([_][]const u8{ "match_count", "query_start", "query_stop", "path", "match_identifier", "reference_start", "reference_stop" }) |key| {
+            try testing.expect(match.contains(key));
+        }
+
+        // Every record is one JSON object. The first describes the bands, the last the length.
+        const printed = try env.run(&.{ "print", excerpt }, 0);
+        defer printed.deinit();
+        try testing.expect(std.mem.startsWith(u8, printed.stdout, "{\"type\":\"axis\",\"preset\":\""));
+        try testing.expect(std.mem.indexOf(u8, printed.stdout, "{\"type\":\"fingerprint\",\"frame\":") != null);
+        const end = std.mem.lastIndexOf(u8, printed.stdout, "{\"type\":\"end\",\"samples\":") orelse return error.TestUnexpectedResult;
+        try testing.expectEqual(printed.stdout.len - 1, std.mem.indexOfScalarPos(u8, printed.stdout, end, '\n').?);
+        var records = std.mem.tokenizeScalar(u8, printed.stdout, '\n');
+        while (records.next()) |record| try testing.expect(try std.json.validate(allocator, record));
+
+        // Damaged audio is refused, says so, and leaves nothing behind.
+        const damaged = try std.fmt.allocPrint(allocator, "{s}/damaged.mp3", .{env.home});
+        defer allocator.free(damaged);
+        try Io.Dir.cwd().writeFile(io, .{ .sub_path = damaged, .data = audio });
+        for ([_][]const u8{ "store", "query", "cache", "print" }) |command| {
+            errdefer std.debug.print("\ncommand {s}\n", .{command});
+            const refused = try env.run(&.{ command, damaged }, 1);
+            defer refused.deinit();
+            try testing.expect(std.mem.indexOf(u8, refused.stderr, "damaged.mp3: the audio is corrupt or incomplete") != null);
+            if (!std.mem.eql(u8, command, "print")) try testing.expectEqualStrings("", refused.stdout);
+        }
+        try testing.expectEqual(@as(usize, 1), try env.songCount());
+    }
 }
 
 test "functional: query --json emits a parseable object with summary + matches" {

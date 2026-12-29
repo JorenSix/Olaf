@@ -106,7 +106,7 @@ fn firstOk(results: []const rest.Result) !rest.Result {
     var err: anyerror = error.RemoteRequestFailed;
     for (results) |r| {
         log.err("{s}: {s}", .{ r.endpoint, r.err orelse "failed" });
-        if (r.status == 422) err = error.FFmpegFailed;
+        if (r.status == 422) err = error.AudioRefusedByServer;
         if (r.status == 502) err = error.EndpointUnreachable;
     }
     return err;

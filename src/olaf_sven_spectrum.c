@@ -36,10 +36,14 @@
 #define SVEN_SOFTEN_STRENGTH 0.5f
 enum { SOFTEN_NEIGHBORS = 32, SOFTEN_ALL_FRAMES = 320 };
 
+double olaf_sven_spectrum_frequency(int band){
+	return SVEN_LOWEST_FREQUENCY * pow(2, (double) band / OLAF_SVEN_BANDS_PER_OCTAVE);
+}
+
 //Each band is a triangle that reaches zero at the next band that the network sees. Low bands are narrower than an FFT bin, there the triangle
 //interpolates between two bins.
 static void init_band(Olaf_Sven_Spectrum * sven_spectrum, int band){
-	const double center = SVEN_LOWEST_FREQUENCY * pow(2, (double) band / OLAF_SVEN_BANDS_PER_OCTAVE);
+	const double center = olaf_sven_spectrum_frequency(band);
 	const double half_width = fmax(center * (pow(2, (double) OLAF_SVEN_BANDS_PER_ROW / OLAF_SVEN_BANDS_PER_OCTAVE) - 1), SVEN_BIN_WIDTH);
 	double weights[OLAF_SVEN_BAND_BINS];
 	double total = 0;

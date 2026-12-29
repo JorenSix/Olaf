@@ -39,7 +39,8 @@ pub const LocalBackend = struct {
         results[0] = self.answer(arena, io, req) catch |err| switch (err) {
             error.OutOfMemory => return err,
             error.ExtractionProfileMismatch => .failure(endpoint_name, 409, "database extraction profile differs from this server"),
-            error.FFmpegFailed, error.AudioOpenFailed => .failure(endpoint_name, 422, "could not decode the audio (ffmpeg failed)"),
+            error.CorruptAudio => .failure(endpoint_name, 422, "the audio is corrupt or incomplete"),
+            error.AudioOpenFailed => .failure(endpoint_name, 422, "could not open the audio"),
             error.FileNotFound => .failure(endpoint_name, 500, "file not found"),
             else => .failure(endpoint_name, 500, @errorName(err)),
         };

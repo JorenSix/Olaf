@@ -34,11 +34,11 @@ network is part of the program. A release with another network needs a new index
 - **Use it for** excerpts of at least 4 seconds, or about 10 seconds when the sound is damaged.
 - **Live versions and remixes** of a recording can match too.
 - **Audio is read at 8 kHz**, so nothing above 4 kHz counts.
-- **It supports** `store`, `query`, `has`, `dedup`, `delete`, `stats` and the REST server.
-  `cache`, `store_cached` and `print` need fingerprints and stop with an error.
-- **`match_count`** is the number of codes that were compared. `score` tells how much
-  more a match resembles the query than other recordings do. Raise `min_score` from 0.13 to
-  0.16 for fewer false matches.
+- **Commands, switches and output** are the same as for the other presets.
+- **`score`** tells how much more a match resembles the query than other recordings do.
+  `match_count` is the same number in hundredths: 47 for a score of 0.47.
+  Both depend a little on the other recordings in the index. Raise `min_score`
+  from 0.13 to 0.16 for fewer false matches, or use `olaf has --threshold 16`.
 
 [How `sven` differs from `olaf` and `robust`](introduction.md#three-ways-to-recognize-a-recording)
 

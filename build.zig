@@ -171,6 +171,7 @@ pub fn build(b: *std.Build) void {
 
         // The functional tests run the browser module in node.
         const test_options = b.addOptions();
+        test_options.addOption(bool, "gabor", gabor);
         test_options.addOptionPathUntracked("cli", .{ .relative = .{ .base = .install_bin, .sub_path = "olaf" } });
         test_options.addOptionPathUntracked("ape", .{ .relative = .{ .base = .install_bin, .sub_path = "olaf.com" } });
         test_options.addOptionPath("launcher", b.path("targets/ape/run.sh"));
