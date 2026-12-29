@@ -19,6 +19,7 @@ in the [CLI examples](cli.md), run `export PATH="$PWD/zig-out/bin:$PATH"`.
 | Command | Result |
 | --- | --- |
 | `zig build -Doptimize=fast` | Optimized desktop CLI |
+| `zig build -Dtarget=x86_64-linux-musl -Dcpu=baseline+avx2 -Doptimize=fast --prefix zig-out/x86_64-avx2` | Linux CLI for x86-64 CPUs with AVX2 |
 | `zig build -Dgabor=false` | FFT-only CLI |
 | `zig build -Dtarget=x86_64-windows-gnu -Doptimize=small` | Windows executable in `zig-out/bin` |
 | `make compile_core` | Standalone raw PCM CLI in `bin/olaf_core` |
@@ -27,6 +28,10 @@ in the [CLI examples](cli.md), run `export PATH="$PWD/zig-out/bin:$PATH"`.
 
 The last three targets need a host C compiler and Make. See the [WebAssembly builds](webassembly.md)
 and [Cosmopolitan launcher](../../targets/ape/README.md) for other targets.
+
+Zig selects Sven's channel mixer and comparisons at build time. Apple silicon uses
+NEON. An x86-64 target with AVX2 enabled uses AVX2 and requires it at runtime.
+For older x86-64 CPUs, use `-Dcpu=baseline` to select the portable implementation.
 
 ![Olaf components and the portable C core](../olaf-architecture.svg)
 

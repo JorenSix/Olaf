@@ -134,6 +134,8 @@ static bool find_neighbors(Olaf_Sven_Search * sven_search, Olaf_Sven_Index * sve
 }
 
 static void add_vote(Olaf_Sven_Search * sven_search, uint32_t track, int second, int pitch, float score){
+	//The overlapping vote at the last half-second can fall beyond the recording limit.
+	if(second > UINT16_MAX) return;
 	uint32_t slot = track * 2654435761u + (uint32_t) second * 40503u + (uint32_t) pitch * 7919u;
 	slot ^= slot >> 15;
 	//The table is much larger than the number of votes, so a free slot is close
@@ -141,7 +143,7 @@ static void add_vote(Olaf_Sven_Search * sven_search, uint32_t track, int second,
 		Olaf_Sven_Vote * vote = &sven_search->votes[(slot + i) % OLAF_SVEN_VOTE_SLOTS];
 		if(!vote->used){
 			vote->track = track;
-			vote->second = (int16_t) second;
+			vote->second = (uint16_t) second;
 			vote->pitch = (int8_t) pitch;
 			vote->used = 1;
 			vote->score = 0;
@@ -174,7 +176,7 @@ static bool vote_for_positions(Olaf_Sven_Search * sven_search, Olaf_Sven_Index *
 		//Votes go to two overlapping seconds, so one of them holds all votes of a match
 		//that is close to the edge of a second.
 		const int position = (int) neighbor->position - step / STEPS_PER_CODE + middle_code(step_count);
-		if(position < 0 || position / 2 >= INT16_MAX) continue;
+		if(position < 0) continue;
 		add_vote(sven_search, neighbor->item, position / 2, pitch, score);
 		add_vote(sven_search, neighbor->item, (position + 1) / 2, pitch, score);
 	}
