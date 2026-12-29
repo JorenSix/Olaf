@@ -38,12 +38,18 @@ jobs:
           zig-out/bin/olaf.com store "$RUNNER_TEMP/test.wav"
           zig-out/bin/olaf.com query "$RUNNER_TEMP/test.wav" > "$RUNNER_TEMP/results.csv"
           grep -q 'test.wav' "$RUNNER_TEMP/results.csv"
+          # The sven preset reads its network from olaf.com.
+          export HOME="$RUNNER_TEMP/sven-home"
+          mkdir -p "$HOME/.olaf"
+          echo '{"preset":"sven"}' > "$HOME/.olaf/olaf_config.json"
+          zig-out/bin/olaf.com store "$RUNNER_TEMP/test.wav"
+          zig-out/bin/olaf.com query "$RUNNER_TEMP/test.wav" > "$RUNNER_TEMP/results.csv"
+          grep -q 'test.wav' "$RUNNER_TEMP/results.csv"
       - name: Package archives with executable modes and hidden ARM library
         run: |
           tar -czf olaf_cli-cosmopolitan.tar.gz -C zig-out/bin olaf.com -C "$GITHUB_WORKSPACE/targets/cli" olaf_config.example.json olaf_config.schema.json -C "$GITHUB_WORKSPACE/src/vendored/lmdb" LMDB-COPYRIGHT LMDB-LICENSE -C "$GITHUB_WORKSPACE" LICENSE src/vendored/gbr/LICENSE src/vendored/gbr/NOTICE targets/cli/vendored/ffmpeg/COPYING.LGPLv2.1 targets/cli/vendored/ffmpeg/README.md
           tar -czf libolaf-cosmopolitan.tar.gz -C zig-out cosmo -C "$GITHUB_WORKSPACE/src/vendored/lmdb" LMDB-COPYRIGHT LMDB-LICENSE -C "$GITHUB_WORKSPACE" LICENSE src/vendored/gbr/LICENSE src/vendored/gbr/NOTICE
-          unzip -p zig-out/bin/olaf.com payload/openbsd-x86_64 > "$RUNNER_TEMP/olaf"
-          chmod +x "$RUNNER_TEMP/olaf"
+          install -m 755 zig-out/bin/olaf-openbsd-x86_64 "$RUNNER_TEMP/olaf"
           tar -czf olaf_cli-openbsd-x86_64.tar.gz -C "$RUNNER_TEMP" olaf -C "$GITHUB_WORKSPACE/src/vendored/lmdb" LMDB-COPYRIGHT LMDB-LICENSE -C "$GITHUB_WORKSPACE" LICENSE src/vendored/gbr/LICENSE src/vendored/gbr/NOTICE targets/cli/vendored/ffmpeg/COPYING.LGPLv2.1 targets/cli/vendored/ffmpeg/README.md
       - uses: actions/upload-artifact@v7
         with:
@@ -79,11 +85,19 @@ jobs:
             mkdir -p "$HOME"
             ./olaf.com help
             set -- "$HOME"/.olaf-ape/*
-            cmp olaf "$1"
+            cp "$1" installed
             echo broken > "$1"
             # SSH streams this script on stdin. Keep FFmpeg from reading the next command.
             ffmpeg -nostdin -loglevel error -f lavfi -i anoisesrc=r=16000:d=25:seed=123 test.wav
             sh ./olaf.com store test.wav < /dev/null
-            cmp olaf "$1"
+            cmp installed "$1"
+            sh ./olaf.com query test.wav < /dev/null > results.csv
+            grep -q 'test.wav' results.csv
+            # Both programs know the same network. One reads it from olaf.com.
+            mkdir "$HOME/.olaf/sven"
+            echo '{"preset":"sven","db_folder":"~/.olaf/sven/"}' > "$HOME/.olaf/olaf_config.json"
+            sh ./olaf.com store test.wav < /dev/null
+            ./olaf query test.wav < /dev/null > results.csv
+            grep -q 'test.wav' results.csv
             sh ./olaf.com query test.wav < /dev/null > results.csv
             grep -q 'test.wav' results.csv

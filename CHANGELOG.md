@@ -2,6 +2,14 @@
 
 All notable changes to Olaf. The release notes on GitHub are taken from the section of the released version.
 
+## [4.2.1] - 2026-12-29
+
+### Downloads
+
+- The universal `olaf.com` is a third of its size in 4.2.0: 38 instead of 120 MB. Its nine programs now share one copy of the network for the `sven` preset and read it from `olaf.com`. Keep that file in place while Olaf runs.
+- The program that `olaf.com` installs in `~/.olaf-ape` is about 13 MB smaller too. You can delete older files in that folder.
+- The programs for a single platform, results and indexes are the same as in 4.2.0. **Existing indexes and fingerprint caches remain compatible.**
+
 ## [4.2.0] - 2026-12-28
 
 ### New preset: Sven

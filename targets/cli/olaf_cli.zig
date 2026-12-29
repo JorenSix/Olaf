@@ -6,6 +6,7 @@ const types = @import("olaf_cli_types.zig");
 const olaf_cli_config = @import("olaf_cli_config.zig");
 const olaf_cli_util = @import("olaf_cli_util.zig");
 const olaf_cli_output = @import("olaf_cli_output.zig");
+const olaf_cli_sven_model = @import("olaf_cli_sven_model.zig");
 const olaf_cli_threading = @import("olaf_cli_threading.zig");
 const olaf_cli_help = @import("olaf_cli_help.zig");
 
@@ -192,6 +193,7 @@ fn run(init: std.process.Init) !void {
     // the reference for adjacent configuration and the date in help.
     const launcher = init.minimal.environ.getAlloc(allocator, "OLAF_APE_PATH") catch null;
     defer if (launcher) |path| allocator.free(path);
+    olaf_cli_sven_model.setLauncher(launcher);
     var config = try olaf_cli_config.olafWrapperConfig(allocator, io, home, launcher);
     defer {
         debug("Defer config cleanup", .{});

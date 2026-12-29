@@ -64,7 +64,7 @@ fi
         out.write(b'\nJ\n'.ljust(15))
 
 
-def main(zig, launcher, digest, output, *args):
+def main(zig, launcher, digest, output, model, *args):
     payloads = dict(zip(args[::2], map(Path, args[1::2])))
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -89,6 +89,8 @@ def main(zig, launcher, digest, output, *args):
             for name, path in payloads.items():
                 member = 'payload/' + name
                 archive.write(path, member, compress_type=zipfile.ZIP_STORED if member == OPENBSD else None)
+            # All programs read this copy, see targets/cli/olaf_cli_sven_model.zig.
+            archive.write(model, 'payload/olaf_sven.model', compress_type=zipfile.ZIP_STORED)
             openbsd_bootstrap(exe, archive)
         shutil.copy2(exe, output)
 

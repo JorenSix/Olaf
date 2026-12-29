@@ -8,8 +8,10 @@ The [GitHub workflow](../../.github/workflows/cosmopolitan.yml) runs on manual d
   NetBSD for x86-64. The pinned runtime limits ARM64 to the first three
   systems (see cosmocc's `libc/dce.h`). Windows, FreeBSD and NetBSD are
   untested. The BSD builds use the host's dynamic loader and libc.
-* **olaf_cli-openbsd-x86_64.tar.gz** contains the same native OpenBSD
-  executable for programs that need to launch Olaf without a shell.
+  All of these share one copy of the network for the `sven` preset, which they
+  read from `olaf.com`. Keep that file where it is while Olaf runs.
+* **olaf_cli-openbsd-x86_64.tar.gz** contains a native OpenBSD executable with its
+  own copy of the network, for programs that need to launch Olaf without a shell.
 * **libolaf-cosmopolitan.tar.gz** includes the C headers, two static libraries
   and `cosmo/olaf-core.com`, the directly linked raw audio CLI. Keep
   `lib/.aarch64/libolaf.a` beside `lib/libolaf.a`. Cosmocc selects both
@@ -59,8 +61,8 @@ OpenBSD rejects the pinned APE loader. Before the shell encounters any NUL
 bytes, a short header reads a fixed-size shell script from the ZIP comment.
 It verifies and runs the uncompressed OpenBSD member using the same cache as
 the other platforms. Repacking or editing the ZIP comment breaks this path.
-The workflow checks the cache against the standalone executable, corrupts
-it and verifies recovery and audio matching in both OpenBSD guests.
+The workflow corrupts the cached program and verifies recovery and audio
+matching, also with `sven`, in both OpenBSD guests.
 
 ## How the launcher works
 

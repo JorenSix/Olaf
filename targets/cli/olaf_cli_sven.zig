@@ -8,9 +8,7 @@ const Input = @import("audio.zig").Input;
 const Config = @import("olaf_cli_config.zig").Config;
 const Match = @import("olaf_cli_output.zig").Match;
 const olaf_cli_util = @import("olaf_cli_util.zig");
-
-/// The trained network and the cell centers, see support/eval/embedding/README.md.
-const model_data align(16) = @embedFile("sven_model").*;
+const sven_model = @import("olaf_cli_sven_model.zig");
 
 pub fn selected(config: *const Config) bool {
     return std.mem.eql(u8, config.preset, "sven");
@@ -19,7 +17,7 @@ pub fn selected(config: *const Config) bool {
 /// Identifies the model. An index only works with the model it was made with.
 pub fn profile() [64:0]u8 {
     var result: [64:0]u8 = @splat(0);
-    @memcpy(&result, model_data[c.OLAF_SVEN_MODEL_MAGIC_SIZE..][0..64]);
+    @memcpy(&result, sven_model.digest());
     return result;
 }
 
@@ -36,8 +34,9 @@ const Engine = struct {
     fft: *c.PFFFT_Setup,
 
     fn init(allocator: std.mem.Allocator) !Engine {
+        const data = try sven_model.data();
         var model: c.Olaf_Sven_Model = undefined;
-        if (!c.olaf_sven_model_init(&model, &model_data, model_data.len)) return error.InvalidSvenModel;
+        if (!c.olaf_sven_model_init(&model, data.ptr, data.len)) return error.InvalidSvenModel;
         const sven = try allocator.create(c.Olaf_Sven);
         errdefer allocator.destroy(sven);
         const fft = c.pffft_new_setup(c.OLAF_SVEN_BLOCK_SIZE, c.PFFFT_REAL) orelse return error.OutOfMemory;
