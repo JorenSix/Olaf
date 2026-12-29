@@ -14,6 +14,7 @@ pub const Format = enum { human, csv, json };
 pub const StoreFormat = Format;
 pub const OutputFormat = enum { csv, json };
 
+// Keep the legacy cpu_seconds key in CSV and JSON for existing parsers.
 pub const store_csv_header = "action,file_index,file_total,audio_identifier,internal_id,fingerprints,audio_seconds,cpu_seconds,fingerprints_per_second,realtime_factor\n";
 
 pub const query_csv_header = "query_index, total_queries, query_path, query_offset, match_count, query_start, query_stop, path, match_identifier, reference_start, reference_stop\n";
@@ -135,7 +136,7 @@ pub const StoreSummary = struct {
     internal_id: u32,
     fingerprints: usize,
     audio_seconds: f64,
-    cpu_seconds: f64,
+    elapsed_seconds: f64,
 };
 
 pub fn writeStoreSummary(format: StoreFormat, s: StoreSummary) !void {
@@ -152,27 +153,27 @@ pub fn writeStoreSummary(format: StoreFormat, s: StoreSummary) !void {
 pub fn formatStoreSummary(w: *Io.Writer, format: StoreFormat, s: StoreSummary) !void {
     const file_index = s.index + 1; // user-facing index is 1-based
     const fp_per_second: f64 = if (s.audio_seconds > 0.0) @as(f64, @floatFromInt(s.fingerprints)) / s.audio_seconds else 0.0;
-    const realtime_factor: f64 = if (s.cpu_seconds > 0.0) s.audio_seconds / s.cpu_seconds else 0.0;
+    const realtime_factor: f64 = if (s.elapsed_seconds > 0.0) s.audio_seconds / s.elapsed_seconds else 0.0;
 
     switch (format) {
         .human => {
             try writeIndex(w, s.index, s.total);
-            try w.print(" Stored {d} fp's from {d:.1}s ({d:.0} fp/s) in {d:.3}s ({d:.0} times realtime)\n", .{
-                s.fingerprints, s.audio_seconds, fp_per_second, s.cpu_seconds, realtime_factor,
+            try w.print(" Stored {d} fp's from {d:.1}s ({d:.0} fp/s) in {d:.3}s ({d:.2} times realtime)\n", .{
+                s.fingerprints, s.audio_seconds, fp_per_second, s.elapsed_seconds, realtime_factor,
             });
         },
         .csv => {
             try w.print("store,{d},{d},", .{ file_index, s.total });
             try csvField(w, s.audio_identifier);
-            try w.print(",{d},{d},{d:.1},{d:.3},{d:.1},{d:.0}\n", .{
-                s.internal_id, s.fingerprints, s.audio_seconds, s.cpu_seconds, fp_per_second, realtime_factor,
+            try w.print(",{d},{d},{d:.1},{d:.3},{d:.1},{d:.3}\n", .{
+                s.internal_id, s.fingerprints, s.audio_seconds, s.elapsed_seconds, fp_per_second, realtime_factor,
             });
         },
         .json => {
             try w.print("{{\"action\":\"store\",\"file_index\":{d},\"file_total\":{d},\"audio_identifier\":", .{ file_index, s.total });
             try jsonString(w, s.audio_identifier);
-            try w.print(",\"internal_id\":{d},\"fingerprints\":{d},\"audio_seconds\":{d:.1},\"cpu_seconds\":{d:.3},\"fingerprints_per_second\":{d:.1},\"realtime_factor\":{d:.0}}}\n", .{
-                s.internal_id, s.fingerprints, s.audio_seconds, s.cpu_seconds, fp_per_second, realtime_factor,
+            try w.print(",\"internal_id\":{d},\"fingerprints\":{d},\"audio_seconds\":{d:.1},\"cpu_seconds\":{d:.3},\"fingerprints_per_second\":{d:.1},\"realtime_factor\":{d:.3}}}\n", .{
+                s.internal_id, s.fingerprints, s.audio_seconds, s.elapsed_seconds, fp_per_second, realtime_factor,
             });
         },
     }
@@ -330,7 +331,7 @@ fn formatMatchRow(w: *Io.Writer, q: QueryInfo, m: Match) !void {
 pub const QueryStats = struct {
     fingerprints: usize,
     audio_seconds: f64,
-    cpu_seconds: f64,
+    elapsed_seconds: f64,
 };
 
 /// One pretty-printed JSON object per query (not NDJSON: callers that
@@ -344,7 +345,7 @@ pub fn writeQueryJson(allocator: std.mem.Allocator, q: QueryInfo, stats: QuerySt
 
 pub fn formatQueryJson(w: *Io.Writer, q: QueryInfo, stats: QueryStats, matches: []const Match) !void {
     const fp_per_second: f64 = if (stats.audio_seconds > 0.0) @as(f64, @floatFromInt(stats.fingerprints)) / stats.audio_seconds else 0.0;
-    const realtime_factor: f64 = if (stats.cpu_seconds > 0.0) stats.audio_seconds / stats.cpu_seconds else 0.0;
+    const realtime_factor: f64 = if (stats.elapsed_seconds > 0.0) stats.audio_seconds / stats.elapsed_seconds else 0.0;
 
     try w.print("{{\n  \"query_index\": {d},\n  \"total_queries\": {d},\n  \"query_path\": ", .{ q.index + 1, q.total });
     try jsonString(w, q.path);
@@ -355,7 +356,7 @@ pub fn formatQueryJson(w: *Io.Writer, q: QueryInfo, stats: QueryStats, matches: 
     try w.writeAll(",\n  \"fingerprints_per_second\": ");
     try cFloat(w, "%.3f", fp_per_second);
     try w.writeAll(",\n  \"search_time_seconds\": ");
-    try cFloat(w, "%.3f", stats.cpu_seconds);
+    try cFloat(w, "%.3f", stats.elapsed_seconds);
     try w.writeAll(",\n  \"realtime_factor\": ");
     try cFloat(w, "%.3f", realtime_factor);
     try w.writeAll(",\n  \"matches\": [");
@@ -397,6 +398,16 @@ pub fn formatQueryJson(w: *Io.Writer, q: QueryInfo, stats: QueryStats, matches: 
     try w.writeAll("]\n}\n");
 }
 
+test "store summaries retain fractional realtime factors" {
+    const stats = StoreSummary{ .index = 0, .total = 1, .audio_identifier = "sample", .internal_id = 1, .fingerprints = 2, .audio_seconds = 1, .elapsed_seconds = 4 };
+    for ([_]StoreFormat{ .human, .csv, .json }, [_][]const u8{ "0.25 times realtime", ",0.250\n", "\"realtime_factor\":0.250" }) |format, expected| {
+        var out: Io.Writer.Allocating = .init(std.testing.allocator);
+        defer out.deinit();
+        try formatStoreSummary(&out.writer, format, stats);
+        try std.testing.expect(std.mem.indexOf(u8, out.written(), expected) != null);
+    }
+}
+
 test "alignment JSON preserves scale and offset while legacy matches keep their shape" {
     const allocator = std.testing.allocator;
     var out: Io.Writer.Allocating = .init(allocator);
@@ -412,7 +423,7 @@ test "alignment JSON preserves scale and offset while legacy matches keep their 
     aligned.ambiguous = true;
     aligned.alternative_reference_offset = 7.25;
     aligned.alternative_score = 0.071;
-    try formatQueryJson(&out.writer, .{ .index = 0, .total = 1, .path = "query", .offset = 0 }, .{ .fingerprints = 200, .audio_seconds = 4, .cpu_seconds = 0.2 }, &.{ classic, aligned });
+    try formatQueryJson(&out.writer, .{ .index = 0, .total = 1, .path = "query", .offset = 0 }, .{ .fingerprints = 200, .audio_seconds = 4, .elapsed_seconds = 0.2 }, &.{ classic, aligned });
     const json = try std.json.parseFromSlice(std.json.Value, allocator, out.written(), .{});
     defer json.deinit();
     const matches = json.value.object.get("matches").?.array.items;

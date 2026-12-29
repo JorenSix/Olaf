@@ -783,6 +783,33 @@ test "functional: dedup ignores self-matches and surfaces duplicates" {
     }
 }
 
+test "functional: parallel Sven store reports elapsed time per file" {
+    const io = testing.io;
+    const allocator = testing.allocator;
+    try dataset.ensureDataset(io, allocator, .ref_and_queries);
+    var env = try Fixture.init(allocator, io, "sven_time");
+    defer env.deinit();
+    try env.writeConfig("{\"preset\":\"sven\"}");
+    const clip = "dataset/queries/11266_69s-89s.mp3";
+    const start = Io.Clock.awake.now(io);
+    const result = try env.run(&.{ "store", "--threads", "4", "--format", "json", "--with-ids", clip, "one", clip, "two", clip, "three", clip, "four" }, 0);
+    defer result.deinit();
+    const ns = start.durationTo(Io.Clock.awake.now(io)).toNanoseconds();
+    const wall = @as(f64, @floatFromInt(ns)) / std.time.ns_per_s;
+    var lines = std.mem.tokenizeScalar(u8, result.stderr, '\n');
+    var count: usize = 0;
+    while (lines.next()) |line| {
+        if (line[0] != '{') continue;
+        const row = try std.json.parseFromSlice(std.json.Value, allocator, line, .{});
+        defer row.deinit();
+        // One file cannot take longer than the entire process (rounded to ms).
+        const seconds = row.value.object.get("cpu_seconds").?.float;
+        try testing.expect(seconds > 0 and seconds <= wall + 0.001);
+        count += 1;
+    }
+    try testing.expectEqual(@as(usize, 4), count);
+}
+
 test "functional: the sven preset stores, queries in parallel, checks and deletes" {
     const allocator = testing.allocator;
     const io = testing.io;
@@ -2192,6 +2219,7 @@ test "functional: the shipped example config is valid and uses the defaults" {
     // live config, making fingerprints incompatible with a 16 kHz index.
     try testing.expect(std.mem.indexOf(u8, r.stdout, "target_sample_rate: 16000") != null);
     try testing.expect(std.mem.indexOf(u8, r.stdout, ".flac") != null);
+    try testing.expect(std.mem.indexOf(u8, r.stdout, "Sven kernels: ") != null);
 }
 
 test "functional: an empty TMPDIR is ignored" {

@@ -21,11 +21,7 @@ pub fn profile() [64:0]u8 {
     return result;
 }
 
-pub const Stats = struct { audio_seconds: f64, cpu_seconds: f64, codes: usize, internal_id: u32 = 0 };
-
-fn cpuSeconds(start: c.clock_t) f64 {
-    return @as(f64, @floatFromInt(c.clock() - start)) / @as(f64, @floatFromInt(c.CLOCKS_PER_SEC));
-}
+pub const Stats = struct { audio_seconds: f64, codes: usize, internal_id: u32 = 0 };
 
 /// Working memory of the C code. It is too large for the stack.
 const Engine = struct {
@@ -207,14 +203,13 @@ fn save(allocator: std.mem.Allocator, recording: *const c.Olaf_Sven_Recording, i
 }
 
 pub fn store(allocator: std.mem.Allocator, input: Input, identifier: []const u8, config: *const Config) !Stats {
-    const cpu_start = c.clock();
     // Many threads can extract at the same time. Only saving needs the index.
     var source = try Source.open(allocator, input);
     defer source.close();
     const recording = extract(allocator, &source, Source.read) catch |err| return input.reason(err);
     defer allocator.destroy(recording);
     const key = try save(allocator, recording, identifier, config);
-    return .{ .internal_id = key, .audio_seconds = recording.duration, .cpu_seconds = cpuSeconds(cpu_start), .codes = recording.count };
+    return .{ .internal_id = key, .audio_seconds = recording.duration, .codes = recording.count };
 }
 
 /// First line of a cache file. Every other line has the cell and the code in hexadecimal.
@@ -374,7 +369,6 @@ pub fn query(allocator: std.mem.Allocator, input: Input, config: *const Config, 
     defer Shared.release(&index);
 
     const sven = engine.sven;
-    const cpu_start = c.clock();
     var best: std.ArrayList(Best) = .empty;
     defer best.deinit(allocator);
     var codes: usize = 0;
@@ -402,7 +396,7 @@ pub fn query(allocator: std.mem.Allocator, input: Input, config: *const Config, 
     if (sven.stream_failed) return input.reason(error.SvenProcessingFailed);
     if (c.olaf_sven_index_error(&index) != null) return fail(&index);
     if (!live) try deliverBest(&index, best.items, config.max_results, sink);
-    return .{ .audio_seconds = @as(f64, @floatFromInt(sven.sample_count)) / c.OLAF_SVEN_SAMPLE_RATE, .cpu_seconds = cpuSeconds(cpu_start), .codes = codes };
+    return .{ .audio_seconds = @as(f64, @floatFromInt(sven.sample_count)) / c.OLAF_SVEN_SAMPLE_RATE, .codes = codes };
 }
 
 fn deliverBest(index: *c.Olaf_Sven_Index, items: []Best, limit: usize, sink: Sink) !void {

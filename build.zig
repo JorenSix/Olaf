@@ -395,18 +395,41 @@ fn addSven(exe: *std.Build.Step.Compile, b: *std.Build, cflags: []const []const 
     const apple = target.os.tag == .macos and target.cpu.arch == .aarch64;
     const avx2 = target.cpu.arch == .x86_64 and std.Target.x86.featureSetHas(target.cpu.features, .avx2);
     exe.root_module.addCSourceFiles(.{ .files = &sven_sources, .flags = cflags });
-    exe.root_module.addCSourceFiles(.{
-        .files = if (apple)
-            &.{ "src/olaf_sven_compare_neon.c", "src/olaf_sven_mix_neon.c" }
-        else if (avx2)
-            &.{ "src/olaf_sven_compare_avx2.c", "src/olaf_sven_mix_avx2.c" }
-        else
-            &.{ "src/olaf_sven_compare.c", "src/olaf_sven_mix.c" },
-        .flags = cflags,
-    });
+    const dispatch = exe.kind == .exe and target.cpu.arch == .x86_64 and !avx2;
+    const portable = &.{ "src/olaf_sven_compare.c", "src/olaf_sven_mix.c" };
+    const optimized = &.{ "src/olaf_sven_compare_avx2.c", "src/olaf_sven_mix_avx2.c" };
+    if (dispatch) {
+        // A separate target keeps AVX2 instructions out of the baseline binary's
+        // startup and portable paths, including when cross-compiling with Zig.
+        var query = exe.root_module.resolved_target.?.query;
+        query.cpu_features_add.addFeature(@backingInt(std.Target.x86.Feature.avx2));
+        query.cpu_features_sub.removeFeature(@backingInt(std.Target.x86.Feature.avx2));
+        const lib = b.addLibrary(.{ .name = "sven_avx2", .root_module = b.createModule(.{
+            .target = b.resolveTargetQuery(query),
+            .optimize = exe.root_module.optimize.?,
+            .link_libc = true,
+        }) });
+        inline for (.{ "portable", "avx2" }, .{ exe.root_module, lib.root_module }, .{ portable, optimized }) |suffix, module, files| {
+            const names = .{ "mix", "compare_code", "compare_centers", "compare_sketches" };
+            const flags = b.allocator.alloc([]const u8, cflags.len + names.len) catch @panic("OOM");
+            @memcpy(flags[0..cflags.len], cflags);
+            inline for (names, 0..) |name, j| {
+                flags[cflags.len + j] = "-Dolaf_sven_" ++ name ++ "=olaf_sven_" ++ name ++ "_" ++ suffix;
+            }
+            module.addCSourceFiles(.{ .files = files, .flags = flags });
+        }
+        exe.root_module.linkLibrary(lib);
+    } else {
+        exe.root_module.addCSourceFiles(.{
+            .files = if (apple) &.{ "src/olaf_sven_compare_neon.c", "src/olaf_sven_mix_neon.c" } else if (avx2) optimized else portable,
+            .flags = cflags,
+        });
+    }
     exe.root_module.addAnonymousImport("sven_model", .{ .root_source_file = b.path(sven_model_path) });
     const options = b.addOptions();
     options.addOption(bool, "shared", model == .in_ape);
+    options.addOption(bool, "dispatch", dispatch);
+    options.addOption([]const u8, "kernels", if (apple) "NEON" else if (avx2) "AVX2" else "portable");
     exe.root_module.addOptions("sven_options", options);
 }
 

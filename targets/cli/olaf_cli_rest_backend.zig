@@ -111,7 +111,7 @@ pub const LocalBackend = struct {
                 .internal_id = r.internal_id,
                 .fingerprints = r.stats.fingerprints,
                 .audio_seconds = r.stats.audio_seconds,
-                .cpu_seconds = r.stats.cpu_seconds,
+                .elapsed_seconds = r.stats.elapsed_seconds,
             });
             var data = try json.parseFromSliceLeaky(json.Value, arena, record.written(), rest.envelope.parse_options);
             // The record rounds audio_seconds to 0.1 s; `olaf rest store`
@@ -167,7 +167,7 @@ pub const LocalBackend = struct {
         }, .{
             .fingerprints = q.stats.fingerprints,
             .audio_seconds = q.stats.audio_seconds,
-            .cpu_seconds = q.stats.cpu_seconds,
+            .elapsed_seconds = q.stats.elapsed_seconds,
         }, q.matches);
         return q.stats.audio_seconds;
     }

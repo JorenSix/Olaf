@@ -131,7 +131,39 @@ pub fn audioFileLabel(f: AudioFileWithId) []const u8 {
 
 pub const ProcessAction = enum { Query, Store, Delete };
 
+// Shared only by the workers in one human-readable store job. File indices
+// identify the input, so count actual completions separately for the ETA.
+const StoreProgress = struct {
+    mutex: Io.Mutex = .init,
+    start: Io.Timestamp,
+    last_seconds: f64 = 0,
+    total: usize,
+    done: usize = 0,
+    failed: usize = 0,
+    audio_seconds: f64 = 0,
+
+    fn finish(self: *StoreProgress, io: Io, audio: ?f64) void {
+        self.mutex.lockUncancelable(io);
+        defer self.mutex.unlock(io);
+        self.done += 1;
+        if (audio) |seconds| self.audio_seconds += seconds else self.failed += 1;
+        const ns = self.start.durationTo(Io.Clock.awake.now(io)).toNanoseconds();
+        const seconds = @as(f64, @floatFromInt(ns)) / std.time.ns_per_s;
+        if (seconds < 10 or (self.done != self.total and seconds - self.last_seconds < 10)) return;
+        self.last_seconds = seconds;
+        const rate = @as(f64, @floatFromInt(self.done)) / seconds;
+        const remaining: u64 = @intFromFloat(@as(f64, @floatFromInt(self.total - self.done)) / rate);
+        var buf: [256]u8 = undefined;
+        const line = std.fmt.bufPrint(&buf, "Processed {d}/{d} files ({d} failed) in {d:.1}s, {d:.2} files/s, {d:.2}x realtime, estimated remaining {d}:{d:0>2}:{d:0>2}\n", .{
+            self.done,        self.total,          self.failed,    seconds, rate, self.audio_seconds / seconds,
+            remaining / 3600, remaining / 60 % 60, remaining % 60,
+        }) catch return;
+        Io.File.stderr().writeStreamingAll(io, line) catch {};
+    }
+};
+
 const AudioJob = struct {
+    progress: ?*StoreProgress = null,
     io: Io,
     config: *const Config,
     action: ProcessAction,
@@ -152,6 +184,9 @@ fn audioWorker(job: AudioJob, file: AudioFileWithId, index: usize, total: usize,
     if (job.skip) |skip| if (skip[index]) {
         return olaf_cli_output.writeStoreSkip(job.store_format, index, total, paths.text(file.identifier), try olaf_cli_session.existingId(allocator, job.config, file.identifier) orelse return error.NotIndexed);
     };
+
+    var stored_seconds: ?f64 = null;
+    defer if (job.progress) |progress| progress.finish(job.io, stored_seconds);
 
     if (job.fragment_seconds != null) {
         var raw = try Stream.open(allocator, file, job.config);
@@ -185,6 +220,7 @@ fn audioWorker(job: AudioJob, file: AudioFileWithId, index: usize, total: usize,
         .Query => try olaf_cli_session.query(allocator, .{ .index = index, .total = total, .path = file.path, .offset = 0 }, raw.input(), file.identifier, job.config, exclude, job.output_format, file.raw_pipe),
         .Store => {
             const r = try olaf_cli_session.store(allocator, raw.input(), file.identifier, job.config);
+            stored_seconds = r.stats.audio_seconds;
             try olaf_cli_output.writeStoreSummary(job.store_format, .{
                 .index = index,
                 .total = total,
@@ -192,7 +228,7 @@ fn audioWorker(job: AudioJob, file: AudioFileWithId, index: usize, total: usize,
                 .internal_id = r.internal_id,
                 .fingerprints = r.stats.fingerprints,
                 .audio_seconds = r.stats.audio_seconds,
-                .cpu_seconds = r.stats.cpu_seconds,
+                .elapsed_seconds = r.stats.elapsed_seconds,
             });
         },
         .Delete => unreachable, // handled above
@@ -220,7 +256,15 @@ pub fn executeParallel(
     store_format: olaf_cli_output.StoreFormat,
     skip: ?[]const bool,
 ) !void {
+    var progress = StoreProgress{ .start = Io.Clock.awake.now(io), .total = audio_files.len };
+    // Keep redirected output stable for scripts and REST transcript comparisons.
+    const track = action == .Store and store_format == .human and audio_files.len > 1 and
+        try Io.File.stderr().isTty(io);
+    if (track) {
+        if (skip) |flags| progress.total -= std.mem.countScalar(bool, flags, true);
+    }
     try runAudioJob(io, allocator, audio_files, num_threads, .{
+        .progress = if (track) &progress else null,
         .io = io,
         .config = config,
         .action = action,

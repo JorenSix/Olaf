@@ -4,8 +4,17 @@ All notable changes to Olaf. The release notes on GitHub are taken from the sect
 
 ## [Unreleased]
 
+## [4.3.1] - 2026-12-30
+
+### Sven on x86-64
+
+- The standard x86-64 downloads now select AVX2 at startup when the CPU and operating system support it. The same executable uses portable kernels on older machines. Apple silicon continues to use NEON. Run `olaf config` to check the active kernels.
+- Existing 4.3.0 indexes and caches remain compatible. No reindexing is needed.
+
 ### Command line
 
+- Fixed inflated processing times during parallel indexing and queries. Store reports retain fractional realtime speeds. Long indexing runs in a terminal also show completed files, throughput and estimated time remaining.
+- Store CSV and JSON retain the field name `cpu_seconds` for compatibility. It now measures elapsed time per file.
 - Every command, including REST subcommands, supports `--help`, `-h` and `olaf help <command>`. Help and `olaf --version` (`-V`) report the package version and work even when the configuration is invalid.
 
 ## [4.3.0] - 2026-12-29
