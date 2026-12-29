@@ -155,6 +155,15 @@ olaf sync ~/Music/Jazz --prune --dry-run
 olaf sync /other/audio --format json
 ```
 
+| Option | Effect |
+| --- | --- |
+| `directory` | Scan this subtree. Defaults to `music_dir`. |
+| `--dry-run` | Preview changes without writing the index. |
+| `--prune` | Remove missing entries only. |
+| `-f`, `--force` | Allow removal of all indexed recordings in scope. |
+| `--threads n` | Use up to n workers for additions. |
+| `--format human\|json` | Print a readable summary or a JSON plan. |
+
 With no argument, `sync` scans `music_dir`. Supply a directory to limit the
 scan to that subtree or to index another collection by absolute path, even
 without a configured root. Sync adds new files and removes missing entries

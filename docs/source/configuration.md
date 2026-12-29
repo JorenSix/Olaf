@@ -73,16 +73,5 @@ the root relative to it. Files outside it keep absolute paths. Explicit IDs
 remain labels. An empty or omitted root keeps the traditional absolute paths.
 Changing this setting does not convert an existing absolute-path index.
 
-To transfer a Sven index, stop all writers, close the destination database
-and copy only `data.mdb` to a **fresh** folder. For example, on the destination
-computer with a compatible 64-bit build and the same Sven model, run
-
-```sh
-mkdir -p ~/.olaf/sven/db
-rsync -avP luna:~/.olaf/sven/db/data.mdb ~/.olaf/sven/db/
-```
-
-Keep the same directory structure beneath the new root and set `music_dir`
-to its local path, for example `/Volumes/Music`. Run `olaf stats --files --limit 5`
-and check a known excerpt. Each computer can now update its own copy.
-Never transfer `lock.mdb`. Matching still works with the music drive offline.
+See [how recording paths work](portable-paths.md) and
+[copy a Sven index to another computer](portable-transfer.md).

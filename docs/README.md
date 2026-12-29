@@ -3,6 +3,13 @@
 Olaf finds a recording and the position of a short excerpt within it.
 [Try the browser demos](https://jorensix.github.io/Olaf/) or [make your first match](source/getting-started.md).
 
+## Portable music libraries
+
+- **Tutorial** — [Move your first recording without reindexing](source/portable-tutorial.md)
+- **How-to guide** — [Copy a Sven index to another computer](source/portable-transfer.md)
+- **Reference** — [Music directory settings](source/configuration.md#portable-music-directories), [sync and deletion](source/cli.md#remove-data), [REST paths](source/rest.md#portable-paths-across-computers)
+- **Explanation** — [How Olaf identifies a recording across computers](source/portable-paths.md)
+
 ## Use Olaf
 
 - [Install Olaf and recognize an excerpt](source/getting-started.md)
