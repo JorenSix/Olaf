@@ -290,6 +290,45 @@ test "functional: store via CLI and verify via stats command" {
     try testing.expectEqual(@as(u32, 1), try env.songCount());
 }
 
+test "functional: help and version work without a valid configuration or storage" {
+    var env = try Fixture.init(testing.allocator, testing.io, "help_version");
+    defer env.deinit();
+    try Io.Dir.cwd().deleteDir(testing.io, env.db_dir);
+    try Io.Dir.cwd().deleteDir(testing.io, env.cache_dir);
+    try env.writeConfig("{\"preset\":\"invalid\"}");
+
+    for ([_][]const u8{ "--version", "-V" }) |flag| {
+        const version = try env.run(&.{flag}, 0);
+        defer version.deinit();
+        try testing.expectEqualStrings("Olaf " ++ functional_options.version ++ "\n", version.stdout);
+    }
+    const all = try env.run(&.{"--help"}, 0);
+    defer all.deinit();
+    try testing.expect(std.mem.startsWith(u8, all.stdout, "Olaf " ++ functional_options.version ++ " -"));
+    for ([_][]const u8{ "to_wav", "to_raw", "stats", "sync", "store", "config", "query", "has", "clear", "delete", "print", "cache", "store_cached", "dedup", "rest" }) |name| {
+        const topic = try env.run(&.{ "help", name }, 0);
+        defer topic.deinit();
+        const flag = try env.run(&.{ name, "--help" }, 0);
+        defer flag.deinit();
+        try testing.expectEqualStrings(topic.stdout, flag.stdout);
+        try testing.expect(std.mem.indexOf(u8, topic.stdout, name) != null);
+        try testing.expect(topic.stdout.len < all.stdout.len);
+    }
+    for ([_][]const u8{ "serve", "serve-lb", "query", "store", "has" }) |sub| {
+        const topic = try env.run(&.{ "help", "rest", sub }, 0);
+        defer topic.deinit();
+        const flag = try env.run(&.{ "rest", sub, "-h" }, 0);
+        defer flag.deinit();
+        try testing.expectEqualStrings(topic.stdout, flag.stdout);
+        try testing.expect(std.mem.indexOf(u8, topic.stdout, sub) != null);
+    }
+    try env.expectExit(&.{ "clear", "-f", "--help" }, 0);
+    try env.expectExit(&.{ "help", "unknown" }, 2);
+    try env.expectExit(&.{ "help", "rest", "unknown" }, 2);
+    try testing.expectError(error.FileNotFound, Io.Dir.cwd().access(testing.io, env.db_dir, .{}));
+    try testing.expectError(error.FileNotFound, Io.Dir.cwd().access(testing.io, env.cache_dir, .{}));
+}
+
 test "functional: stats summary and verbose precedence" {
     const allocator = testing.allocator;
     const io = testing.io;

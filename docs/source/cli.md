@@ -1,8 +1,24 @@
 # Command line
 
-[Install Olaf](getting-started.md) and run `olaf help` for command syntax.
+[Install Olaf](getting-started.md) and run `olaf help` for the command list.
+Use `olaf --version` or `olaf -V` to print the package version.
 Run `olaf` alone for the terminal browser. Press **s** to store, **m** to match,
 **f** for a fragmented query or **q** to quit.
+
+## Find help
+
+Use `--help` or `-h` after any command, including REST subcommands.
+You can also put `help` before the command.
+
+```sh
+olaf query --help
+olaf help sync
+olaf rest -h
+olaf help rest query
+```
+
+Help and version requests work even with a broken configuration. They leave
+the database and cache untouched.
 
 ## Inputs and identifiers
 

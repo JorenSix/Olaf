@@ -4,6 +4,10 @@ All notable changes to Olaf. The release notes on GitHub are taken from the sect
 
 ## [Unreleased]
 
+### Command line
+
+- Every command, including REST subcommands, supports `--help`, `-h` and `olaf help <command>`. Help and `olaf --version` (`-V`) report the package version and work even when the configuration is invalid.
+
 ## [4.3.0] - 2026-12-29
 
 ### Portable music libraries
