@@ -4,7 +4,7 @@ A **reference** is a recording you want to recognize. A **query** is the sound y
 Olaf can find the same recorded performance even if the excerpt starts halfway through a song.
 A different performance of the same composition usually has different fingerprints.
 
-![From a recording to a fingerprint lookup](../general_acoustic_fingerprinting_schema.png)
+![Olaf turns an excerpt into peaks and fingerprint keys. Matching keys at 2 seconds in the excerpt and 36 seconds in the recording suggest a 34-second offset.](../explain-fingerprint.svg)
 
 1. **Analyze the sound.** The desktop application decodes the selected audio stream,
    mixes it down to mono and resamples it to 16 kHz by default.
