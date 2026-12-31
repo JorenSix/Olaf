@@ -94,6 +94,16 @@ h2 { font-size: 1.85rem; margin: 1.8em 0 .55em }
 .article { max-width: 820px; margin: 4rem auto; overflow-wrap: anywhere }
 .article h1::before { content: "Olaf  /  Documentation"; display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 1.6rem }
 img { max-width: 100%; height: auto }
+.article img[src$="explain-fingerprint.svg"] {
+  display: block;
+  width: 100%;
+  aspect-ratio: 820 / 210;
+  border-block: 1px solid var(--rule);
+  box-sizing: content-box;
+}
+@media (max-width: 637px) {
+  .article img[src$="explain-fingerprint.svg"] { aspect-ratio: 410 / 420 }
+}
 pre, code { font: .92em/1.6 ui-monospace, monospace }
 pre { background: var(--ink); color: var(--paper); padding: 1rem; overflow: auto }
 table { display: block; overflow: auto; border-collapse: collapse; font-size: .95em }

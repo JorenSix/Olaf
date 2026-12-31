@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 820 210" preserveAspectRatio="none" role="img" aria-labelledby="title description">
+  <title id="title">How the default Olaf preset recognizes a recording</title>
+  <desc id="description">Olaf analyzes an excerpt, groups three spectral peaks into a fingerprint and looks up the key in the reference index. A hit at 2 seconds in the query and 36 seconds in the recording suggests an offset of 34 seconds.</desc>
+  <style>
+    text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; text-anchor: middle; fill: #17283c }
+    .heading { font-size: 19px; font-weight: 650; letter-spacing: -.5px }
+    .step { font: 600 13px ui-monospace, monospace; fill: #1f63bd; letter-spacing: 1px }
+    .detail { font-size: 15px; fill: #46596e }
+    .compact { display: none }
+    @media (max-aspect-ratio: 2/1) {
+      .wide { display: none }
+      .compact { display: inline }
+    }
+  </style>
+  <defs>
+    <path id="arrow" d="M-14 0H13M7-6L13 0 7 6" fill="none" stroke="#516479" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <g id="peaks">
+      <path d="M-68-30H68M-68 0H68M-68 30H68M-34-41V41M0-41V41M34-41V41" fill="none" stroke="#8495a7" stroke-opacity=".22"/>
+      <g fill="#7392b3" opacity=".8">
+        <circle cx="-62" cy="-22" r="3"/><circle cx="-57" cy="27" r="2.5"/><circle cx="-29" cy="-4" r="3.5"/>
+        <circle cx="-24" cy="34" r="2.5"/><circle cx="-37" cy="-34" r="2"/><circle cx="-5" cy="19" r="3"/>
+        <circle cx="8" cy="-9" r="2.5"/><circle cx="23" cy="37" r="3"/><circle cx="29" cy="-27" r="3.5"/>
+        <circle cx="51" cy="-10" r="3"/><circle cx="63" cy="-32" r="2"/><circle cx="65" cy="30" r="2.5"/>
+      </g>
+    </g>
+    <g id="nodes" fill="#d9480f">
+      <circle cx="-47" cy="13" r="5.5"/><circle cx="-9" cy="-28" r="5.5"/><circle cx="44" cy="21" r="5.5"/>
+    </g>
+    <g id="sound">
+      <text class="step" y="24">01</text>
+      <text class="heading" y="49">Audio excerpt</text>
+      <g transform="translate(0 111)" fill="none" stroke="#1f63bd" stroke-width="3.2" stroke-linecap="round">
+        <path d="M-68-3v6m4-8v10m4-17v24m4-20v16m4-25v34m4-45v56m4-65v74m4-63v52m4-41v30m4-38v46m4-40v34m4-27v20m4-17v14m4-18v22m4-30v38m4-47v56m4-70v84m4-74v64m4-50v36m4-27v18m4-15v12m4-17v22m4-30v38m4-45v52m4-47v42m4-34v26m4-30v34m4-43v52m4-44v36m4-29v22m4-18v14m4-17v20m4-15v10m4-8v6m4-5v4"/>
+      </g>
+      <text class="detail" y="186">Analyze the sound</text>
+    </g>
+    <g id="spectrum">
+      <text class="step" y="24">02</text>
+      <text class="heading" y="49">Spectral peaks</text>
+      <g transform="translate(0 111)">
+        <use xlink:href="#peaks"/>
+        <path d="M-47 13h.1M-9-28h.1M44 21h.1" fill="none" stroke="#d9480f" stroke-opacity=".14" stroke-width="22" stroke-linecap="round"/>
+        <use xlink:href="#nodes"/>
+      </g>
+      <text class="detail" y="186">Find local maxima</text>
+    </g>
+    <g id="key">
+      <text class="step" y="24">03</text>
+      <text class="heading" y="49">Fingerprint</text>
+      <g transform="translate(0 111)">
+        <use xlink:href="#peaks" opacity=".5"/>
+        <path d="M-47 13L-9-28 44 21Z" stroke="#1f63bd" stroke-width="2.5" fill="#1f63bd" fill-opacity=".09"/>
+        <use xlink:href="#nodes"/>
+      </g>
+      <text class="detail" y="186">Encode three peaks</text>
+    </g>
+    <g id="match">
+      <text class="step" y="24">04</text>
+      <text class="heading" y="49">Index lookup</text>
+      <g transform="translate(0 111)">
+        <path d="M-66-24H66M-66 24H66" stroke="#7993ae" stroke-width="1.5"/>
+        <path d="M-57 17v14m16-14v14m54-14v14m36-14v14m13-14v14" stroke="#8da8c5" stroke-width="3"/>
+        <path d="M-24-24V24M-2-24V24M31-24V24" stroke="#1f63bd" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <path d="M-24-31v14m22-14v14m33-14v14M-24 17v14m22-14v14m33-14v14" stroke="#d9480f" stroke-width="5" stroke-linecap="round"/>
+        <g style="font-size:13px;font-weight:600">
+          <text x="-52" y="-33">2 s</text>
+          <text x="-52" y="47">36 s</text>
+          <text x="54" y="5" style="fill:#1f63bd">+34 s</text>
+        </g>
+      </g>
+      <text class="detail" y="186">Align matching keys</text>
+    </g>
+  </defs>
+  <g class="wide">
+    <use xlink:href="#sound" x="95"/><use xlink:href="#arrow" x="200" y="111"/>
+    <use xlink:href="#spectrum" x="305"/><use xlink:href="#arrow" x="410" y="111"/>
+    <use xlink:href="#key" x="515"/><use xlink:href="#arrow" x="620" y="111"/>
+    <use xlink:href="#match" x="725"/>
+  </g>
+  <!-- The page gives the narrow diagram a 410 by 420 viewport. -->
+  <g class="compact" transform="scale(2 .5)">
+    <use xlink:href="#sound" x="100"/><use xlink:href="#arrow" x="205" y="111"/>
+    <use xlink:href="#spectrum" x="310"/>
+    <path d="M10 210H400" stroke="#8495a7" stroke-opacity=".35"/>
+    <use xlink:href="#key" x="100" y="210"/><use xlink:href="#arrow" x="205" y="321"/>
+    <use xlink:href="#match" x="310" y="210"/>
+  </g>
+</svg>
