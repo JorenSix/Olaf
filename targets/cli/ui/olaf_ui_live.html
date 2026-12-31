@@ -1,39 +1,141 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
-<title>Olaf live</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%221%22 y=%225%22 width=%222%22 height=%226%22 rx=%221%22 fill=%22%231f9d55%22/%3E%3Crect x=%225%22 y=%222%22 width=%222%22 height=%2212%22 rx=%221%22 fill=%22%231f9d55%22/%3E%3Crect x=%229%22 y=%224%22 width=%222%22 height=%228%22 rx=%221%22 fill=%22%232f6fde%22/%3E%3Crect x=%2213%22 y=%226%22 width=%222%22 height=%224%22 rx=%221%22 fill=%22%232f6fde%22/%3E%3C/svg%3E">
+<title>Olaf query</title>
 <style>
-:root { color-scheme:light dark; --bg:#f6f7f9; --panel:#fff; --text:#1d2330; --muted:#5d6677; --line:#d9dde5; --accent:#2f6fde; --green:#1f9d55; }
-@media(prefers-color-scheme:dark) { :root { --bg:#12151b; --panel:#1b2029; --text:#e6e9ef; --muted:#9aa3b2; --line:#2c3340; --accent:#6b9cff; --green:#3ecf7a; } }
-* { box-sizing:border-box; } body { margin:0; padding:28px 16px; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,sans-serif; }
-main { max-width:960px; margin:auto; } header,.controls,.details { display:flex; align-items:center; gap:16px; flex-wrap:wrap; } header { justify-content:space-between; }
-h1 { margin:0; font-size:1.5rem; } h2 { margin:0 0 12px; font-size:1.1rem; } p { margin:8px 0 18px; } a { color:var(--accent); }
-.panel,.match { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px; margin:16px 0; }
-button { border:0; border-radius:8px; padding:10px 18px; font:inherit; cursor:pointer; background:var(--accent); color:var(--bg); font-weight:600; } button:disabled { opacity:.5; cursor:default; }
-button:focus-visible,a:focus-visible,input:focus-visible { outline:3px solid var(--green); outline-offset:3px; }
-.secondary { background:var(--line); color:var(--text); } .muted,.details { color:var(--muted); font-size:.9rem; }
-#status { margin:16px 0 0; } #error { color:#d34b4b; } #current { overflow-wrap:anywhere; } progress { width:100%; height:14px; accent-color:var(--green); }
-.match { display:flex; gap:20px; align-items:center; } .match.selected { border-color:var(--accent); } .count { font-size:1.6rem; font-weight:700; color:var(--green); min-width:60px; }
-.match strong { overflow-wrap:anywhere; } .badge { color:var(--green); } label { display:flex; gap:8px; align-items:center; } #volume { width:130px; }
-@media(max-width:600px) { body { padding:16px 12px; } .panel,.match { padding:16px; } .controls { gap:12px; } }
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #d9dde5; --accent: #2f6fde; --on-accent: #ffffff; --accent-soft: #e6eefc; --green: #1f9d55;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #2c3340; --accent: #6b9cff; --on-accent: #0d1526; --accent-soft: #1f2a40; --green: #3ecf7a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 36px 16px;
+  }
+  main { width: 100%; max-width: 880px; margin: auto; }
+  #preset { font-size:.9rem; color:var(--accent); margin-left:8px; }
+  .changes { font-weight:600; font-variant-numeric:tabular-nums; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  p.sub { margin: 0 0 20px; color: var(--muted); }
+  form { margin: 0; }
+  .targets { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .record { cursor: default; position: relative; }
+  .record #sent {
+    position: absolute; top: 12px; right: 12px; padding: 3px 9px;
+    background: var(--accent-soft); color: var(--text); border-radius: 12px;
+    font-size: .8rem; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  #sent:empty { display: none; }
+  .drop.record:hover { border-color: var(--line); background: var(--panel); }
+  button:disabled { opacity: .55; cursor: default; }
+  .error { color: var(--text); margin-top: 16px; }
+  @media (max-width: 600px) { .targets { grid-template-columns: 1fr; } }
+  .drop {
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    padding: 24px 16px; text-align: center; background: var(--panel);
+    border: 2px dashed var(--line); border-radius: 14px; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop .icon { width: 48px; height: 48px; color: var(--accent); }
+  .drop strong { font-size: 1.1rem; }
+  .drop span { color: var(--muted); font-size: .9rem; }
+  button {
+    font: inherit; font-weight: 600; color: var(--on-accent); background: var(--accent);
+    border: 0; border-radius: 8px; padding: 10px 20px; cursor: pointer;
+  }
+  button:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+  input[type=file] { display: none; }
+  .busy { display: none; align-items: center; gap: 12px; margin-top: 18px; color: var(--muted); }
+  .busy.on { display: flex; }
+  .spinner {
+    width: 20px; height: 20px; border-radius: 50%; flex: none;
+    border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .note { margin-top: 18px; font-size: .85rem; color: var(--muted); }
+  .controls, .details, .match { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .controls { justify-content:center; }
+  select { font:inherit; color:inherit; background:var(--panel); padding:7px; border:1px solid var(--line); border-radius:6px; }
+  .muted, .details, #status { color:var(--muted); font-size:.9rem; }
+  #capture, .count { font-variant-numeric:tabular-nums; }
+  h2 { font-size:1.1rem; margin:18px 0 8px; overflow-wrap:anywhere; }
+  .match { border-bottom:1px solid var(--line); padding:14px 0; flex-wrap:nowrap; overflow-wrap:anywhere; }
+  .match.selected, .match:first-child { background:var(--accent-soft); border-radius:10px; }
+  .count { font-size:1.45rem; color:var(--accent); font-weight:700; min-width:64px; text-align:center; }
+  .badge { color:var(--green); }
+  progress { width:100%; accent-color:var(--green); }
+  #volume { vertical-align:middle; }
+  [hidden] { display:none !important; }
 </style>
 </head>
-<body><main>
-<header><h1>Olaf live</h1><a href="/ui">Upload or record a query</a></header>
-<p class="muted">Listen continuously and play the matching reference in sync. Use headphones to keep playback out of the microphone.</p>
-<section class="panel" aria-label="Live monitoring">
-<div class="controls"><button id="start">Start monitoring</button><button id="stop" class="secondary" disabled>Stop</button><label>Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.7"></label><label><input id="mute" type="checkbox">Mute</label></div>
-<p id="status" role="status">Ready. Microphone access requires HTTPS or localhost.</p><p id="error" role="alert" hidden></p>
-</section>
-<section class="panel" aria-label="Reference playback"><h2 id="current">Waiting for a match</h2><progress id="progress" max="30" value="0" aria-label="Position in the reference clip"></progress><div class="details"><span id="position">Reference audio plays automatically when recognized.</span><span id="capture">0.0 s captured</span></div></section>
-<section aria-label="Matches"><h2>Matches · recent audio first</h2><div id="matches"><p class="muted">Start monitoring to find a match.</p></div></section>
+<body>
+<main>
+  <h1>Olaf query <span id="preset"></span></h1>
+  <p class="sub">Find where an audio fragment occurs in the indexed collection.</p>
+  <form id="form" method="post" action="/ui" enctype="multipart/form-data">
+    <div class="targets">
+    <label class="drop" id="drop" for="file">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>
+      </svg>
+      <strong>Drop an audio file here</strong>
+      <span>or</span>
+      <button type="button" id="choose">Choose a file</button>
+      <span>MP3, FLAC, WAV, Ogg, M4A and other supported formats</span>
+    </label>
+    <section id="mic" class="drop record" aria-label="Microphone recording">
+      <span id="sent"></span>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>
+      </svg>
+      <strong>Live microphone</strong>
+      <span>First search after 4 seconds, then every second.</span>
+      <div class="controls">
+        <label>Window <select id="window"><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option></select></label>
+        <button type="button" id="start">Start listening</button>
+        <button type="button" id="stop" hidden>Stop</button>
+      </div>
+      <label><input id="playback" type="checkbox"> Play matching audio in sync</label>
+      <div id="audio-controls" hidden>
+        <label>Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.7"></label>
+        <label><input id="mute" type="checkbox">Mute</label>
+        <span>Use headphones to prevent feedback.</span>
+      </div>
+      <span id="capture">Microphone access requires HTTPS or localhost.</span>
+    </section>
+    </div>
+    <input type="file" id="file" name="audio" accept="audio/*,video/*,.flac,.opus,.wv,.ape">
+  </form>
+  <p id="error" class="error" role="alert" hidden></p>
+  <div class="busy" id="busy" role="status" aria-live="polite">
+    <div class="spinner"></div>
+    <div id="busy-text">Querying…</div>
+  </div>
+  <section id="live" hidden aria-label="Live results">
+    <h2 id="current" aria-live="polite">Listening…</h2>
+    <div id="player" hidden>
+      <progress id="progress" max="30" value="0" aria-label="Position in the reference clip"></progress>
+      <div id="position" class="details"></div>
+    </div>
+    <div id="status"></div>
+    <div id="matches"></div>
+  </section>
 </main>
 <script>
 (() => {
 'use strict';
-const WINDOW = 15, RECENT = 5, INTERVAL = 2.5, GRACE = 15, LEAD = 0.05, FADE = 0.1;
+const WINDOW = 20, MINIMUM = 4, INTERVAL = 1, MAX_PENDING = 4, GRACE = 15, LEAD = 0.05, FADE = 0.1;
 // Fixed device latency assumptions, in seconds; separate from scheduling lead.
 const INPUT_LATENCY = 0.02, OUTPUT_LATENCY = 0.02;
 class Ring {
@@ -46,9 +148,10 @@ class Ring {
     this.count=Math.min(this.samples.length,this.count+samples.length); this.end=frame+samples.length;
     return continuous;
   }
-  snapshot() {
-    const start=this.end-this.count, samples=new Float32Array(this.count);
-    for(let i=0;i<this.count;i++) samples[i]=this.samples[(start+i)%this.samples.length];
+  snapshot(seconds = WINDOW) {
+    const count=Math.min(this.count,seconds*this.rate);
+    const start=this.end-count, samples=new Float32Array(count);
+    for(let i=0;i<count;i++) samples[i]=this.samples[(start+i)%this.samples.length];
     return {samples,startFrame:start,endFrame:this.end,sampleRate:this.rate};
   }
 }
@@ -71,20 +174,26 @@ function alignment(now, snapshot, match) {
 function expired(now, evidence) { return now-evidence>=GRACE; }
 function eligible(match, established) { return !!match && (match.recent || !established); }
 const workletSource=`class Capture extends AudioWorkletProcessor {
-  constructor(){super();this.buffer=new Float32Array(2048);this.used=0;this.start=0;this.next=null;this.port.onmessage=()=>{this.used=0;this.next=null;};}
+  constructor(){super();this.buffer=new Float32Array(1600);this.used=0;this.start=0;this.next=null;this.port.onmessage=()=>{this.used=0;this.next=null;};}
   process(inputs){const channels=inputs[0];if(!channels?.length)return true;
     if(this.next!==null&&this.next!==currentFrame)this.used=0;
     const n=channels[0].length;this.next=currentFrame+n;
     for(let i=0;i<n;i++){if(!this.used)this.start=currentFrame+i;
       let sample=0;for(const c of channels)sample+=c[i];this.buffer[this.used++]=sample/channels.length;
-      if(this.used===this.buffer.length){this.port.postMessage({frame:this.start,samples:this.buffer},[this.buffer.buffer]);this.buffer=new Float32Array(2048);this.used=0;}}
+      if(this.used===this.buffer.length){this.port.postMessage({frame:this.start,samples:this.buffer},[this.buffer.buffer]);this.buffer=new Float32Array(1600);this.used=0;}}
     return true;
   }
 }registerProcessor('olaf-live-capture',Capture);`;
 class Monitor {
   constructor(ui) {
     this.ui=ui;this.session=0;this.sequence=0;this.active=false;this.sources=new Set();this.trace=[];
-    this.current=null;this.xhr=null;this.busy=false;this.established=false;this.evidence=-Infinity;
+    this.current=null;this.pending=new Set();this.latest=0;this.established=false;this.evidence=-Infinity;
+    ui.playback.onchange=()=>{
+      ui['audio-controls'].hidden=!ui.playback.checked;
+      ui.player.hidden=!ui.playback.checked;
+      if(!ui.playback.checked){this.fade();this.established=false;}
+    };
+    ui.playback.onchange();
     ui.start.onclick=()=>this.start();ui.stop.onclick=()=>this.stop();
     ui.volume.oninput=ui.mute.onchange=()=>this.volume();
     window.addEventListener('pagehide',()=>this.stop());
@@ -92,14 +201,24 @@ class Monitor {
   status(s){this.ui.status.textContent=s;}
   error(s){this.ui.error.hidden=!s;this.ui.error.textContent=s||'';}
   volume(){if(this.master)this.master.gain.setTargetAtTime(this.ui.mute.checked?0:Number(this.ui.volume.value),this.ctx.currentTime,0.02);}
-  invalidate(){this.session++;if(this.xhr)this.xhr.abort();this.xhr=null;this.busy=false;this.nextFrame=0;this.ring?.clear();this.fade();this.established=false;this.evidence=-Infinity;}
+  invalidate(){this.session++;
+    for(const request of this.pending)request.abort();
+    this.pending.clear();this.latest=0;
+    this.pulse?.cancel();this.ui.sent.textContent='';
+    this.nextFrame=0;this.ring?.clear();this.fade();this.established=false;this.evidence=-Infinity;}
   async start(){
-    if(this.active)return;this.active=true;const token=++this.session;
-    this.ui.start.disabled=true;this.ui.stop.disabled=false;this.error('');this.status('Waiting for microphone permission…');
+    if(this.active)return;this.active=true;this.sequence=0;const token=++this.session;
+    this.ui.start.hidden=true;this.ui.stop.hidden=false;
+    this.ui.live.hidden=false;this.ui.matches.replaceChildren();
+    this.ui.current.textContent='Listening…';this.ui.capture.textContent='Waiting for input…';
+    this.ui.position.textContent='';
+    this.error('');this.status('Waiting for microphone permission…');
     try {
       if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode)throw Error('Live capture requires a supported browser on HTTPS or localhost.');
-      this.ctx=new AudioContext();await this.ctx.resume();
-      const ctx=this.ctx;
+      // Mono PCM at 16 kHz keeps a 20-second upload down to 640 kB.
+      const ctx=this.ctx=new AudioContext({sampleRate:16000});
+      await ctx.resume();
+      if(!this.active||token!==this.session)return;
       const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
       if(!this.active||token!==this.session){stream.getTracks().forEach(t=>t.stop());return;}
       this.stream=stream;this.master=ctx.createGain();this.master.connect(ctx.destination);this.volume();
@@ -111,34 +230,49 @@ class Monitor {
       this.input.connect(this.node);this.node.connect(ctx.destination); // Worklet output is silence.
       this.node.port.onmessage=e=>this.captured(e.data);
       stream.getTracks().forEach(t=>t.onended=()=>{if(this.active){this.stop();this.error('Microphone disconnected. Start again when it is available.');}});
-      ctx.onstatechange=()=>{if(!this.active||ctx!==this.ctx)return;if(ctx.state!=='running'){this.node.port.postMessage('reset');this.invalidate();this.status('Audio interrupted. Resume monitoring to collect a fresh window.');this.ui.start.disabled=false;this.ui.start.textContent='Resume monitoring';this.ui.start.onclick=async()=>{await ctx.resume();};}else{this.minFrame=Math.ceil(ctx.currentTime*ctx.sampleRate);this.ui.start.disabled=true;this.status('Listening · collecting five seconds…');}};
-      this.status('Listening · collecting five seconds…');this.tick();
+      ctx.onstatechange=()=>{if(!this.active||ctx!==this.ctx)return;if(ctx.state!=='running'){this.node.port.postMessage('reset');this.invalidate();this.status('Audio interrupted. Resume monitoring to collect a fresh window.');this.ui.start.hidden=false;this.ui.start.textContent='Resume listening';this.ui.start.onclick=async()=>{await ctx.resume();};}else{this.minFrame=Math.ceil(ctx.currentTime*ctx.sampleRate);this.ui.start.hidden=true;this.status('Listening · collecting four seconds…');}};
+      this.status('Listening · collecting four seconds…');this.tick();
     }catch(e){if(token===this.session){this.stop();this.error(e.name==='NotAllowedError'?'Microphone permission denied. Allow access and try again.':e.message);}}
   }
   captured({frame,samples}){
     if(!this.active||this.ctx.state!=='running'||frame<(this.minFrame||0))return;
     if(this.ring.end!==null&&frame!==this.ring.end)this.invalidate();
-    this.ring.push(frame,samples);this.ui.capture.textContent=(this.ring.count/this.ring.rate).toFixed(1)+' s captured';
-    if(this.ring.count>=RECENT*this.ring.rate && this.ring.end>=this.nextFrame && !this.busy)this.query();
+    this.ring.push(frame,samples);
+    const seconds=Math.min(this.ring.count/this.ring.rate,Number(this.ui.window.value));
+    this.ui.capture.textContent=seconds.toFixed(1)+' s of '+this.ui.window.value+' s window';
+    if(this.ring.count>=MINIMUM*this.ring.rate && this.ring.end>=this.nextFrame && this.pending.size<MAX_PENDING)this.query();
   }
   query(){
-    const snapshot=this.ring.snapshot(), session=this.session, id=++this.sequence;
+    const snapshot=this.ring.snapshot(Number(this.ui.window.value)), session=this.session, id=++this.sequence;
     snapshot.sessionId=session;snapshot.requestId=id;
-    this.nextFrame=snapshot.endFrame+INTERVAL*snapshot.sampleRate;this.busy=true;
-    const xhr=new XMLHttpRequest();this.xhr=xhr;
+    // Anchor deadlines to captured samples so worklet block rounding cannot accumulate.
+    const interval=INTERVAL*snapshot.sampleRate;
+    const due=this.nextFrame || snapshot.endFrame-snapshot.samples.length+MINIMUM*snapshot.sampleRate;
+    this.nextFrame=due+(1+Math.floor((snapshot.endFrame-due)/interval))*interval;
+    const xhr=new XMLHttpRequest();this.pending.add(xhr);
     xhr.open('POST','/ui_live');xhr.timeout=10000;xhr.responseType='json';
     xhr.setRequestHeader('Content-Type','audio/wav');xhr.setRequestHeader('X-Olaf-Session',String(session));xhr.setRequestHeader('X-Olaf-Request',String(id));
-    this.status('Listening · querying latest '+(snapshot.samples.length/snapshot.sampleRate).toFixed(1)+' seconds…');
-    const valid=()=>this.active&&session===this.session&&this.xhr===xhr;
-    const finish=()=>{if(valid()){this.busy=false;this.xhr=null;}};
+    const playback=this.ui.playback.checked;
+    if(!playback)xhr.setRequestHeader('X-Olaf-Playback','0');
+    if(id===1)this.status('Searching…');
+    // Overlap slow searches, but never let an older reply replace a newer result.
+    const valid=()=>this.active&&session===this.session&&this.pending.has(xhr)&&id>=this.latest;
+    const finish=()=>this.pending.delete(xhr);
     xhr.onload=async()=>{
-      if(!valid())return;
       try {
+        if(!valid())return;
         const r=xhr.response;
         if(xhr.status!==200||!r||r.error)throw Error(r?.error||'Live query failed ('+xhr.status+').');
         if(r.session_id!==String(session)||r.request_id!==String(id))throw Error('Discarded a mismatched query response.');
+        this.latest=id;
         this.error('');this.renderMatches(r.data.matches);
         const m=r.data.matches[r.data.selected_index];
+        if(!playback || !this.ui.playback.checked){
+          const title=m?baseName(m.path):'Listening…';
+          if(this.ui.current.textContent!==title)this.ui.current.textContent=title;
+          this.status('Live · '+(snapshot.samples.length/snapshot.sampleRate).toFixed(1)+' s window · result #'+id);
+          return;
+        }
         if(!eligible(m,this.established)){this.status('Listening · no recent confirmation');return;}
         // Evidence belongs to capture time, never response-arrival time.
         const evidence=snapshot.endFrame/snapshot.sampleRate;
@@ -146,7 +280,7 @@ class Monitor {
         if(!m.audio){this.error(m.audio_error||'Reference audio is unavailable.');return;}
         const bytes=Uint8Array.from(atob(m.audio),c=>c.charCodeAt(0));
         const buffer=await this.ctx.decodeAudioData(bytes.buffer);
-        if(!valid())return;
+        if(!valid()||!this.ui.playback.checked)return;
         const timing=alignment(this.ctx.currentTime,snapshot,m);
         if(expired(timing.at+FADE,evidence)||timing.offset<0||timing.offset>=buffer.duration){this.status('Listening · waiting for a current clip');return;}
         this.play(buffer,m,timing,snapshot);
@@ -157,6 +291,14 @@ class Monitor {
     xhr.onerror=xhr.ontimeout=()=>{if(valid())this.error('Query unavailable. Monitoring continues and will retry.');finish();};
     xhr.onabort=finish;
     xhr.send(wav(snapshot.samples,snapshot.sampleRate));
+    this.ui.sent.textContent='Sent #'+id;
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      this.pulse?.cancel();
+      this.pulse=this.ui.mic.animate([
+        {borderColor:'var(--accent)',backgroundColor:'var(--accent-soft)',boxShadow:'0 0 0 3px var(--accent-soft)'},
+        {borderColor:'var(--line)',backgroundColor:'var(--panel)',boxShadow:'0 0 0 0 transparent'}
+      ],{duration:420,easing:'ease-out'});
+    }
   }
   promote(){
     if(this.queued && this.ctx.currentTime>=this.queued.at){this.current=this.queued;this.queued=null;}
@@ -234,13 +376,19 @@ class Monitor {
   }
   renderMatches(matches){
     this.ui.matches.replaceChildren();
-    if(!matches.length){this.ui.matches.textContent='No match in the latest window. Monitoring continues.';return;}
+    if(!matches.length){this.ui.matches.textContent='No match in the latest window.';return;}
     matches.forEach(m=>{const card=document.createElement('article');card.className='match';card.dataset.identifier=String(m.match_identifier);
-      const count=document.createElement('div');count.className='count';count.textContent=m.match_count;
+      const count=document.createElement('div');count.className='count';count.textContent=m.match_count;count.title='Matching fingerprints';
       const body=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('div'),badge=document.createElement('div');
-      name.textContent=baseName(m.path);detail.className='muted';detail.textContent='Query '+format(m.query_start)+'–'+format(m.query_stop)+' · Reference '+format(m.reference_start)+'–'+format(m.reference_stop);
-      badge.className=m.recent?'badge':'muted';badge.textContent=m.recent?'Confirmed in the newest five seconds':'Earlier window evidence';
-      body.append(name,detail,badge);card.append(count,body);this.ui.matches.append(card);});
+      name.textContent=m.path;detail.className='muted';detail.textContent='Query '+format(m.query_start)+'–'+format(m.query_stop)+' · Reference '+format(m.reference_start)+'–'+format(m.reference_stop);
+      badge.className=m.recent?'badge':'muted';badge.textContent=m.recent?'Matched in the latest 5 s':'Earlier window evidence';
+      body.append(name);
+      if(m.changes){
+        const changes=document.createElement('div');
+        changes.className='changes';changes.textContent=m.changes;
+        body.append(changes);
+      }
+      body.append(detail,badge);card.append(count,body);this.ui.matches.append(card);});
     this.highlight();
   }
   stop(){
@@ -248,18 +396,55 @@ class Monitor {
     if(this.node){this.node.port.onmessage=null;this.node.disconnect();this.node=null;}this.input?.disconnect();this.input=null;
     this.stream?.getTracks().forEach(t=>{t.onended=null;t.stop();});this.stream=null;
     const ctx=this.ctx, sources=[...this.sources];if(ctx){ctx.onstatechange=null;setTimeout(()=>{for(const p of sources){p.source.disconnect();p.gain.disconnect();this.sources.delete(p);}ctx.close().catch(()=>{});},150);}this.ctx=null;this.master=null;this.ring=null;
-    this.ui.start.disabled=false;this.ui.start.textContent='Start monitoring';this.ui.start.onclick=()=>this.start();this.ui.stop.disabled=true;
-    this.ui.position.textContent='Reference audio plays automatically when recognized.';
-    this.status('Stopped');this.ui.current.textContent='Waiting for a match';this.ui.capture.textContent='0.0 s captured';this.ui.progress.value=0;
+    this.ui.start.hidden=false;this.ui.start.textContent='Start listening';this.ui.start.onclick=()=>this.start();this.ui.stop.hidden=true;
+    this.ui.position.textContent='';
+    this.status('Stopped');this.ui.current.textContent='Last results';this.ui.capture.textContent='Microphone off';this.ui.progress.value=0;
   }
 }
 function baseName(path){return String(path||'Unknown reference').split(/[\\/]/).pop();}
 function format(t){t=Math.max(0,Number(t)||0);return Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');}
 globalThis.OlafLive={Ring,wav,alignment,expired,eligible,Monitor,workletSource};
 if(typeof document!=='undefined'){
-  const ui=Object.fromEntries(['start','stop','volume','mute','status','error','current','progress','position','capture','matches'].map(id=>[id,document.getElementById(id)]));
+  const ui=Object.fromEntries(['mic','sent','start','stop','window','live','playback','audio-controls','player','volume','mute','status','error','current','progress','position','capture','matches'].map(id=>[id,document.getElementById(id)]));
   globalThis.olafLive=new Monitor(ui);
+  fetch('/api/healthz',{cache:'no-store'}).then(response=>response.json()).then(health=>{
+    const preset=health.results?.[0]?.data?.preset;
+    if(preset)document.getElementById('preset').textContent='Preset · '+preset;
+  }).catch(()=>{document.getElementById('preset').textContent='Preset unavailable';});
 }
 })();
+</script>
+<script>
+  const form = document.getElementById('form');
+  const input = document.getElementById('file');
+  const drop = document.getElementById('drop');
+  const choose = document.getElementById('choose');
+  let sent = false;
+  function send() {
+    if (sent || !input.files.length) return;
+    if (olafLive.active) olafLive.stop();
+    sent = true;
+    document.getElementById('busy-text').textContent = 'Querying ' + input.files[0].name + '…';
+    document.getElementById('busy').classList.add('on');
+    form.submit();
+  }
+  choose.addEventListener('click', e => { e.preventDefault(); if (!sent) input.click(); });
+  input.addEventListener('change', send);
+  ['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => {
+    e.preventDefault(); if (!sent) drop.classList.add('over');
+  }));
+  ['dragleave', 'dragend'].forEach(t => document.addEventListener(t, e => {
+    if (e.target === document.documentElement || e.target === drop) drop.classList.remove('over');
+  }));
+  document.addEventListener('drop', e => {
+    e.preventDefault(); drop.classList.remove('over');
+    if (sent || !e.dataTransfer.files.length) return;
+    const dt = new DataTransfer();
+    dt.items.add(e.dataTransfer.files[0]); input.files = dt.files; send();
+  });
+  window.addEventListener('pageshow', () => {
+    sent = false; input.value = '';
+    document.getElementById('busy').classList.remove('on');
+  });
 </script>
 </body></html>

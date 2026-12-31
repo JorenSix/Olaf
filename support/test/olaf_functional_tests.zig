@@ -3468,6 +3468,7 @@ test "functional: rest /ui queries an upload and embeds aligned clips" {
     try testing.expect(std.mem.startsWith(u8, page.body, "<!doctype html>"));
     const data = try uiPageData(arena, page.body);
     try testing.expect(jsonPath(data, &.{"error"}) == .null);
+    try testing.expectEqualStrings("olaf", jsonPath(data, &.{"preset"}).string);
     try testing.expectEqualStrings("11266_69s-89s.mp3", jsonPath(data, &.{ "query", "name" }).string);
     try testing.expect(try isBase64Mp4(arena, jsonPath(data, &.{"query_audio"}).string));
 
