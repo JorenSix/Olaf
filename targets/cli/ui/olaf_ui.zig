@@ -2,7 +2,7 @@
 //! default), plugged into the REST server as a `rest.server.Extension`; the
 //! API itself does not know about it.
 //!
-//!   GET  /ui   the upload form (olaf_ui_upload.html)
+//!   GET  /ui   file upload and live microphone matching
 //!   POST /ui   multipart/form-data with the audio in field "audio": queries
 //!              it like /api/query and answers one self-contained results
 //!              page (olaf_ui_results.html) with the query object and, for
@@ -10,7 +10,7 @@
 //!              to the query start, so the page plays both in sync without
 //!              fetching anything else.
 //!
-//!   GET  /ui_live   self-contained live microphone monitor
+//!   GET  /ui_live   alias for /ui
 //!   POST /ui_live   PCM16 WAV window -> recent-first JSON matches and aligned WAV clip
 //!
 //! Clips are cut with ffmpeg from the uploaded file and from the reference
@@ -26,7 +26,7 @@ const envelope = rest.envelope;
 
 const log = std.log.scoped(.olaf_rest);
 
-pub const upload_html = @embedFile("olaf_ui_upload.html");
+pub const upload_html = live.html;
 pub const results_html = @embedFile("olaf_ui_results.html");
 
 /// Replaced by the page data in results_html (a JSON string, so the
@@ -160,9 +160,13 @@ fn answer(self: *Ui, arena: std.mem.Allocator, io: Io, content_type: ?[]const u8
     defer self.workers.post(io);
 
     var data: json.ObjectMap = .empty;
+    if (r.data.?.object.get("preset")) |preset| try data.put(arena, "preset", preset);
     try data.put(arena, "query", q);
     try data.put(arena, "query_audio", try uploadClip(arena, file.data, duration));
-    for (matches) |*m| try addClip(arena, io, m, duration);
+    for (matches) |*m| {
+        try live.addChanges(arena, m);
+        try addClip(arena, io, m, duration);
+    }
     try data.put(arena, "matches", matches_value);
     try data.put(arena, "error", .null);
 

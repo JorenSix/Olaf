@@ -68,8 +68,7 @@ the server to search that index instead.
 ### Compare an excerpt
 
 1. Open [Olaf query](http://127.0.0.1:8920/ui). Drop `1051039_34s-54s.mp3`
-   on the page or click **Choose a file**. To capture a clip instead, click
-   **Record**, allow microphone access, then click **Stop and query**.
+   on the page or click **Choose a file**.
 2. Select a match. The first result for the sample places the start of the
    query about **33.9 seconds** into the reference. The match count tells you
    how many fingerprints support that alignment.
@@ -83,13 +82,31 @@ server can still read the file at the displayed path.
 
 ### Monitor a microphone
 
-Open [Olaf live](http://127.0.0.1:8920/ui_live), click **Start monitoring**
-and grant microphone access. Use headphones so the microphone doesn't pick up
-the reference playback. Microphone capture requires a local address or HTTPS.
+Open [Olaf query](http://127.0.0.1:8920/ui), click **Start listening** and
+allow microphone access. Use HTTPS or localhost. The old `/ui_live` address
+opens the same page.
 
-After five seconds the browser starts sending overlapping windows of up to
-15 seconds to the server. Recent matches appear first. The matching reference
-plays automatically in sync. **Stop** ends capture and playback.
+The first search uses four seconds of microphone audio. Every second the
+browser sends the latest audio to the server and updates the matches in place.
+The window grows to **10 seconds** by default. Choose **15 s** or **20 s**
+under **Window** at any time. Up to four searches can run at once. If all four are busy, the next
+search uses the newest audio as soon as a slot opens. Late replies cannot
+replace newer results.
+
+The microphone panel pulses and shows **Sent #** when a request leaves the
+browser. The result number identifies the window currently on screen.
+The counter still updates with reduced motion enabled.
+
+The query and results pages show the active preset. For presets that estimate
+tempo and pitch, each match shows both changes relative to the reference.
+Positive values mean the query sounds faster or higher. **Likely speed change**
+means both ratios differ from the original by at least 2% and agree within
+one percentage point. This is an inference. Independent tempo and pitch
+adjustments can produce the same result.
+
+Enable **Play matching audio in sync**
+to hear the reference. Use headphones to prevent feedback. Click **Stop**
+to release the microphone and leave the last results on screen.
 
 ## Multiple databases
 

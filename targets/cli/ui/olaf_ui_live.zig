@@ -22,24 +22,26 @@ pub fn handle(req: *std.http.Server.Request, arena: A, io: Io, backend: rest.Bac
         try req.respond(html, .{ .extra_headers = &.{ .{ .name = "content-type", .value = "text/html; charset=utf-8" }, .{ .name = "cache-control", .value = "no-store" } }, .keep_alive = true });
         return req.head.keep_alive;
     }
+    var playback = true;
     var ids: Ids = .{};
     var it = req.iterateHeaders();
     while (it.next()) |h| {
+        if (std.ascii.eqlIgnoreCase(h.name, "x-olaf-playback")) playback = !std.mem.eql(u8, h.value, "0");
         if (std.ascii.eqlIgnoreCase(h.name, "x-olaf-session")) ids.session = try arena.dupe(u8, h.value);
         if (std.ascii.eqlIgnoreCase(h.name, "x-olaf-request")) ids.request = try arena.dupe(u8, h.value);
     }
     if (req.head.method != .POST) return respond(req, arena, .method_not_allowed, ids, .null, "use GET or POST", false);
     const media = req.head.content_type orelse "";
     if (!std.ascii.eqlIgnoreCase(media, "audio/wav")) return respond(req, arena, .unsupported_media_type, ids, .null, "send mono PCM16 audio/wav", false);
-    const limit = @min(max_bytes, 44 + 192000 * 15 * 2);
+    const limit = @min(max_bytes, 44 + 192000 * 20 * 2);
     if (req.head.content_length) |n| if (n > limit) return respond(req, arena, .payload_too_large, ids, .null, "live window is too large", false);
     var buf: [8192]u8 = undefined;
     const reader = try req.readerExpectContinue(&buf);
     const body = reader.allocRemaining(arena, .limited(limit)) catch return respond(req, arena, .payload_too_large, ids, .null, "could not read live window within limit", false);
-    const wav = Wav.parse(body) catch return respond(req, arena, .bad_request, ids, .null, "expected a standard mono PCM16 WAV window of at most 15 seconds", true);
+    const wav = Wav.parse(body) catch return respond(req, arena, .bad_request, ids, .null, "expected a standard mono PCM16 WAV window of at most 20 seconds", true);
     workers.waitUncancelable(io);
     defer workers.post(io);
-    const data = answer(arena, io, backend, wav) catch |err| return respond(req, arena, .unprocessable_entity, ids, .null, @errorName(err), true);
+    const data = answer(arena, io, backend, wav, playback) catch |err| return respond(req, arena, .unprocessable_entity, ids, .null, @errorName(err), true);
     return respond(req, arena, .ok, ids, data, null, true);
 }
 
@@ -56,7 +58,7 @@ pub const Wav = struct {
             std.mem.readInt(u16, b[32..34], .little) != 2 or std.mem.readInt(u16, b[34..36], .little) != 16 or
             std.mem.readInt(u32, b[40..44], .little) != b.len - 44 or (b.len - 44) % 2 != 0) return error.InvalidWav;
         const frames = (b.len - 44) / 2;
-        if (frames > rate * 15) return error.InvalidWav;
+        if (frames > rate * 20) return error.InvalidWav;
         return .{ .bytes = b, .rate = rate, .frames = frames };
     }
     fn duration(self: Wav) f64 {
@@ -121,7 +123,16 @@ fn ranked(a: A, tail_matches: V, full_matches: V, shift: f64) !V {
     }
     return .{ .array = kept };
 }
-fn answer(a: A, io: Io, backend: rest.Backend, wav: Wav) !V {
+fn answer(a: A, io: Io, backend: rest.Backend, wav: Wav, playback: bool) !V {
+    // Matching alone needs just one lookup, without reading the reference file.
+    if (!playback) {
+        const matches = try query(a, io, backend, wav.bytes);
+        for (matches.array.items) |*m| {
+            try m.object.put(a, "recent", .{ .bool = num(m.*, "query_stop") >= wav.duration() - 5 });
+        }
+        std.mem.sort(V, matches.array.items, {}, before);
+        return responseData(a, wav, matches);
+    }
     const tail = try wav.tail(a);
     const newest = try query(a, io, backend, tail.bytes);
     const full = if (wav.frames > tail.frames) try query(a, io, backend, wav.bytes) else V{ .array = .init(a) };
@@ -145,12 +156,57 @@ fn answer(a: A, io: Io, backend: rest.Backend, wav: Wav) !V {
             try m.object.put(a, "audio_error", .{ .string = "Reference audio is unavailable" });
         }
     }
+    return responseData(a, wav, matches);
+}
+fn responseData(a: A, wav: Wav, matches: V) !V {
+    for (matches.array.items) |*m| try addChanges(a, m);
     var data: std.json.ObjectMap = .empty;
     try data.put(a, "query_duration", .{ .float = wav.duration() });
     try data.put(a, "matches", matches);
     try data.put(a, "selected_index", if (matches.array.items.len > 0) .{ .integer = 0 } else .null);
     return .{ .object = data };
 }
+// The matcher estimates two independent ratios, both relative to the reference.
+// A change in playback speed is consistent with both ratios moving together.
+pub fn addChanges(a: A, m: *V) !void {
+    const tempo = num(m.*, "time_factor");
+    const pitch = num(m.*, "pitch_factor");
+    if (tempo <= 0 or pitch <= 0) return;
+    const coupled = @abs(tempo - pitch) <= 0.01 and @abs(tempo - 1) >= 0.02 and @abs(pitch - 1) >= 0.02;
+    const label = try std.fmt.allocPrint(a, "Tempo {s} · Pitch {s}{s}", .{
+        try percent(a, tempo),
+        try percent(a, pitch),
+        if (coupled) " · Likely speed change" else "",
+    });
+    try m.object.put(a, "changes", .{ .string = label });
+}
+
+fn percent(a: A, ratio: f64) ![]const u8 {
+    const delta = @round((ratio - 1) * 1000) / 10;
+    if (delta == 0) return "0.0%";
+    return std.fmt.allocPrint(a, "{s}{d:.1}%", .{ if (delta > 0) "+" else "−", @abs(delta) });
+}
+
+test "UI distinguishes tempo, pitch and coupled playback speed estimates" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    var m: V = .{ .object = .empty };
+    try addChanges(a, &m);
+    try std.testing.expect(!m.object.contains("changes"));
+    try m.object.put(a, "time_factor", .{ .float = 1.101 });
+    try m.object.put(a, "pitch_factor", .{ .float = 1 });
+    try addChanges(a, &m);
+    try std.testing.expectEqualStrings("Tempo +10.1% · Pitch 0.0%", m.object.get("changes").?.string);
+    try m.object.put(a, "pitch_factor", .{ .float = 1.0984 });
+    try addChanges(a, &m);
+    try std.testing.expectEqualStrings("Tempo +10.1% · Pitch +9.8% · Likely speed change", m.object.get("changes").?.string);
+    try m.object.put(a, "time_factor", .{ .float = 0.99999 });
+    try m.object.put(a, "pitch_factor", .{ .float = 0.9 });
+    try addChanges(a, &m);
+    try std.testing.expectEqualStrings("Tempo 0.0% · Pitch −10.0%", m.object.get("changes").?.string);
+}
+
 fn clipBounds(position: f64) struct { start: f64, duration: f64 } {
     const start = @max(0, position - 5);
     return .{ .start = start, .duration = @max(0, position + 25 - start) };

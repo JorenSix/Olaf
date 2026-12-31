@@ -136,7 +136,7 @@
   document.title = 'Olaf: ' + q.name;
   document.getElementById('title').textContent = q.name;
   document.getElementById('meta').textContent =
-    fmt(D) + ' · ' + num(q.query_fingerprints) + ' fingerprints · searched in ' +
+    (data.preset ? 'Preset · ' + data.preset + ' · ' : '') + fmt(D) + ' · ' + num(q.query_fingerprints) + ' fingerprints · searched in ' +
     num(q.search_time_seconds).toFixed(3) + ' s · ' + matches.length + (matches.length === 1 ? ' match' : ' matches');
 
   if (!matches.length) {
@@ -207,6 +207,7 @@
     fact('query', fmt(num(m.query_start)) + '–' + fmt(num(m.query_stop)));
     fact('reference', fmt(num(m.reference_start)) + '–' + fmt(num(m.reference_stop)));
     fact('query 0:00 is reference', (num(m.offset) < 0 ? '−' : '') + fmt(Math.abs(num(m.offset))));
+    if (m.changes) facts.append($('b', '', m.changes));
     body.append(facts);
     const strength = $('div', 'strength'), sfill = $('div');
     sfill.style.width = (num(m.match_count) / top * 100) + '%';

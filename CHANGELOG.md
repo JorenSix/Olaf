@@ -4,6 +4,9 @@ All notable changes to Olaf. The release notes on GitHub are taken from the sect
 
 ## [Unreleased]
 
+- The REST query page now matches microphone audio continuously, starting after four seconds and updating every second with a rolling 10, 15 or 20-second window. Synchronized reference playback is optional.
+- The query interface shows the active preset and marks each live request. Matches show estimated tempo and pitch differences when available and flag likely playback speed changes.
+
 ## [4.3.1] - 2026-12-30
 
 ### Sven on x86-64
