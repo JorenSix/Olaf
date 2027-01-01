@@ -120,7 +120,15 @@ fn available(a: A, dir: Str) !?Space {
         if (GetDiskFreeSpaceExW(name, &bytes, null, null) == 0 or GetVolumePathNameW(name, &root, root.len) == 0) return null;
         return .{ .bytes = bytes, .id = std.hash.Wyhash.hash(0, std.mem.sliceAsBytes(std.mem.sliceTo(&root, 0))) };
     }
-    if (comptime @hasDecl(c, "statvfs")) {
+    // musl's statvfs contains a bitfield and translates to an opaque Zig type.
+    if (builtin.os.tag == .linux) {
+        var s: c.struct_statfs = undefined;
+        if (c.statfs(try a.dupeSentinel(u8, dir, 0), &s) != 0) return null;
+        return .{
+            .id = std.hash.Wyhash.hash(0, std.mem.asBytes(&s.f_fsid)),
+            .bytes = s.f_bavail *| @as(u64, @intCast(s.f_bsize)),
+        };
+    } else if (comptime @hasDecl(c, "statvfs")) {
         var s: c.struct_statvfs = undefined;
         if (c.statvfs(try a.dupeSentinel(u8, dir, 0), &s) == 0)
             return .{ .id = s.f_fsid, .bytes = s.f_bavail *| s.f_frsize };

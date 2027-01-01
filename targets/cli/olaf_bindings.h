@@ -17,7 +17,9 @@
 #include "olaf_sven.h"
 #include "pffft.h"
 #include <errno.h>
-#if defined(__APPLE__) || defined(__linux__)
+#if defined(__linux__)
+#include <sys/statfs.h>
+#elif defined(__APPLE__)
 #include <sys/statvfs.h>
 #endif
 #include <time.h>
