@@ -5,6 +5,9 @@ Run `olaf config` to see effective values and their source. Olaf looks first for
 If neither exists it uses built-in defaults. Unknown keys produce warnings.
 Values of the wrong type or outside the allowed range are errors.
 
+Run [`olaf doctor`](cli.md#check-your-installation) to check the selected preset,
+storage paths and compatibility with an existing index.
+
 Use the [schema](../../targets/cli/olaf_config.schema.json) for types and limits.
 The [full example](../../targets/cli/olaf_config.example.json) sets many FFT values
 explicitly. Start with a minimal file when choosing a different preset.
