@@ -4,8 +4,22 @@ All notable changes to Olaf. The release notes on GitHub are taken from the sect
 
 ## [Unreleased]
 
+## [4.4.0] - 2027-01-01
+
+### Installation checks
+
+- `olaf doctor` checks configuration, audio decoding, storage and index compatibility. Use `--format json` for scripts.
+- A fresh install passes without an index. Existing indexes are checked against the selected extraction profile without scanning the collection.
+
+### Live microphone matching
+
 - The REST query page now matches microphone audio continuously, starting after four seconds and updating every second with a rolling 10, 15 or 20-second window. Synchronized reference playback is optional.
 - The query interface shows the active preset and marks each live request. Matches show estimated tempo and pitch differences when available and flag likely playback speed changes.
+
+### Documentation and compatibility
+
+- The introduction includes a new SVG diagram of fingerprint lookup.
+- Existing 4.3.x indexes and caches remain compatible. No reindexing is needed.
 
 ## [4.3.1] - 2026-12-30
 
