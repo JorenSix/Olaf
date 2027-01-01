@@ -305,7 +305,7 @@ test "functional: help and version work without a valid configuration or storage
     const all = try env.run(&.{"--help"}, 0);
     defer all.deinit();
     try testing.expect(std.mem.startsWith(u8, all.stdout, "Olaf " ++ functional_options.version ++ " -"));
-    for ([_][]const u8{ "to_wav", "to_raw", "stats", "sync", "store", "config", "query", "has", "clear", "delete", "print", "cache", "store_cached", "dedup", "rest" }) |name| {
+    for ([_][]const u8{ "to_wav", "to_raw", "stats", "sync", "store", "config", "doctor", "query", "has", "clear", "delete", "print", "cache", "store_cached", "dedup", "rest" }) |name| {
         const topic = try env.run(&.{ "help", name }, 0);
         defer topic.deinit();
         const flag = try env.run(&.{ name, "--help" }, 0);
@@ -327,6 +327,81 @@ test "functional: help and version work without a valid configuration or storage
     try env.expectExit(&.{ "help", "rest", "unknown" }, 2);
     try testing.expectError(error.FileNotFound, Io.Dir.cwd().access(testing.io, env.db_dir, .{}));
     try testing.expectError(error.FileNotFound, Io.Dir.cwd().access(testing.io, env.cache_dir, .{}));
+}
+
+fn doctorReport(env: *Fixture, expected: u8, name: []const u8, status: []const u8) !void {
+    const result = try env.run(&.{ "doctor", "--format", "json" }, expected);
+    defer result.deinit();
+    const parsed = try std.json.parseFromSlice(std.json.Value, env.allocator, result.stdout, .{});
+    defer parsed.deinit();
+    try testing.expectEqualStrings(functional_options.version, jsonPath(parsed.value, &.{"version"}).string);
+    try testing.expectEqual(expected == 0, jsonPath(parsed.value, &.{"ok"}).bool);
+    for (jsonPath(parsed.value, &.{"checks"}).array.items) |check| {
+        if (!std.mem.eql(u8, jsonPath(check, &.{"name"}).string, name)) continue;
+        try testing.expectEqualStrings(status, jsonPath(check, &.{"status"}).string);
+        if (expected == 1) try testing.expect(jsonPath(check, &.{"remedy"}).string.len > 0);
+        return;
+    }
+    return error.MissingCheck;
+}
+
+test "functional: doctor handles fresh installs and configuration errors without creating storage" {
+    const io = testing.io;
+    var env = try Fixture.init(testing.allocator, io, "doctor");
+    defer env.deinit();
+    try Io.Dir.cwd().deleteTree(io, env.olaf_dir);
+    const fresh = try env.run(&.{"doctor"}, 0);
+    defer fresh.deinit();
+    try testing.expect(std.mem.indexOf(u8, fresh.stdout, "Built-in defaults") != null);
+    try testing.expect(std.mem.indexOf(u8, fresh.stdout, "olaf store") != null);
+    try doctorReport(&env, 0, "Audio decoder", "OK");
+    try testing.expectError(error.FileNotFound, Io.Dir.cwd().access(io, env.olaf_dir, .{}));
+    try Io.Dir.cwd().createDirPath(io, env.olaf_dir);
+    try env.writeConfig("{\"unknown_setting\":true}");
+    try doctorReport(&env, 0, "Unknown setting", "WARN");
+    try env.writeConfig("{\"music_dir\":\"~/missing\"}");
+    try doctorReport(&env, 1, "Music directory", "FAIL");
+    try env.writeConfig("{\"cache_folder\":\"~/.olaf/olaf_config.json\"}");
+    try doctorReport(&env, 1, "Cache", "FAIL");
+    for ([_][]const u8{ "{", "[]", "{\"preset\":\"broken\"}", "{\"target_sample_rate\":false}" }) |bad| {
+        try env.writeConfig(bad);
+        try doctorReport(&env, 1, "Configuration", "FAIL");
+    }
+    try env.expectExit(&.{ "doctor", "--format", "csv" }, 2);
+    try env.expectExit(&.{ "doctor", "song.mp3" }, 2);
+    try testing.expectError(error.FileNotFound, Io.Dir.cwd().access(io, env.db_dir, .{}));
+    try testing.expectError(error.FileNotFound, Io.Dir.cwd().access(io, env.cache_dir, .{}));
+}
+
+test "functional: doctor opens existing indexes and isolates failures" {
+    const io = testing.io;
+    const a = testing.allocator;
+    try dataset.ensureDataset(io, a, .ref_only);
+    var env = try Fixture.init(a, io, "doctor_index");
+    defer env.deinit();
+    if (env.ref.len == 0) return error.SkipZigTest;
+    for ([_][]const u8{ "olaf", "robust", "sven" }) |preset| {
+        const settings = try std.fmt.allocPrint(a, "{{\"preset\":\"{s}\",\"db_folder\":\"~/.olaf/{s}\"}}", .{ preset, preset });
+        defer a.free(settings);
+        try env.writeConfig(settings);
+        if (!functional_options.gabor and std.mem.eql(u8, preset, "robust")) {
+            try doctorReport(&env, 1, "Preset", "FAIL");
+            continue;
+        }
+        try env.ok(&.{ "store", env.ref });
+        try doctorReport(&env, 0, "Profile", "OK");
+        try testing.expectEqual(@as(usize, 1), try env.songCount());
+    }
+    try env.writeConfig("{\"db_folder\":\"~/.olaf/olaf\",\"min_frequency_bin\":10}");
+    try doctorReport(&env, 1, "Profile", "FAIL");
+    try env.writeConfig(TEST_CONFIG_JSON);
+    const path = try std.fs.path.join(a, &.{ env.db_dir, "data.mdb" });
+    defer a.free(path);
+    try Io.Dir.cwd().writeFile(io, .{ .sub_path = path, .data = "bad database" });
+    try doctorReport(&env, 1, "Profile", "FAIL");
+    const bytes = try Io.Dir.cwd().readFileAlloc(io, path, a, .limited(100));
+    defer a.free(bytes);
+    try testing.expectEqualStrings("bad database", bytes);
 }
 
 test "functional: stats summary and verbose precedence" {

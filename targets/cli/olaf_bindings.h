@@ -17,6 +17,9 @@
 #include "olaf_sven.h"
 #include "pffft.h"
 #include <errno.h>
+#if defined(__APPLE__) || defined(__linux__)
+#include <sys/statvfs.h>
+#endif
 #include <time.h>
 #include "olaf_diagnostics.h"
 #ifdef OLAF_TEST_BINDINGS

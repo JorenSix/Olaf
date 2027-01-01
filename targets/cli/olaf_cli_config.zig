@@ -395,6 +395,17 @@ fn resolvePreset(c: *Config, explicit: json.ObjectMap) !void {
 /// (the C core and "{db_folder}data.mdb" lookups need it). Returns an error
 /// if the JSON is invalid or the file cannot be read.
 pub fn readJsonConfigOrDefault(allocator: std.mem.Allocator, io: Io, home: ?[]const u8, path: []const u8) !Config {
+    return loadConfig(allocator, io, home, path, null);
+}
+
+/// Optional context for doctor, retained even when configuration loading fails.
+pub const Diagnostics = struct {
+    path: ?[]const u8 = null,
+    field: ?[]const u8 = null,
+    unknown: std.ArrayList([]const u8) = .empty,
+};
+
+fn loadConfig(allocator: std.mem.Allocator, io: Io, home: ?[]const u8, path: []const u8, diagnostics: ?*Diagnostics) !Config {
     var arena = std.heap.ArenaAllocator.init(allocator);
     errdefer arena.deinit();
     const a = arena.allocator();
@@ -419,13 +430,19 @@ pub fn readJsonConfigOrDefault(allocator: std.mem.Allocator, io: Io, home: ?[]co
         parsed = try json.parseFromSlice(json.Value, allocator, contents, .{});
         if (parsed.?.value != .object) return error.InvalidJson;
     } else |err| switch (err) {
-        error.FileNotFound => debug("No config file found at \"{s}\" — using defaults.", .{path}),
+        error.FileNotFound => {
+            if (diagnostics) |d| d.path = null;
+            debug("No config file found at \"{s}\" — using defaults.", .{path});
+        },
         else => return err,
     }
 
     const obj: ?std.json.ObjectMap = if (parsed) |p| p.value.object else null;
     inline for (@typeInfo(Config).@"struct".field_names) |field_name| {
         if (comptime isSetting(field_name)) {
+            errdefer if (diagnostics) |d| {
+                d.field = field_name;
+            };
             @field(config, field_name) = try loadField(@FieldType(Config, field_name), a, obj, field_name, @field(config, field_name));
         }
     }
@@ -436,12 +453,24 @@ pub fn readJsonConfigOrDefault(allocator: std.mem.Allocator, io: Io, home: ?[]co
         while (it.next()) |entry| {
             const key = entry.key_ptr.*;
             if (!std.mem.startsWith(u8, key, "$") and !isSettingName(key)) {
+                if (diagnostics) |d| {
+                    try d.unknown.append(allocator, try allocator.dupe(u8, key));
+                    continue;
+                }
                 std.log.warn("config: unknown setting '{s}' in {s} is ignored", .{ key, path });
             }
         }
     }
-    if (obj) |o| try resolvePreset(&config, o);
-    try validate(&config);
+    if (obj) |o| resolvePreset(&config, o) catch |err| {
+        if (diagnostics) |d| d.field = "preset and strategy selection";
+        return err;
+    };
+    validate(&config) catch |err| {
+        if (diagnostics) |d| if (validationIssue(&config)) |issue| {
+            d.field = issue.field;
+        };
+        return err;
+    };
     if (config.music_dir.len != 0) config.music_dir = try olaf_cli_util.canonicalPath(a, io, try olaf_cli_util.expandPath(a, home, config.music_dir));
     config.db_folder = try olaf_cli_util.ensureTrailingSlash(a, try olaf_cli_util.expandPath(a, config.home, config.db_folder));
     config.cache_folder = try olaf_cli_util.expandPath(a, config.home, config.cache_folder);
@@ -455,18 +484,19 @@ pub fn readJsonConfigOrDefault(allocator: std.mem.Allocator, io: Io, home: ?[]co
 /// the process environment (no longer globally accessible in 0.16).
 /// When neither file exists the built-in defaults are used; an unreadable or
 /// invalid config file is an error.
-pub fn olafWrapperConfig(allocator: std.mem.Allocator, io: Io, home: ?[]const u8, launcher: ?[]const u8) !Config {
+pub fn olafWrapperConfig(allocator: std.mem.Allocator, io: Io, home: ?[]const u8, launcher: ?[]const u8, diagnostics: ?*Diagnostics) !Config {
     // 1. Try ~/.olaf/olaf_config.json
     var home_buf: [std.fs.max_path_bytes]u8 = undefined;
 
     if (home) |h| {
         const config_home_dir = try std.fmt.bufPrint(&home_buf, "{s}/.olaf/olaf_config.json", .{h});
 
+        if (diagnostics) |d| d.path = try allocator.dupe(u8, config_home_dir);
         if (Io.Dir.cwd().openFile(io, config_home_dir, .{})) |file| {
             file.close(io);
 
             debug("Config: found config at: {s}", .{config_home_dir});
-            return try readJsonConfigOrDefault(allocator, io, home, config_home_dir);
+            return loadConfig(allocator, io, home, config_home_dir, diagnostics);
         } else |err| switch (err) {
             error.FileNotFound => {
                 debug("Config: No config in home dir: {s}", .{config_home_dir});
@@ -483,7 +513,8 @@ pub fn olafWrapperConfig(allocator: std.mem.Allocator, io: Io, home: ?[]const u8
     var config_path2_buf: [std.fs.max_path_bytes]u8 = undefined;
     const config_exe_dir = try std.fmt.bufPrint(&config_path2_buf, "{s}/olaf_config.json", .{exe_dir});
     debug("Try reading config at: {s}", .{config_exe_dir});
-    return try readJsonConfigOrDefault(allocator, io, home, config_exe_dir);
+    if (diagnostics) |d| d.path = try allocator.dupe(u8, config_exe_dir);
+    return loadConfig(allocator, io, home, config_exe_dir, diagnostics);
 }
 
 test "castInt / getInt: range and type checks" {

@@ -15,6 +15,7 @@ const cmd_query = @import("olaf_cli_commands/olaf_cli_cmd_query.zig");
 const cmd_store = @import("olaf_cli_commands/olaf_cli_cmd_store.zig");
 const sven = @import("olaf_cli_sven.zig");
 const cmd_sync = @import("olaf_cli_commands/olaf_cli_cmd_sync.zig");
+const cmd_doctor = @import("olaf_cli_commands/olaf_cli_cmd_doctor.zig");
 const cmd_stats = @import("olaf_cli_commands/olaf_cli_cmd_stats.zig");
 const cmd_config = @import("olaf_cli_commands/olaf_cli_cmd_config.zig");
 const cmd_to_wav = @import("olaf_cli_commands/olaf_cli_cmd_to_wav.zig");
@@ -85,6 +86,7 @@ const commands = [_]Command{
     command(cmd_sync),
     command(cmd_store),
     command(cmd_config),
+    command(cmd_doctor),
     command(cmd_query),
     command(cmd_has),
     command(cmd_clear),
@@ -257,7 +259,17 @@ fn run(init: std.process.Init) !void {
     const launcher = init.minimal.environ.getAlloc(allocator, "OLAF_APE_PATH") catch null;
     defer if (launcher) |path| allocator.free(path);
     olaf_cli_sven_model.setLauncher(launcher);
-    var config = try olaf_cli_config.olafWrapperConfig(allocator, io, home, launcher);
+    // Doctor must work before normal startup creates directories or rejects a bad config.
+    if (invocation) |call| if (call.cmd.func == cmd_doctor.execute) {
+        if (call.args.len == 1 and std.mem.eql(u8, call.args[0], cmd_doctor.probe_arg))
+            return cmd_doctor.probe(allocator, io, home, launcher);
+        var args = try parseArgs(allocator, io, home, &.{}, call.cmd, call.args);
+        defer args.deinit(allocator);
+        args.config = null;
+        args.config_source = .{ .home = home, .launcher = launcher };
+        return call.cmd.func(allocator, &args);
+    };
+    var config = try olaf_cli_config.olafWrapperConfig(allocator, io, home, launcher, null);
     defer {
         debug("Defer config cleanup", .{});
         config.deinit();

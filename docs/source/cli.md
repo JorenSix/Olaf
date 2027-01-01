@@ -20,6 +20,32 @@ olaf help rest query
 Help and version requests work even with a broken configuration. They leave
 the database and cache untouched.
 
+## Check your installation
+
+Run `doctor` after installing Olaf, moving an index or changing presets.
+
+```sh
+olaf doctor
+olaf doctor --format json
+```
+
+The report shows the configuration source, preset, sample rate and Sven CPU
+kernels. Olaf decodes an in-memory WAV and loads the model if Sven is selected.
+It checks directory permissions and reports available space where supported.
+For an existing index, it opens the database and checks the extraction profile.
+This uses normal database locking. It does not scan recordings, repair the
+index, create directories or write test files.
+
+A fresh installation can pass with no index. Run `olaf store <audio-file-or-directory>`
+to create one. An unset `music_dir` is optional. A configured music directory
+must be accessible. Missing database and cache folders pass if Olaf has
+permission to create them.
+
+JSON output contains `version`, `platform`, `ok` and a list of `checks`. Each
+check has a `name`, `status`, `detail` and a nullable `remedy`. Exit status is
+0 for a usable setup (including `WARN` and `SKIP`), 1 for any `FAIL` and 2 for
+invalid command arguments.
+
 ## Inputs and identifiers
 
 - Pass files or folders. Olaf searches folders recursively. Run `olaf config` to see

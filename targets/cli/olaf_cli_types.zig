@@ -41,6 +41,7 @@ pub const Args = struct {
     /// --format; null = the command's default (store: human, query: csv).
     format: ?olaf_cli_output.Format = null,
     config: ?*const olaf_cli_config.Config = null,
+    config_source: struct { home: ?[]const u8, launcher: ?[]const u8 } = .{ .home = null, .launcher = null },
     io: std.Io = undefined,
 
     pub fn storeFormat(self: *const Args) olaf_cli_output.StoreFormat {
